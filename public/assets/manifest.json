@@ -1803,7 +1803,7 @@
       "id": "unit.human.prospector.fun",
       "kind": "model",
       "path": "assets/models/fun/xylos_leech.glb",
-      "bytes": 132488,
+      "bytes": 137620,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -1819,7 +1819,7 @@
       "id": "unit.human.hauler.fun",
       "kind": "model",
       "path": "assets/models/fun/xylos_coil.glb",
-      "bytes": 91812,
+      "bytes": 97072,
       "faction": "human",
       "tags": [
         "fun-edition"
