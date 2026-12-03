@@ -1579,7 +1579,7 @@
       "id": "unit.alien.gorger.fun",
       "kind": "model",
       "path": "assets/models/fun/sifter.glb",
-      "bytes": 64160,
+      "bytes": 70116,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -1595,7 +1595,7 @@
       "id": "unit.alien.ferrier.fun",
       "kind": "model",
       "path": "assets/models/fun/ferrier.glb",
-      "bytes": 59352,
+      "bytes": 48316,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -1803,7 +1803,7 @@
       "id": "unit.human.prospector.fun",
       "kind": "model",
       "path": "assets/models/fun/xylos_leech.glb",
-      "bytes": 83228,
+      "bytes": 132488,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -1819,7 +1819,7 @@
       "id": "unit.human.hauler.fun",
       "kind": "model",
       "path": "assets/models/fun/xylos_coil.glb",
-      "bytes": 112868,
+      "bytes": 91812,
       "faction": "human",
       "tags": [
         "fun-edition"
