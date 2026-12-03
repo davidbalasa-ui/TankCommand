@@ -1547,7 +1547,7 @@
       "id": "unit.alien.stinger.fun",
       "kind": "model",
       "path": "assets/models/fun/lumen.glb",
-      "bytes": 53196,
+      "bytes": 79792,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -1563,7 +1563,7 @@
       "id": "unit.alien.darter.fun",
       "kind": "model",
       "path": "assets/models/fun/darter.glb",
-      "bytes": 62212,
+      "bytes": 83072,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -1579,7 +1579,7 @@
       "id": "unit.alien.gorger.fun",
       "kind": "model",
       "path": "assets/models/fun/sifter.glb",
-      "bytes": 34092,
+      "bytes": 64160,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -1595,7 +1595,7 @@
       "id": "unit.alien.ferrier.fun",
       "kind": "model",
       "path": "assets/models/fun/ferrier.glb",
-      "bytes": 36120,
+      "bytes": 59352,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -1611,7 +1611,7 @@
       "id": "unit.alien.weaver.fun",
       "kind": "model",
       "path": "assets/models/fun/weaver.glb",
-      "bytes": 35896,
+      "bytes": 63072,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -1627,7 +1627,7 @@
       "id": "unit.alien.seer.fun",
       "kind": "model",
       "path": "assets/models/fun/seer.glb",
-      "bytes": 36188,
+      "bytes": 54444,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -1643,7 +1643,7 @@
       "id": "unit.alien.glider.fun",
       "kind": "model",
       "path": "assets/models/fun/glider.glb",
-      "bytes": 38004,
+      "bytes": 62164,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -1659,7 +1659,7 @@
       "id": "unit.alien.disc.fun",
       "kind": "model",
       "path": "assets/models/fun/disc.glb",
-      "bytes": 65060,
+      "bytes": 65072,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -1675,7 +1675,7 @@
       "id": "unit.alien.carapace.fun",
       "kind": "model",
       "path": "assets/models/fun/aegis.glb",
-      "bytes": 55784,
+      "bytes": 78568,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -1691,7 +1691,7 @@
       "id": "unit.alien.spitter.fun",
       "kind": "model",
       "path": "assets/models/fun/flare.glb",
-      "bytes": 71988,
+      "bytes": 101284,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -1707,7 +1707,7 @@
       "id": "unit.alien.mortar_beast.fun",
       "kind": "model",
       "path": "assets/models/fun/sunfall.glb",
-      "bytes": 43404,
+      "bytes": 74684,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -1723,7 +1723,7 @@
       "id": "unit.alien.halo.fun",
       "kind": "model",
       "path": "assets/models/fun/halo.glb",
-      "bytes": 38784,
+      "bytes": 57132,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -1739,7 +1739,7 @@
       "id": "unit.alien.dragonfly.fun",
       "kind": "model",
       "path": "assets/models/fun/dragonfly.glb",
-      "bytes": 65048,
+      "bytes": 114356,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -1755,7 +1755,7 @@
       "id": "structure.alien.radar.fun",
       "kind": "model",
       "path": "assets/models/fun/oracle.glb",
-      "bytes": 60724,
+      "bytes": 60736,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -1771,7 +1771,7 @@
       "id": "unit.human.lancer.fun",
       "kind": "model",
       "path": "assets/models/fun/xylos_manta.glb",
-      "bytes": 45188,
+      "bytes": 137528,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -1787,7 +1787,7 @@
       "id": "unit.human.outrider.fun",
       "kind": "model",
       "path": "assets/models/fun/xylos_shade.glb",
-      "bytes": 45044,
+      "bytes": 70416,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -1803,7 +1803,7 @@
       "id": "unit.human.prospector.fun",
       "kind": "model",
       "path": "assets/models/fun/xylos_leech.glb",
-      "bytes": 38804,
+      "bytes": 83228,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -1819,7 +1819,7 @@
       "id": "unit.human.hauler.fun",
       "kind": "model",
       "path": "assets/models/fun/xylos_coil.glb",
-      "bytes": 39876,
+      "bytes": 112868,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -1835,7 +1835,7 @@
       "id": "unit.human.mender.fun",
       "kind": "model",
       "path": "assets/models/fun/xylos_suture.glb",
-      "bytes": 22816,
+      "bytes": 69812,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -1851,7 +1851,7 @@
       "id": "unit.human.watchman.fun",
       "kind": "model",
       "path": "assets/models/fun/xylos_gaze.glb",
-      "bytes": 30436,
+      "bytes": 81548,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -1867,7 +1867,7 @@
       "id": "unit.human.skimmer.fun",
       "kind": "model",
       "path": "assets/models/fun/xylos_wraith.glb",
-      "bytes": 63396,
+      "bytes": 92472,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -1883,7 +1883,7 @@
       "id": "unit.human.falcon.fun",
       "kind": "model",
       "path": "assets/models/fun/xylos_razor.glb",
-      "bytes": 19420,
+      "bytes": 58164,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -1899,7 +1899,7 @@
       "id": "unit.human.condor.fun",
       "kind": "model",
       "path": "assets/models/fun/xylos_brood.glb",
-      "bytes": 19892,
+      "bytes": 64104,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -1915,7 +1915,7 @@
       "id": "unit.human.bulwark.fun",
       "kind": "model",
       "path": "assets/models/fun/xylos_talon.glb",
-      "bytes": 50624,
+      "bytes": 164468,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -1931,7 +1931,7 @@
       "id": "unit.human.javelin.fun",
       "kind": "model",
       "path": "assets/models/fun/xylos_lash.glb",
-      "bytes": 40368,
+      "bytes": 96900,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -1947,7 +1947,7 @@
       "id": "unit.human.longbow.fun",
       "kind": "model",
       "path": "assets/models/fun/xylos_spire.glb",
-      "bytes": 47348,
+      "bytes": 47372,
       "faction": "human",
       "tags": [
         "fun-edition"
