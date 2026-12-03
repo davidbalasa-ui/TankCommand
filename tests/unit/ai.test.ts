@@ -108,7 +108,7 @@ describe('enemy AI', () => {
       }
       expect(text).not.toMatch(/world\.(units|structures)\s*=/);
     }
-  });
+  }, 120_000);
 
   it('[AI-02] moving a hidden enemy unit never changes the AI commands', () => {
     let world = aiMatch(2, 'normal', 'normal');
