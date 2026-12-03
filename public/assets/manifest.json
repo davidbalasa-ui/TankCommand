@@ -1542,6 +1542,422 @@
       "tags": [
         "lod"
       ]
+    },
+    {
+      "id": "unit.alien.stinger.fun",
+      "kind": "model",
+      "path": "assets/models/fun/lumen.glb",
+      "bytes": 53196,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Lumen",
+        "usedFor": "Fun edition: Lumen (light tank)"
+      }
+    },
+    {
+      "id": "unit.alien.darter.fun",
+      "kind": "model",
+      "path": "assets/models/fun/darter.glb",
+      "bytes": 62212,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Darter",
+        "usedFor": "Fun edition: Darter (light skimmer)"
+      }
+    },
+    {
+      "id": "unit.alien.gorger.fun",
+      "kind": "model",
+      "path": "assets/models/fun/sifter.glb",
+      "bytes": 34092,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Sifter",
+        "usedFor": "Fun edition: Sifter (ore miner)"
+      }
+    },
+    {
+      "id": "unit.alien.ferrier.fun",
+      "kind": "model",
+      "path": "assets/models/fun/ferrier.glb",
+      "bytes": 36120,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Ferrier",
+        "usedFor": "Fun edition: Ferrier (tug)"
+      }
+    },
+    {
+      "id": "unit.alien.weaver.fun",
+      "kind": "model",
+      "path": "assets/models/fun/weaver.glb",
+      "bytes": 35896,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Weaver",
+        "usedFor": "Fun edition: Weaver (repair)"
+      }
+    },
+    {
+      "id": "unit.alien.seer.fun",
+      "kind": "model",
+      "path": "assets/models/fun/seer.glb",
+      "bytes": 36188,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Seer",
+        "usedFor": "Fun edition: Seer (radar)"
+      }
+    },
+    {
+      "id": "unit.alien.glider.fun",
+      "kind": "model",
+      "path": "assets/models/fun/glider.glb",
+      "bytes": 38004,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Glider",
+        "usedFor": "Fun edition: Glider (glider)"
+      }
+    },
+    {
+      "id": "unit.alien.disc.fun",
+      "kind": "model",
+      "path": "assets/models/fun/disc.glb",
+      "bytes": 65060,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Disc",
+        "usedFor": "Fun edition: Disc (saucer)"
+      }
+    },
+    {
+      "id": "unit.alien.carapace.fun",
+      "kind": "model",
+      "path": "assets/models/fun/aegis.glb",
+      "bytes": 55784,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Aegis",
+        "usedFor": "Fun edition: Aegis (heavy tank)"
+      }
+    },
+    {
+      "id": "unit.alien.spitter.fun",
+      "kind": "model",
+      "path": "assets/models/fun/flare.glb",
+      "bytes": 71988,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Flare",
+        "usedFor": "Fun edition: Flare (missile tank)"
+      }
+    },
+    {
+      "id": "unit.alien.mortar_beast.fun",
+      "kind": "model",
+      "path": "assets/models/fun/sunfall.glb",
+      "bytes": 43404,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Sunfall",
+        "usedFor": "Fun edition: Sunfall (artillery)"
+      }
+    },
+    {
+      "id": "unit.alien.halo.fun",
+      "kind": "model",
+      "path": "assets/models/fun/halo.glb",
+      "bytes": 38784,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Halo",
+        "usedFor": "Fun edition: Halo (fighter)"
+      }
+    },
+    {
+      "id": "unit.alien.dragonfly.fun",
+      "kind": "model",
+      "path": "assets/models/fun/dragonfly.glb",
+      "bytes": 65048,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Dragonfly",
+        "usedFor": "Fun edition: Dragonfly (Arcadian interceptor)"
+      }
+    },
+    {
+      "id": "structure.alien.radar.fun",
+      "kind": "model",
+      "path": "assets/models/fun/oracle.glb",
+      "bytes": 60724,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Oracle",
+        "usedFor": "Fun edition: Oracle (structure)"
+      }
+    },
+    {
+      "id": "unit.human.lancer.fun",
+      "kind": "model",
+      "path": "assets/models/fun/xylos_manta.glb",
+      "bytes": 45188,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Manta",
+        "usedFor": "Fun edition: Lancer (light tank)"
+      }
+    },
+    {
+      "id": "unit.human.outrider.fun",
+      "kind": "model",
+      "path": "assets/models/fun/xylos_shade.glb",
+      "bytes": 45044,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Shade",
+        "usedFor": "Fun edition: Outrider (scout)"
+      }
+    },
+    {
+      "id": "unit.human.prospector.fun",
+      "kind": "model",
+      "path": "assets/models/fun/xylos_leech.glb",
+      "bytes": 38804,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Leech",
+        "usedFor": "Fun edition: Prospector (ore miner)"
+      }
+    },
+    {
+      "id": "unit.human.hauler.fun",
+      "kind": "model",
+      "path": "assets/models/fun/xylos_coil.glb",
+      "bytes": 39876,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Coil",
+        "usedFor": "Fun edition: Hauler (tug)"
+      }
+    },
+    {
+      "id": "unit.human.mender.fun",
+      "kind": "model",
+      "path": "assets/models/fun/xylos_suture.glb",
+      "bytes": 22816,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Suture",
+        "usedFor": "Fun edition: Mender (repair)"
+      }
+    },
+    {
+      "id": "unit.human.watchman.fun",
+      "kind": "model",
+      "path": "assets/models/fun/xylos_gaze.glb",
+      "bytes": 30436,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Gaze",
+        "usedFor": "Fun edition: Watchman (radar)"
+      }
+    },
+    {
+      "id": "unit.human.skimmer.fun",
+      "kind": "model",
+      "path": "assets/models/fun/xylos_wraith.glb",
+      "bytes": 63396,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Wraith",
+        "usedFor": "Fun edition: Skimmer (hover tank)"
+      }
+    },
+    {
+      "id": "unit.human.falcon.fun",
+      "kind": "model",
+      "path": "assets/models/fun/xylos_razor.glb",
+      "bytes": 19420,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Razor",
+        "usedFor": "Fun edition: Falcon (fighter)"
+      }
+    },
+    {
+      "id": "unit.human.condor.fun",
+      "kind": "model",
+      "path": "assets/models/fun/xylos_brood.glb",
+      "bytes": 19892,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Brood",
+        "usedFor": "Fun edition: Condor (bomber)"
+      }
+    },
+    {
+      "id": "unit.human.bulwark.fun",
+      "kind": "model",
+      "path": "assets/models/fun/xylos_talon.glb",
+      "bytes": 50624,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Talon",
+        "usedFor": "Fun edition: Bulwark (heavy tank)"
+      }
+    },
+    {
+      "id": "unit.human.javelin.fun",
+      "kind": "model",
+      "path": "assets/models/fun/xylos_lash.glb",
+      "bytes": 40368,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Lash",
+        "usedFor": "Fun edition: Javelin (missile tank)"
+      }
+    },
+    {
+      "id": "unit.human.longbow.fun",
+      "kind": "model",
+      "path": "assets/models/fun/xylos_spire.glb",
+      "bytes": 47348,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Spire",
+        "usedFor": "Fun edition: Longbow (artillery)"
+      }
     }
   ]
 }

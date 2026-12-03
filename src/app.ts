@@ -2,6 +2,7 @@ import rawManifest from '../public/assets/manifest.json';
 import { introFilmDue, playIntroFilm } from './ui/introFilm';
 import { parseAssetManifest } from './assets/manifestSchema';
 import { AssetRegistry } from './assets/registry';
+import { applyEdition, detectEdition } from './assets/edition';
 import { createSkirmishWorld, loadSimData, type SimData } from './data/simData';
 import { MISSIONS, MISSION_MAP_SEED, buildMissionWorld, missionsOf, nextMission } from './data/missions';
 import { createKvStore, type KvStore } from './platform/kv';
@@ -309,7 +310,7 @@ export class App {
   readonly cloud = new CloudProgressSync();
 
   constructor(root: HTMLElement) {
-    this.registry = new AssetRegistry(parseAssetManifest(rawManifest));
+    this.registry = new AssetRegistry(applyEdition(parseAssetManifest(rawManifest), detectEdition()));
     const data = loadSimData(this.registry);
     this.simData = data;
     this.kv = createKvStore();
