@@ -189,8 +189,8 @@ if FUNMOD.FUN:
     # v2 (David 2026-12-04 "all of it lacks intent"): one drop ship and its tank are followed from the
     # battleship's clamps to the end; every shot shows a cause and its result; empty holds cut.
     SCENES = [('s01', 7.0), ('s03', 4.5), ('s04', 9.0), ('s05', 9.0), ('s10', 5.0), ('s11', 4.0),
-              ('s12', 10.0), ('gx', 11.0), ('gh', 7.0), ('s13', 7.0), ('s14', 8.0)]
-    ORIG.update({'gx': 11.0, 'gh': 7.0, 's10': 6.5, 's12': 10.0, 's13': 7.0})
+              ('s12', 10.0), ('gx', 11.0), ('gh', 7.0), ('s13', 6.0), ('s14', 8.0)]
+    ORIG.update({'gx': 11.0, 'gh': 7.0, 's10': 6.5, 's12': 10.0, 's13': 6.0})
     REUSE = {}
     RETIME = dict(RETIME)
     # dawn trimmed: the portal opens almost at once

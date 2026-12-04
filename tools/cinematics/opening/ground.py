@@ -1209,8 +1209,8 @@ class Ground:
                     o.parent = self.hero_obj
                     o.location = (0, 0, 0.5)
                 o.rotation_euler = (0, 0, rnd.uniform(0, 6.3))
-                s = rnd.uniform(3.2, 4.5)
-                SP.key_scale(o, [(fc, 0.05), (fc + 7, s)], 'BEZIER')
+                s = rnd.uniform(3.2, 4.5) / o.parent.scale.x      # a scaled-up hero must not grow a giant crust
+                SP.key_scale(o, [(fc, 0.05 / o.parent.scale.x), (fc + 7, s)], 'BEZIER')
                 SP.show(o, fc, G_END)
                 if i % 9 == 0:
                     SP.violet_boom(p + Vector((0, 0, 2)), fc, 3.0, life=0.3)
@@ -1297,7 +1297,7 @@ class Ground:
                 h = H(f)
                 swing = ramp(f, fr(52.8), fr(53.3))
                 ax = Vector((-h.x, -h.y, 0)).normalized()          # from our Lancer toward the Shard
-                back, up = (34, 14.0) if '/fun/' in os.path.realpath(os.path.join(MODELS, 'human/lancer.glb')) else (15, 3.0)
+                back, up = (44, 12.0) if '/fun/' in os.path.realpath(os.path.join(MODELS, 'human/lancer.glb')) else (15, 3.0)
                 pos = h - ax * back + Vector((0, 0, up))      # Fun hero is ~2.8x bigger: stay behind it
                 pos = pos.lerp(Vector((90, -60, 14)), swing)
                 tgt = Vector((0, 0, 16)).lerp(h + ax * 40 + Vector((0, 0, 2)), ramp(f, fr(51.9), fr(52.3)) * (1 - swing))
@@ -1309,9 +1309,10 @@ class Ground:
             # Fun cut ending: behind our tank, stopped, looking up the beams of the thing that beat everyone
             h = H(fr(54))
             ax = Vector((-h.x, -h.y, 0)).normalized()
-            c = h - ax * 26 + Vector((0, 0, 3.5))
-            return [(fr(54), c, h + ax * 30 + Vector((0, 0, 30)), 22),
-                    (fr(55) - 1, c - ax * 6 + Vector((0, 0, -1)), Vector((0, 0, 380)), 20)]
+            c = h - ax * 150 + Vector((0, 0, 14))      # far behind it: our tank small against the Shard
+            c.z = max(c.z, self.zat(c.x, c.y) + 14)
+            return [(fr(54), c, h + Vector((0, 0, 30)), 30),
+                    (fr(55) - 1, c - ax * 10 + Vector((0, 0, 2)), Vector((0, 0, 300)), 26)]
         if sid == '10d':
             c = Vector((-1000, -200, self.zat(-1000, -200) + 40))
             return [(fr(54), c, Vector((0, 0, 420)), 24), (fr(55) - 1, c, Vector((0, 0, 440)), 24)]
