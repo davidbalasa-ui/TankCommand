@@ -83,7 +83,7 @@ import {
   updateStructureWork,
   updateTurrets,
 } from './structures';
-import { updateWorkers } from './workers';
+import { spillCargo, updateWorkers } from './workers';
 import { updatePadClearing } from './pad';
 import { addStructure, addUnit } from './spawn';
 import { deployTypeOf, nearestFreeSpot, setDeployTarget, updateAutoDeploy } from './unpack';
@@ -94,6 +94,7 @@ import type {
   DropBeamState,
   DropOrder,
   FactionAssignment,
+  LooseCanister,
   Order,
   PendingKit,
   PlayerId,
@@ -257,6 +258,7 @@ function cloneWorld(world: WorldState): WorldState {
     resources: world.resources.map((stats) => ({ ...stats })),
     projectiles: world.projectiles.map((projectile) => ({ ...projectile })),
     wrecks: world.wrecks.map((wreck) => ({ ...wreck })),
+    canisters: world.canisters.map((item) => ({ ...item })),
     lastCommandOutcome: world.lastCommandOutcome ? { ...world.lastCommandOutcome } : null,
     result: world.result ? { winner: world.result.winner } : null,
   };
@@ -347,6 +349,7 @@ export function createWorld(seed: number, options: CreateWorldOptions = {}): Wor
     })),
     projectiles: [],
     wrecks: [],
+    canisters: [],
     rubble: [],
     research: [],
     lastCommandOutcome: null,
@@ -1303,6 +1306,7 @@ function cleanupDead(world: WorldState): void {
   const dead = world.units.filter((unit) => unit.hp <= 0);
   for (const unit of dead) {
     world.wrecks.push({ x: unit.x, z: unit.z, ttl: WRECK_TTL_SEC });
+    spillCargo(world, unit);
     const stats = ensureSideStats(world, unit.owner);
     stats.unitsLost += 1;
   }
@@ -1315,6 +1319,10 @@ function updateWrecks(world: WorldState): void {
     wreck.ttl -= DT;
   }
   world.wrecks = world.wrecks.filter((wreck) => wreck.ttl > 0);
+  for (const canister of world.canisters) {
+    canister.ttl -= DT;
+  }
+  world.canisters = world.canisters.filter((canister) => canister.ttl > 0 && canister.amount > 1e-6);
 }
 
 function updateDropBeams(world: WorldState): void {
@@ -1551,6 +1559,7 @@ export function hashWorld(world: WorldState): string {
       resources: world.resources,
       projectiles: world.projectiles,
       wrecks: world.wrecks,
+      canisters: world.canisters,
       rubble: world.rubble,
       research: world.research,
       lastCommandOutcome: world.lastCommandOutcome,
@@ -1602,6 +1611,7 @@ export function worldToPayload(world: WorldState): unknown {
     resources: world.resources.map((stats) => ({ ...stats })),
     projectiles: world.projectiles.map((projectile) => ({ ...projectile })),
     wrecks: world.wrecks.map((wreck) => ({ ...wreck })),
+    canisters: world.canisters.map((item) => ({ ...item })),
     rubble: world.rubble.map((item) => ({ ...item })),
     research: world.research.map(cloneResearchSide),
     lastCommandOutcome: world.lastCommandOutcome ? { ...world.lastCommandOutcome } : null,
@@ -1733,6 +1743,9 @@ export function payloadToWorld(input: unknown): WorldState | null {
   const wrecks: WreckState[] = Array.isArray(input.wrecks)
     ? (input.wrecks as WreckState[])
     : [];
+  const canisters: LooseCanister[] = Array.isArray(input.canisters)
+    ? (input.canisters as LooseCanister[])
+    : [];
   const players: PlayerId[] = Array.isArray(input.players)
     ? input.players.filter((player): player is number => typeof player === 'number')
     : [];
@@ -1799,6 +1812,7 @@ export function payloadToWorld(input: unknown): WorldState | null {
     resources,
     projectiles,
     wrecks,
+    canisters,
     rubble,
     research,
     lastCommandOutcome,

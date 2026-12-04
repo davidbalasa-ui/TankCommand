@@ -1118,8 +1118,8 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
         ]],
         ['worker', 'Ore and metal', [
           'Ore pays for everything you buy. Metal pays only for research and upgrades.',
-          'Miners dig pink ore and stack it in crates beside the deposit.',
-          'Haulers carry the crates to your pad, and carry metal home from metal stations.',
+          'Miners dig pink ore and pop it out in sealed canisters beside the deposit.',
+          'Haulers carry the canisters to your pad (and steal enemy ones), and carry metal home from metal stations.',
           'Build a metal station on a blue metal site so haulers have metal to fetch.',
         ]],
         ['star', 'Research', [
