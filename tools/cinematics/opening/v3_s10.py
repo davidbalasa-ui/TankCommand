@@ -33,7 +33,7 @@ def launch(ship, src, n, t0, gap, side_sign, col, name, k, out_v, seed):
         f = fr(t0 + gap * i)
         out = Vector((0, side_sign, -0.6)).normalized()
         key_loc(o, [(1, p0), (f, p0), (f + 4, p0 + out * 3 * sk), (f + 24, p0 + out * out_v * sk),
-                    (f + 60, p0 + out * out_v * 3.2 * sk)], 'BEZIER')
+                    (f + 60, p0 + out * out_v * 3.2 * sk), (f + 140, p0 + out * out_v * 8.5 * sk)], 'BEZIER')
         V.key_rot(o, [(1, (0, 0, 0)), (f, (0, 0, 0)), (f + 60, (rnd.uniform(-20, 20), rnd.uniform(-10, 10), 0))])
         # explosive bolts at the clamps: a hard flash and a ring of sparks
         w = lambda p_: ship.matrix_world @ p_   # noqa: E731
@@ -52,7 +52,47 @@ def launch(ship, src, n, t0, gap, side_sign, col, name, k, out_v, seed):
     bpy.context.scene.frame_set(1)
 
 
+def build_fun(draft=True):
+    """Fun cut (David 2026-12-04, "lacks intent"): one drop ship to follow. Close on the battleship's
+    flank as the clamps blow; the camera locks onto the second lander as it kicks clear, rolls and dives
+    for the planet. It is the ship we ride down and land with on the ground."""
+    sc = V.Scene(6.5, draft)
+    sc.env()
+    R = B.Rig(sc, {'missile'}, drift=False)
+    ms = R.obj['missile']
+    ds = NP.drop_ship('DropSrc', cargo=True, hot=False)
+    ds.location = (0, 0, -9000)
+    for o in [ds] + list(ds.children_recursive):
+        o.hide_render = True
+    launch(ms, ds, 4, 1.0, 0.45, -1, (0.4, 0.75, 1.0), 'TDrop', 2.2, 30, 32)
+    fl = bpy.data.objects.new('Fill', bpy.data.lights.new('Fill', 'SUN'))
+    V.link(fl)
+    fl.data.energy = 1.5
+    fl.data.color = (0.7, 0.8, 1.0)
+    fl.rotation_euler = (1.2, 0, 0.3)
+    hero = bpy.data.objects['TDrop1']
+    mw = B.HOLD_T['missile']
+    f_go = fr(1.0 + 0.45)
+    keys = []
+    for f in range(1, sc.nf + 1, 2):
+        bpy.context.scene.frame_set(f)
+        p = hero.matrix_world.translation.copy()
+        u = min(1.0, max(0.0, (f - f_go - 4) / 36.0))
+        u = u * u * (3 - 2 * u)
+        # start framed on the flank and its clamps, then ride just behind and above the lander
+        start_c, start_t = mw + Vector((12, -58, -8)), mw + Vector((0, -10, -4))
+        follow_c = p + Vector((22, 10, 9))
+        follow_t = p + Vector((-30, -20, -14))
+        keys.append((f, start_c.lerp(follow_c, u), start_t.lerp(follow_t, u), 26 - 4 * u))
+    sc.shot('B', 1, sc.nf, keys, shake=[(fr(1.0 + 0.45 * i), 1.2, 8) for i in range(4)])
+    bpy.context.scene.frame_set(1)
+    return sc
+
+
 def build(draft=True):
+    import fun
+    if fun.FUN:
+        return build_fun(draft)
     sc = V.Scene(5.0, draft)
     sc.env()
     R = B.Rig(sc, {'crescent', 'missile'}, drift=False)

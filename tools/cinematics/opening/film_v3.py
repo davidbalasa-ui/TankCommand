@@ -186,17 +186,20 @@ REUSE_DIR = '/mnt/project-files/cinematics/opening-film'
 import fun as FUNMOD  # noqa: E402
 if FUNMOD.FUN:
     VER = 'fun'
-    SCENES = [('s01', 9.0), ('s03', 4.5), ('s04', 9.0), ('s05', 9.0), ('s10', 7.0), ('s11', 5.0),
-              ('s12', 17.0), ('gx', 14.0), ('s13', 11.0), ('s14', 8.0)]
-    ORIG['gx'] = 14.0
+    # v2 (David 2026-12-04 "all of it lacks intent"): one drop ship and its tank are followed from the
+    # battleship's clamps to the end; every shot shows a cause and its result; empty holds cut.
+    SCENES = [('s01', 7.0), ('s03', 4.5), ('s04', 9.0), ('s05', 9.0), ('s10', 5.0), ('s11', 4.0),
+              ('s12', 10.0), ('gx', 11.0), ('gh', 7.0), ('s13', 7.0), ('s14', 8.0)]
+    ORIG.update({'gx': 11.0, 'gh': 7.0, 's10': 6.5, 's12': 10.0, 's13': 7.0})
     REUSE = {}
     RETIME = dict(RETIME)
     # dawn trimmed: the portal opens almost at once
-    RETIME['s01'] = [(0, 0.5), (2.4, 2.3), (3.4, 2.8), (7.6, 7.3), (9.0, 8.0)]
+    RETIME['s01'] = [(0, 2.2), (1.2, 2.8), (5.8, 7.3), (7.0, 8.0)]
+    RETIME['s10'] = [(0, 0.5), (1.6, 1.6), (5.0, 5.2)]
     # a short, hard charge
     RETIME['s03'] = [(0, 0.5), (2.6, 1.6), (3.4, 2.1), (4.5, 3.0)]
-    RETIME['s12'] = [(0, 0), (4.6, 4.0), (6.0, 4.9), (9.4, 6.775), (12.6, 9.025), (14.8, 10.75), (17.0, 12.4)]
-    RETIME['s13'] = [(0, 0), (3.2, 2.2), (5.6, 4.6), (8.2, 7.6), (11.0, 10.0)]
+    RETIME.pop('s12', None)
+    RETIME.pop('s13', None)
     FADES = {'s11': [('out_white', 0.6)], 's12': [('in_white', 0.8)]}
 
 

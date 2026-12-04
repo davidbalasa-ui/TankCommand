@@ -7,8 +7,9 @@ SHOTS = [('10a', 47.0, 49.0), ('10b', 49.0, 51.0)]
 
 
 def build(draft=True):
+    import fun
     G = GR.Ground(draft=draft)
-    w = W.Wrapped(47.0, 51.0, 10.0)
+    w = W.Wrapped(47.0, 50.0, 7.0) if fun.FUN else W.Wrapped(47.0, 51.0, 10.0)
     for sid, a, b in SHOTS:
         w.shot(sid, a, b, G.camera_for(sid))
     return w

@@ -850,7 +850,11 @@ class Ground:
         return Vector((x, HERO_Y, self.zat(x, HERO_Y)))
 
     def hero(self):
-        h = hero_unit('human/lancer', 'HeroLancer')
+        fun_hero = '/fun/' in os.path.realpath(os.path.join(MODELS, 'human/bulwark.glb'))
+        # Fun cut: our tank is the heavy Talon, a head taller than the column, so the eye finds it
+        h = hero_unit('human/bulwark' if fun_hero else 'human/lancer', 'HeroLancer')
+        if fun_hero:
+            h.scale = tuple(v * 1.25 for v in h.scale)
         fk = fr(45.6)
         # it fires as in the game: twin barrels in turn, each shot kicking the hull (kill shot at fk - 4)
         hshots = [f for f in range(T_FIRE + 4, T_SPLIT - 4, 9) if abs(f - (fk - 4)) >= 9] + [fk - 4]
@@ -1274,8 +1278,9 @@ class Ground:
             for f in range(fr(44), fr(47), 2):
                 h = H(f)
                 tilt = ramp(f, fr(46.0), fr(46.6))
-                pos = h + Vector((-9, -12, 3.2)) + Vector((4, 2, -1.2)) * tilt
-                tgt = h + Vector((35, 2, 2)).lerp(Vector((2, 0, -0.5)), tilt)
+                k = 1.8 if '/fun/' in os.path.realpath(os.path.join(MODELS, 'human/lancer.glb')) else 1.0
+                pos = h + (Vector((-9, -12, 3.2)) + Vector((4, 2, -1.2)) * tilt) * k
+                tgt = h + (Vector((35, 2, 2)).lerp(Vector((2, 0, -0.5)), tilt)) * k
                 keys.append((f, pos, tgt, 22))
             keys.append((fr(47) - 1,) + keys[-1][1:])
             return keys
@@ -1292,7 +1297,7 @@ class Ground:
                 h = H(f)
                 swing = ramp(f, fr(52.8), fr(53.3))
                 ax = Vector((-h.x, -h.y, 0)).normalized()          # from our Lancer toward the Shard
-                back, up = (34, 7.5) if '/fun/' in os.path.realpath(os.path.join(MODELS, 'human/lancer.glb')) else (15, 3.0)
+                back, up = (34, 14.0) if '/fun/' in os.path.realpath(os.path.join(MODELS, 'human/lancer.glb')) else (15, 3.0)
                 pos = h - ax * back + Vector((0, 0, up))      # Fun hero is ~2.8x bigger: stay behind it
                 pos = pos.lerp(Vector((90, -60, 14)), swing)
                 tgt = Vector((0, 0, 16)).lerp(h + ax * 40 + Vector((0, 0, 2)), ramp(f, fr(51.9), fr(52.3)) * (1 - swing))
@@ -1300,6 +1305,13 @@ class Ground:
                 keys.append((f, pos, tgt, 18 + 4 * swing))
             keys.append((fr(54) - 1,) + keys[-1][1:])
             return keys
+        if sid == '10d' and '/fun/' in os.path.realpath(os.path.join(MODELS, 'human/lancer.glb')):
+            # Fun cut ending: behind our tank, stopped, looking up the beams of the thing that beat everyone
+            h = H(fr(54))
+            ax = Vector((-h.x, -h.y, 0)).normalized()
+            c = h - ax * 26 + Vector((0, 0, 3.5))
+            return [(fr(54), c, h + ax * 30 + Vector((0, 0, 30)), 22),
+                    (fr(55) - 1, c - ax * 6 + Vector((0, 0, -1)), Vector((0, 0, 380)), 20)]
         if sid == '10d':
             c = Vector((-1000, -200, self.zat(-1000, -200) + 40))
             return [(fr(54), c, Vector((0, 0, 420)), 24), (fr(55) - 1, c, Vector((0, 0, 440)), 24)]
