@@ -1995,7 +1995,7 @@
       "id": "structure.human.metal_station.fun",
       "kind": "model",
       "path": "assets/models/fun/structures/xylos_s_metal.glb",
-      "bytes": 107800,
+      "bytes": 133408,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -2011,7 +2011,7 @@
       "id": "structure.alien.metal_station.fun",
       "kind": "model",
       "path": "assets/models/fun/structures/arcadian_s_metal.glb",
-      "bytes": 74968,
+      "bytes": 111488,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -2027,7 +2027,7 @@
       "id": "structure.human.turret.fun",
       "kind": "model",
       "path": "assets/models/fun/structures/xylos_s_turret.glb",
-      "bytes": 96640,
+      "bytes": 128884,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -2043,7 +2043,7 @@
       "id": "structure.alien.turret.fun",
       "kind": "model",
       "path": "assets/models/fun/structures/arcadian_s_turret.glb",
-      "bytes": 80016,
+      "bytes": 115636,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -2059,7 +2059,7 @@
       "id": "structure.human.radar.fun",
       "kind": "model",
       "path": "assets/models/fun/structures/xylos_s_radar.glb",
-      "bytes": 58420,
+      "bytes": 82648,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -2075,7 +2075,7 @@
       "id": "structure.human.lab.fun",
       "kind": "model",
       "path": "assets/models/fun/structures/xylos_s_lab.glb",
-      "bytes": 82832,
+      "bytes": 97240,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -2107,7 +2107,7 @@
       "id": "structure.human.air_base.fun",
       "kind": "model",
       "path": "assets/models/fun/structures/xylos_s_air.glb",
-      "bytes": 73896,
+      "bytes": 95096,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -2123,7 +2123,7 @@
       "id": "structure.alien.air_base.fun",
       "kind": "model",
       "path": "assets/models/fun/structures/arcadian_s_air.glb",
-      "bytes": 58452,
+      "bytes": 95076,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -2139,7 +2139,7 @@
       "id": "structure.human.missile_battery.fun",
       "kind": "model",
       "path": "assets/models/fun/structures/xylos_s_missile.glb",
-      "bytes": 71420,
+      "bytes": 104704,
       "faction": "human",
       "tags": [
         "fun-edition"
@@ -2155,7 +2155,7 @@
       "id": "structure.alien.missile_battery.fun",
       "kind": "model",
       "path": "assets/models/fun/structures/arcadian_s_missile.glb",
-      "bytes": 50700,
+      "bytes": 91356,
       "faction": "alien",
       "tags": [
         "fun-edition"
@@ -2171,7 +2171,7 @@
       "id": "prop.deposit.ore.fun",
       "kind": "model",
       "path": "assets/models/fun/structures/deposit_ore_fun.glb",
-      "bytes": 33260,
+      "bytes": 87560,
       "faction": "neutral",
       "tags": [
         "fun-edition"
@@ -2187,7 +2187,7 @@
       "id": "prop.deposit.metal.fun",
       "kind": "model",
       "path": "assets/models/fun/structures/deposit_metal_fun.glb",
-      "bytes": 46664,
+      "bytes": 97576,
       "faction": "neutral",
       "tags": [
         "fun-edition"
@@ -2197,6 +2197,150 @@
         "author": "TankCommand project (scripted Blender)",
         "title": "Metal site (glowing ingots)",
         "usedFor": "Fun edition: metal deposits"
+      }
+    },
+    {
+      "id": "unit.human.bastion_packed.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/xylos_s_turret_packed.glb",
+      "bytes": 122680,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Turret (packed)",
+        "usedFor": "Fun edition: Xylos Turret (packed) vehicle that unfolds into the building"
+      }
+    },
+    {
+      "id": "unit.human.spire_packed.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/xylos_s_missile_packed.glb",
+      "bytes": 89708,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Missile (packed)",
+        "usedFor": "Fun edition: Xylos Missile (packed) vehicle that unfolds into the building"
+      }
+    },
+    {
+      "id": "unit.human.radar_tower_packed.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/xylos_s_radar_packed.glb",
+      "bytes": 76632,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Radar (packed)",
+        "usedFor": "Fun edition: Xylos Radar (packed) vehicle that unfolds into the building"
+      }
+    },
+    {
+      "id": "unit.human.metal_station_packed.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/xylos_s_metal_packed.glb",
+      "bytes": 125984,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Metal (packed)",
+        "usedFor": "Fun edition: Xylos Metal (packed) vehicle that unfolds into the building"
+      }
+    },
+    {
+      "id": "unit.human.air_base_packed.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/xylos_s_air_packed.glb",
+      "bytes": 92384,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Xylos Air (packed)",
+        "usedFor": "Fun edition: Xylos Air (packed) vehicle that unfolds into the building"
+      }
+    },
+    {
+      "id": "unit.alien.thornmound_packed.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/arcadian_s_turret_packed.glb",
+      "bytes": 112596,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Arcadian Turret (packed)",
+        "usedFor": "Fun edition: Arcadian Turret (packed) vehicle that unfolds into the building"
+      }
+    },
+    {
+      "id": "unit.alien.spore_tower_packed.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/arcadian_s_missile_packed.glb",
+      "bytes": 83252,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Arcadian Missile (packed)",
+        "usedFor": "Fun edition: Arcadian Missile (packed) vehicle that unfolds into the building"
+      }
+    },
+    {
+      "id": "unit.alien.metal_station_packed.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/arcadian_s_metal_packed.glb",
+      "bytes": 108708,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Arcadian Metal (packed)",
+        "usedFor": "Fun edition: Arcadian Metal (packed) vehicle that unfolds into the building"
+      }
+    },
+    {
+      "id": "unit.alien.air_base_packed.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/arcadian_s_air_packed.glb",
+      "bytes": 90892,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Arcadian Air (packed)",
+        "usedFor": "Fun edition: Arcadian Air (packed) vehicle that unfolds into the building"
       }
     }
   ]

@@ -58,6 +58,7 @@ TankCommand asset credits. Generated from `public/assets/manifest.json`; do not 
 | structure.shard.spire | TankCommand project (scripted Blender) | ORIGINAL | - | Shard Spire (structure) |
 | texture.terrain.detail | TankCommand project (scripted numpy) | ORIGINAL | - | Terrain surface |
 | unit.alien.air_base_packed | TankCommand project (scripted Blender) | ORIGINAL | - | Hive Roost packed for transport |
+| unit.alien.air_base_packed.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Arcadian Air (packed) vehicle that unfolds into the building |
 | unit.alien.air_base_packed.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
 | unit.alien.carapace | TankCommand project (scripted Blender) | ORIGINAL | - | Aegis (heavy tank) |
 | unit.alien.carapace.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Aegis (heavy tank) |
@@ -84,6 +85,7 @@ TankCommand asset credits. Generated from `public/assets/manifest.json`; do not 
 | unit.alien.halo.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Halo (fighter) |
 | unit.alien.halo.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
 | unit.alien.metal_station_packed | TankCommand project (scripted Blender) | ORIGINAL | - | Metal Siphon packed for transport |
+| unit.alien.metal_station_packed.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Arcadian Metal (packed) vehicle that unfolds into the building |
 | unit.alien.metal_station_packed.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
 | unit.alien.mortar_beast | TankCommand project (scripted Blender) | ORIGINAL | - | Sunfall (artillery) |
 | unit.alien.mortar_beast.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Sunfall (artillery) |
@@ -97,18 +99,22 @@ TankCommand asset credits. Generated from `public/assets/manifest.json`; do not 
 | unit.alien.spitter.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Flare (missile tank) |
 | unit.alien.spitter.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
 | unit.alien.spore_tower_packed | TankCommand project (scripted Blender) | ORIGINAL | - | Corona (packed) (missile battery packed) |
+| unit.alien.spore_tower_packed.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Arcadian Missile (packed) vehicle that unfolds into the building |
 | unit.alien.spore_tower_packed.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
 | unit.alien.stinger | TankCommand project (scripted Blender) | ORIGINAL | - | Lumen (light tank) |
 | unit.alien.stinger.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Lumen (light tank) |
 | unit.alien.stinger.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
 | unit.alien.thornmound_packed | TankCommand project (scripted Blender) | ORIGINAL | - | Sentinel (packed) (turret packed) |
+| unit.alien.thornmound_packed.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Arcadian Turret (packed) vehicle that unfolds into the building |
 | unit.alien.thornmound_packed.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
 | unit.alien.weaver | TankCommand project (scripted Blender) | ORIGINAL | - | Weaver (repair) |
 | unit.alien.weaver.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Weaver (repair) |
 | unit.alien.weaver.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
 | unit.human.air_base_packed | TankCommand project (scripted Blender) | ORIGINAL | - | Airfield packed for transport |
+| unit.human.air_base_packed.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Xylos Air (packed) vehicle that unfolds into the building |
 | unit.human.air_base_packed.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
 | unit.human.bastion_packed | TankCommand project (scripted Blender) | ORIGINAL | - | Bastion (packed) (turret packed) |
+| unit.human.bastion_packed.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Xylos Turret (packed) vehicle that unfolds into the building |
 | unit.human.bastion_packed.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
 | unit.human.bulwark | TankCommand project (scripted Blender) | ORIGINAL | - | Bulwark (heavy tank) |
 | unit.human.bulwark.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Bulwark (heavy tank) |
@@ -135,6 +141,7 @@ TankCommand asset credits. Generated from `public/assets/manifest.json`; do not 
 | unit.human.mender.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Mender (repair) |
 | unit.human.mender.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
 | unit.human.metal_station_packed | TankCommand project (scripted Blender) | ORIGINAL | - | Metal Station packed for transport |
+| unit.human.metal_station_packed.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Xylos Metal (packed) vehicle that unfolds into the building |
 | unit.human.metal_station_packed.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
 | unit.human.outrider | TankCommand project (scripted Blender) | ORIGINAL | - | Outrider (scout) |
 | unit.human.outrider.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Outrider (scout) |
@@ -144,11 +151,13 @@ TankCommand asset credits. Generated from `public/assets/manifest.json`; do not 
 | unit.human.prospector.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Prospector (ore miner) |
 | unit.human.prospector.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
 | unit.human.radar_tower_packed | TankCommand project (scripted Blender) | ORIGINAL | - | Radar Tower packed for transport |
+| unit.human.radar_tower_packed.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Xylos Radar (packed) vehicle that unfolds into the building |
 | unit.human.radar_tower_packed.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
 | unit.human.skimmer | TankCommand project (scripted Blender) | ORIGINAL | - | Skimmer (hover tank) |
 | unit.human.skimmer.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Skimmer (hover tank) |
 | unit.human.skimmer.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
 | unit.human.spire_packed | TankCommand project (scripted Blender) | ORIGINAL | - | Spire (packed) (missile battery packed) |
+| unit.human.spire_packed.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Xylos Missile (packed) vehicle that unfolds into the building |
 | unit.human.spire_packed.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
 | unit.human.watchman | TankCommand project (scripted Blender) | ORIGINAL | - | Watchman (radar) |
 | unit.human.watchman.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Watchman (radar) |

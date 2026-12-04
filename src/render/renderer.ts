@@ -337,6 +337,13 @@ interface StructureVisual {
   parts: PartMotion[];
   /** An aimed gun's barrel tip and recoil, measured from the model on its first shot. */
   gun?: StructureGun | null;
+  /** Launch tubes (missile batteries whose missiles leave from their own tubes). */
+  firing?: UnitFiring;
+  /**
+   * Models that charge up before each shot (scene extras `charge`): their glow and how bright it
+   * is at rest. The glow swells and flickers as the reload runs out, and arcs crawl over the gun.
+   */
+  charge?: { materials: Array<{ material: THREE.MeshStandardMaterial; base: number }>; level: number } | null;
 }
 
 interface StructureGun {
@@ -2739,6 +2746,18 @@ export class RenderView {
           core: null,
           parts: structureParts,
         };
+        let charges = false;
+        model?.traverse((object) => {
+          if (object.userData?.charge === true) {
+            charges = true;
+          }
+        });
+        if (charges) {
+          visual.charge = {
+            materials: modelColors.map((entry) => ({ material: entry.material, base: entry.material.emissiveIntensity })),
+            level: 0,
+          };
+        }
         const coreNode = model?.getObjectByName('Core');
         if (coreNode) {
           visual.core = { node: coreNode, baseY: coreNode.position.y, spin: 0, flare: 0 };
@@ -2819,6 +2838,22 @@ export class RenderView {
         core.node.rotation.y = core.spin;
         core.node.position.y = core.baseY + Math.sin(t * 1.3 + structure.id) * 0.06;
         core.node.scale.setScalar(1 + core.flare * 0.18);
+      }
+      if (visual.charge && type.weapon && !this.structureFolding.has(structure.id)) {
+        // Charging: the last stretch of the reload builds power (full while a burst is still firing).
+        const window = Math.min(1.1, type.weapon.reloadSec * 0.55);
+        const left = structure.reloadLeft;
+        const want = left > 0 && (structure.burstLeft ?? 0) > 0 ? 1 : left > 0 && left < window ? 1 - left / window : 0;
+        const charge = visual.charge;
+        charge.level = want > charge.level ? want : Math.max(want, charge.level - this.motionDt * 3);
+        const flicker = 0.8 + 0.2 * Math.sin(performance.now() / 25);
+        for (const entry of charge.materials) {
+          entry.material.emissiveIntensity = entry.base * (1 + 2.4 * charge.level * charge.level * flicker);
+        }
+        if (charge.level > 0.35 && visual.mesh.visible && Math.random() < 0.2 * charge.level) {
+          const top = visual.mesh.position.y + visual.height * 0.45;
+          this.effects.arcAround(structure.x, top, structure.z, visual.height * 0.45);
+        }
       }
       if (visual.parts.length > 0 && !this.structureFolding.has(structure.id)) {
         // Packed structures only start their motion once fully unfolded.
@@ -3832,6 +3867,16 @@ export class RenderView {
     const pivot = visual?.modelPivot;
     if (!visual || !pivot || visual.core || this.structureFolding.has(structureId ?? -1)) {
       return null;
+    }
+    if (visual.model && visual.parts.some((part) => part.spec.type === 'launch')) {
+      // A missile battery: the next loaded tube fires and its missile leaves from that tube.
+      visual.firing ??= createUnitFiring(visual.model, visual.parts);
+      const tube = fireUnit(visual.firing, visual.parts, performance.now() / 1000);
+      if (tube) {
+        visual.model.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(tube);
+        return box.isEmpty() ? tube.getWorldPosition(new THREE.Vector3()) : box.getCenter(new THREE.Vector3());
+      }
     }
     if (visual.gun === undefined) {
       visual.gun = measureGun(pivot);
