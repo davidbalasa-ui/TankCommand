@@ -808,6 +808,12 @@ def neon_lines(obj, col=NEON, strength=9.0, rows=5.0, segs=7.0, pick=0.45, width
     """Make ships read in space: a few long horizontal neon strips running bow to stern, broken
     into segments (about `pick` of them lit). Works on copies of the panel zone materials, so game
     assets are untouched. rows = strips over the ship's height, segs = segments along its length."""
+    try:
+        import fun
+    except ImportError:
+        fun = None
+    if fun is not None and fun.FUN:            # Fun edition: Xylos veins instead of neon strips
+        return fun.veins(obj)
     dx, dy, dz = obj.dimensions
     kz = rows / max(dz, 1e-3)
     kx = segs / max(dx, 1e-3)

@@ -139,6 +139,7 @@ def render_scene(scene, out, quality='draft', step=1, frames=None, only=None, pi
     import v3base
     mod = importlib.import_module('v3_' + scene)
     S = mod.build(draft=quality == 'draft')
+    FUNMOD.restyle()
     render_settings(QUALITY[quality])
     sc = bpy.context.scene
     nout = out_frames(scene)
@@ -177,6 +178,26 @@ def render_scene(scene, out, quality='draft', step=1, frames=None, only=None, pi
 
 VER = 'v4'
 REUSE_DIR = '/mnt/project-files/cinematics/opening-film'
+
+# ---------------------------------------------------------------- Fun edition cut (David 2026-12-04)
+# Shorter: the arrival, the onslaught where the flagship's shield is DESTROYED, the battleship turns and
+# fires its three blasts, straight to the pod launch, then more of the ground war. Same scene scripts,
+# restyled by fun.py (Xylos purple veins replace the Terran blue). TC_EDITION=fun.
+import fun as FUNMOD  # noqa: E402
+if FUNMOD.FUN:
+    VER = 'fun'
+    SCENES = [('s01', 9.0), ('s03', 4.5), ('s04', 9.0), ('s05', 9.0), ('s10', 7.0), ('s11', 5.0),
+              ('s12', 17.0), ('gx', 14.0), ('s13', 11.0), ('s14', 8.0)]
+    ORIG['gx'] = 14.0
+    REUSE = {}
+    RETIME = dict(RETIME)
+    # dawn trimmed: the portal opens almost at once
+    RETIME['s01'] = [(0, 0.5), (2.4, 2.3), (3.4, 2.8), (7.6, 7.3), (9.0, 8.0)]
+    # a short, hard charge
+    RETIME['s03'] = [(0, 0.5), (2.6, 1.6), (3.4, 2.1), (4.5, 3.0)]
+    RETIME['s12'] = [(0, 0), (4.6, 4.0), (6.0, 4.9), (9.4, 6.775), (12.6, 9.025), (14.8, 10.75), (17.0, 12.4)]
+    RETIME['s13'] = [(0, 0), (3.2, 2.2), (5.6, 4.6), (8.2, 7.6), (11.0, 10.0)]
+    FADES = {'s11': [('out_white', 0.6)], 's12': [('in_white', 0.8)]}
 
 
 def extract_reuse(out, quality):
@@ -231,7 +252,7 @@ def stitch(out, quality='draft', crf=24):
                 Image.blend(im, Image.new('RGB', im.size, (255, 255, 255)), min(1.0, k)).save(dst)
             else:
                 os.symlink(p, dst)
-    mp4 = os.path.join(out, f'opening-v3-{quality}.mp4')
+    mp4 = os.path.join(out, f'opening-{VER}-{quality}.mp4')
     total = n / FPS
     cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS), '-start_number', '1',
            '-i', os.path.join(all_dir, 'f_%05d.png'),

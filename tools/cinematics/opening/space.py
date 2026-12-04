@@ -370,6 +370,49 @@ def shards(p, f0, n, col, size, speed, seed, life=1.5, kind='tri', strength=3.5,
     return objs
 
 
+def _fun():
+    import fun
+    return fun.FUN
+
+
+def shield_shatter(sh, f0, seed=60, n=320, speed=38.0, life=2.2, col=(0.4, 0.75, 1.0), strength=6.0):
+    """The whole shield bursts: its own triangles (as they sit at f0) fly outward from its centre,
+    tumbling and burning out. Fun edition only (Classic shields never shatter)."""
+    rnd = random.Random(seed)
+    bpy.context.scene.frame_set(f0)
+    mw = sh.matrix_world.copy()
+    cen = mw.translation.copy()
+    polys = list(sh.data.polygons)
+    rnd.shuffle(polys)
+    m = emit(_uid('ShatterM'), col, strength)
+    f1 = int(f0 + life * FPS)
+    objs = []
+    for poly in polys[:n]:
+        vs = [mw @ sh.data.vertices[i].co for i in poly.vertices]
+        c = sum(vs, Vector()) / len(vs)
+        me = bpy.data.meshes.new('shatter')
+        bm = bmesh.new()
+        bm.faces.new([bm.verts.new(v - c) for v in vs])
+        bm.to_mesh(me)
+        bm.free()
+        o = bpy.data.objects.new(_uid('Shatter'), me)
+        link(o)
+        me.materials.append(m)
+        d = (c - cen).normalized()
+        d = (d + Vector((rnd.gauss(0, 0.25), rnd.gauss(0, 0.25), rnd.gauss(0, 0.25)))).normalized()
+        v = speed * rnd.uniform(0.5, 1.2)
+        L = life * rnd.uniform(0.7, 1.0)
+        fe = int(f0 + L * FPS)
+        key_loc(o, [(f0, c), (f0 + 4, c + d * v * 0.25), (fe, c + d * v * L)], 'BEZIER')
+        key_rot(o, [(f0, (0, 0, 0)), (fe, (rnd.uniform(-300, 300), rnd.uniform(-300, 300), rnd.uniform(-200, 200)))],
+                'LINEAR')
+        key_scale(o, [(f0, 1.0), (f0 + (fe - f0) // 2, 0.85), (fe, 0.05)], 'LINEAR')
+        show(o, f0, fe)
+        o.visible_shadow = False
+        objs.append(o)
+    return objs
+
+
 def flicker_lightning(pairs, seed, f0, f1, every=2, width=0.3, name='Lightning', zone_col=None, strength=25.0):
     """Static bolt variants shown one at a time between f0 and f1 (fixed seeds)."""
     objs = []
@@ -1116,7 +1159,8 @@ class Space:
         blue_boom(b['shield2_w'], f2 + 7, 4.0, life=0.5, light=1.5e5)
         # brightens as it strains, then fades as it peels away (vis keys are stepped, so key each frame)
         key_node(sm, 'vis', [(self.F_BEAM + 6 + 3 * k, min(1.0, 0.7 + 0.06 * k)) for k in range(6)]
-                 + [(self.F_OFF + 2 + k, 1.0 * (1 - k / 10.0)) for k in range(11)], 'CONSTANT')
+                 + ([(self.F_OFF + 2, 1.0), (self.F_OFF + 3, 0.0)] if _fun() else
+                    [(self.F_OFF + 2 + k, 1.0 * (1 - k / 10.0)) for k in range(11)]), 'CONSTANT')
         # warble: the field wobbles under the beam, faster and harder until it gives
         s0 = Vector(sh.scale)
         ph = 0.0
@@ -1132,6 +1176,11 @@ class Space:
                         s0.z * (1 + amp * math.sin(ph + 3.1) + pull))
             sh.keyframe_insert('scale', frame=f)
         show(sh, 1, self.F_OFF + 12, tree=False)
+        import fun
+        if fun.FUN:     # Fun edition (David 2026-12-04): the shield is destroyed, it bursts into pieces
+            shield_shatter(sh, self.F_OFF + 3, seed=61)
+            bpy.context.scene.frame_set(self.F_OFF + 3)
+            blue_boom(sh.matrix_world.translation.copy(), self.F_OFF + 3, 14.0, life=0.6, light=4e5)
         shards(b['shield_w'], self.F_BREAK, 30, (0.35, 0.7, 1.0), 1.6, 70, seed=60, life=1.4, drift=-d * 0.6)
         blue_boom(b['shield_w'], self.F_BREAK, 4.0, life=0.5, light=2e5)
         # hull: white-hot spot (0:15-0:15.5), molten hole, spray out of the far side (0:15.5)

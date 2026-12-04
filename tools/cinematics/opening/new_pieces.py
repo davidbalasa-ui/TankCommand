@@ -83,6 +83,9 @@ def drop_ship(name='DropShip', cargo=True, hot=False):
     for x in (-2.4, 1.0):
         F.sym(F.box((x, 0.9, -1.15), (0.25, 0.12, 0.35), 'hazard'))
     ship = base._join(F.since(m), name)
+    import fun
+    if fun.FUN:                                  # Fun edition: a Xylos lander, veined hull
+        fun.veins(ship)
     if cargo:
         tank = C.OS.load_glb(os.path.join(C.MODELS, 'human/lancer.glb'), 3.6)
         tank.hide_render = False
