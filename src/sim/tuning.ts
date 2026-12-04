@@ -59,6 +59,13 @@ export const PAD_REACH = 4; // placeholder until Stage 0
 export const ORE_CRATE_SIZE = 10;
 export const ORE_MAX_CRATES = 5;
 export const CRATE_REACH = 4;
+// Loose canisters spilled by destroyed miners and haulers: at most this many lie on the map (the
+// oldest crumble first), each lasts this long, and an empty hauler goes after one within this range.
+export const LOOSE_CANISTER_MAX = 24;
+export const LOOSE_CANISTER_TTL_SEC = 150;
+export const LOOSE_CANISTER_RANGE = 60;
+// An empty hauler raids another side's canister pile at a deposit only within this range.
+export const STEAL_RANGE = 70;
 export const STATION_REACH = 4; // placeholder until Stage 0
 export const DEPOSIT_PICK_RADIUS = 3; // placeholder until Stage 0
 export const STRUCTURE_PICK_PADDING = 1; // placeholder until Stage 0

@@ -45,7 +45,8 @@ export interface WorkerJob {
   unloadLeft?: number;
   // Haulers only: what they collect from ('station' = metal containers, 'deposit' = the ore
   // crates miners stack beside a deposit) and what they carry now.
-  source?: 'station' | 'deposit';
+  // 'canister' = a loose canister on the ground, dropped by a destroyed miner or hauler.
+  source?: 'station' | 'deposit' | 'canister';
   cargo?: 'ore' | 'metal';
 }
 
@@ -274,6 +275,20 @@ export interface ResearchSideState {
   queue: string[];
 }
 
+/**
+ * A sealed canister of ore or metal lying loose on the ground, spilled when a miner or hauler
+ * carrying it was destroyed. Any side's hauler can pick it up (so it can be stolen); it breaks
+ * down after a while.
+ */
+export interface LooseCanister {
+  id: number;
+  x: number;
+  z: number;
+  cargo: 'ore' | 'metal';
+  amount: number;
+  ttl: number;
+}
+
 export interface WreckState {
   x: number;
   z: number;
@@ -491,6 +506,7 @@ export interface WorldState {
   resources: SideStats[];
   projectiles: ProjectileState[];
   wrecks: WreckState[];
+  canisters: LooseCanister[];
   rubble: RubbleState[];
   researchTree: ReadonlyMap<string, ResearchNode>;
   research: ResearchSideState[];

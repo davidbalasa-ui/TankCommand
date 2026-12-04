@@ -4,16 +4,25 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { UnitInstances, isInstancedPart, markInstanced } from './unitInstances';
 import { Effects } from './effects';
 import { WreckField } from './wrecks';
+import { CanisterField } from './canisters';
+import { detectEdition } from '../assets/edition';
 import { applyUnfold, readUnfold, type UnfoldData, type UnfoldStart } from './unfold';
 import { AssetLoader } from '../assets/loader';
 import { DEPOSIT_MODEL_IDS, LANDSCAPE_LOD_IDS, Landscape, PROP_IDS } from './landscape';
 import type { AssetRegistry } from '../assets/registry';
 import { createThreeDecoders } from '../assets/threeDecoders';
 import { heightAt, slopeAt } from '../sim/map';
-import { CAMERA_FOV_DEG, MAX_SLOPE, ORE_CRATE_SIZE, ORE_MAX_CRATES, TANK_LENGTH, WRECK_TTL_SEC } from '../sim/tuning';
+import {
+  CAMERA_FOV_DEG,
+  LOOSE_CANISTER_TTL_SEC,
+  MAX_SLOPE,
+  ORE_CRATE_SIZE,
+  TANK_LENGTH,
+  WRECK_TTL_SEC,
+} from '../sim/tuning';
 import { isAllied, isHostile } from '../sim/diplomacy';
 import { damageState } from '../sim/structures';
-import { crateOre } from '../sim/economy';
+import { crateCount } from '../sim/economy';
 import { PAD_LAND_SEC, PAD_UNLOAD_SEC, padFacing, padLayout } from '../sim/pad';
 import { packedUnitFor } from '../sim/unpack';
 import { SIM_TICK_HZ } from '../sim/constants';
@@ -614,6 +623,16 @@ function cloneMaterials(root: THREE.Object3D, enemy: boolean, colourBlind: boole
   const tint = enemy ? (colourBlind ? COLORBLIND_ENEMY_TINT : ENEMY_TINT) : null;
   remapMeshMaterials(root, (material) => cloneWithTint(material, tint, false));
 }
+
+// Where the canisters of a side's stack stand beside a deposit (along, across), in order.
+const PILE_SLOTS: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [0, 0.95],
+  [0, -0.95],
+  [0.9, 0.48],
+  [0.9, -0.48],
+];
+const CANISTER_TOSS_SEC = 0.9;
 
 /** Chars a wreck: soot-black, lights out, dull. */
 function darkenMaterials(root: THREE.Object3D): void {
@@ -2060,6 +2079,10 @@ export class RenderView {
     if (world.tick < this.lastTick) {
       // A new match or a loaded save: the old battlefield's wrecks go.
       this.wreckField.clear();
+      this.pileSeen.clear();
+      this.tosses = [];
+      this.looseSeen.clear();
+      this.looseLanded.clear();
     }
     this.previousSnapshots.clear();
     for (const [id, snapshot] of this.currentSnapshots) {
@@ -3304,6 +3327,14 @@ export class RenderView {
   // Miners show the ore in their hopper (and shake while grinding), haulers carry their crates or
   // metal containers on their back, and full crates stack up beside each ore deposit.
   private readonly workerCargo = new Map<string, THREE.Mesh>();
+  private readonly funEdition = detectEdition() === 'fun';
+  private readonly canisters = new CanisterField(this.scene);
+  /** Canisters last seen in each side's pile at each deposit, to spot a new one being tossed on. */
+  private readonly pileSeen = new Map<string, number>();
+  /** Canisters in flight from a miner's top to its pile. */
+  private tosses: { key: string; from: THREE.Vector3; to: THREE.Vector3; start: number; spin: number; cargo: 'ore' }[] = [];
+  /** When each spilled canister was first drawn, for its pop out of the wreck. */
+  private readonly looseSeen = new Map<number, number>();
   private readonly unitTopCache = new Map<string, { top: number; ax: number; az: number; length: number }>();
 
   // Where cargo sits on a unit model, in the unit's own frame: the deck height (a little under the
@@ -3341,7 +3372,40 @@ export class RenderView {
     return mesh;
   }
 
+  /** Where a side's miner working this deposit pops its canisters out: the top of its body. */
+  private minerAt(world: WorldState, depositId: number, owner: number): THREE.Vector3 | null {
+    const miner = world.units.find(
+      (unit) =>
+        unit.owner === owner &&
+        unit.hp > 0 &&
+        unit.job?.kind === 'oreMiner' &&
+        unit.job.targetId === depositId &&
+        unit.job.stage === 'digging',
+    );
+    const visual = miner ? this.unitRoots.get(miner.id) : undefined;
+    if (!miner || !visual) {
+      return null;
+    }
+    const top = this.unitTop(miner.typeId, visual.root).top;
+    return new THREE.Vector3(visual.root.position.x, visual.root.position.y + top + 0.3, visual.root.position.z);
+  }
+
+  private isAlienOwner(world: WorldState, owner: number): boolean {
+    return world.factions.find((item) => item.player === owner)?.faction === 'alien';
+  }
+
+  private readonly looseLanded = new Set<number>();
+
   private syncWorkerCargo(world: WorldState, alpha: number): void {
+    this.canisters.begin();
+    try {
+      this.syncWorkerCargoInner(world, alpha);
+    } finally {
+      this.canisters.end();
+    }
+  }
+
+  private syncWorkerCargoInner(world: WorldState, alpha: number): void {
     const live = new Set<string>();
     const time = (world.tick + alpha) / SIM_TICK_HZ;
     for (const unit of world.units) {
@@ -3385,11 +3449,22 @@ export class RenderView {
         const heading = visual.root.rotation.y;
         const fill = Math.min(1, job.load / Math.max(ORE_CRATE_SIZE, type?.carryCapacity ?? ORE_CRATE_SIZE));
         if ((job.cargo ?? 'metal') === 'ore') {
-          // Raw ore heaped in the hauler's bed, bigger the more it carries.
-          const heap = this.workerMesh(live, `t${unit.id}:ore`, () => this.oreHeap(2));
-          heap.scale.set(0.75 + fill * 0.55, 0.55 + fill * 0.65, 0.6 + fill * 0.35);
-          heap.position.set(base.x, base.y + top - 0.8, base.z);
-          heap.rotation.y = heading;
+          // Sealed ore canisters lying side by side across the hauler's bed.
+          void fill;
+          const count = Math.min(3, Math.max(1, Math.ceil(job.load / ORE_CRATE_SIZE - 1e-6)));
+          for (let i = 0; i < count; i += 1) {
+            const along = (i - (count - 1) / 2) * 0.95;
+            this.canisters.add(
+              base.x + Math.cos(heading) * along,
+              base.y + top - 0.55,
+              base.z - Math.sin(heading) * along,
+              heading,
+              Math.PI / 2,
+              'ore',
+              0.9 + 0.2 * Math.sin(time * 4 + i),
+              0.85,
+            );
+          }
         } else {
           const crates = Math.min(3, Math.max(1, Math.round(job.load / ORE_CRATE_SIZE)));
           for (let i = 0; i < crates; i += 1) {
@@ -3405,20 +3480,95 @@ export class RenderView {
         }
       }
     }
-    // Dug ore piles up in a loose mound beside the deposit (one per side), growing as miners dump
-    // their bins and shrinking as haulers scoop it away.
+    // Miners pack every full load into a sealed canister and pop it out of the top onto their
+    // side's stack beside the deposit (at most ORE_MAX_CRATES); haulers carry the stack away.
+    const now = performance.now() / 1000;
+    const piles = new Set<string>();
     for (const deposit of world.deposits) {
       for (const pile of deposit.crates ?? []) {
-        const fill = Math.min(1, crateOre(deposit, pile.owner) / (ORE_MAX_CRATES * ORE_CRATE_SIZE));
+        const key = `d${deposit.id}:${pile.owner}`;
+        piles.add(key);
+        const count = crateCount(deposit, pile.owner);
+        const seen = this.pileSeen.get(key);
+        this.pileSeen.set(key, count);
         const pad = world.structures.find((item) => item.owner === pile.owner && item.hp > 0);
         const towards = pad ? Math.atan2(pad.z - deposit.z, pad.x - deposit.x) : pile.owner;
-        const x = deposit.x + Math.cos(towards) * 2.8;
-        const z = deposit.z + Math.sin(towards) * 2.8;
-        const heap = this.workerMesh(live, `d${deposit.id}:${pile.owner}`, () => this.oreHeap(2));
-        const spread = 0.8 + fill * 1.0;
-        heap.scale.set(spread, 0.5 + fill * 1.1, spread * 0.9);
-        heap.position.set(x, heightAt(world.map, x, z) - 0.05, z);
-        heap.rotation.y = -towards + deposit.id;
+        const slot = (i: number): THREE.Vector3 => {
+          const [ox, oz] = PILE_SLOTS[i % PILE_SLOTS.length]!;
+          const along = 3 + ox;
+          const x = deposit.x + Math.cos(towards) * along - Math.sin(towards) * oz;
+          const z = deposit.z + Math.sin(towards) * along + Math.cos(towards) * oz;
+          return new THREE.Vector3(x, heightAt(world.map, x, z) - 0.04, z);
+        };
+        if (seen !== undefined && count > seen) {
+          for (let i = seen; i < count; i += 1) {
+            const miner = this.minerAt(world, deposit.id, pile.owner);
+            const from = miner ?? new THREE.Vector3(deposit.x, heightAt(world.map, deposit.x, deposit.z) + 1, deposit.z);
+            this.tosses.push({ key, from, to: slot(i), start: now + (i - seen) * 0.25, spin: (i % 2 ? 1 : -1) * 7, cargo: 'ore' });
+            this.effects.canisterLaunch(from.x, from.y, from.z, this.funEdition && !this.isAlienOwner(world, pile.owner));
+          }
+        }
+        const flying = this.tosses.filter((toss) => toss.key === key).length;
+        for (let i = 0; i < count - flying; i += 1) {
+          const at = slot(i);
+          this.canisters.add(at.x, at.y, at.z, towards + i * 0.7, 0, 'ore', 0.75 + 0.25 * Math.sin(time * 2 + i));
+        }
+      }
+    }
+    for (const key of this.pileSeen.keys()) {
+      if (!piles.has(key)) {
+        this.pileSeen.delete(key);
+      }
+    }
+    this.tosses = this.tosses.filter((toss) => {
+      if (!piles.has(toss.key)) {
+        return false;
+      }
+      const t = (now - toss.start) / CANISTER_TOSS_SEC;
+      if (t < 0) {
+        return true;
+      }
+      if (t >= 1) {
+        this.effects.canisterLand(toss.to.x, toss.to.y, toss.to.z);
+        return false;
+      }
+      // A high lob: up out of the hatch, tumbling, and down onto the stack.
+      const x = toss.from.x + (toss.to.x - toss.from.x) * t;
+      const z = toss.from.z + (toss.to.z - toss.from.z) * t;
+      const y = toss.from.y + (toss.to.y - toss.from.y) * t + 4 * t * (1 - t) * 4.5;
+      this.canisters.add(x, y, z, t * 3, t < 0.9 ? t * toss.spin : 0, toss.cargo, 1.4);
+      return true;
+    });
+    // Canisters spilled by destroyed miners and haulers: they pop out of the wreck, then lie on
+    // their side glowing, blinking as they are about to crumble.
+    const liveLoose = new Set<number>();
+    for (const canister of world.canisters) {
+      liveLoose.add(canister.id);
+      let first = this.looseSeen.get(canister.id);
+      if (first === undefined) {
+        // Only a fresh spill pops out; ones already lying there (a loaded save) just appear.
+        first = canister.ttl > LOOSE_CANISTER_TTL_SEC - 1 ? now : now - 10;
+        this.looseSeen.set(canister.id, first);
+      }
+      const gy = heightAt(world.map, canister.x, canister.z);
+      const t = Math.min(1, (now - first) / 0.7);
+      const yaw = canister.id * 1.7;
+      if (t < 1) {
+        const y = gy + 4 * t * (1 - t) * 2.2;
+        this.canisters.add(canister.x, y, canister.z, yaw, (Math.PI / 2) * t + t * 6, canister.cargo, 1.4);
+        if (t > 0.93 && !this.looseLanded.has(canister.id)) {
+          this.looseLanded.add(canister.id);
+          this.effects.canisterLand(canister.x, gy, canister.z);
+        }
+        continue;
+      }
+      const blink = canister.ttl < 15 ? (Math.sin(time * 10) > 0 ? 1 : 0.2) : 1;
+      this.canisters.add(canister.x, gy, canister.z, yaw, Math.PI / 2, canister.cargo, blink * (0.9 + 0.3 * Math.sin(time * 3 + canister.id)));
+    }
+    for (const id of this.looseSeen.keys()) {
+      if (!liveLoose.has(id)) {
+        this.looseSeen.delete(id);
+        this.looseLanded.delete(id);
       }
     }
     for (const [key, mesh] of this.workerCargo) {
@@ -3923,7 +4073,7 @@ export class RenderView {
     const size = visual.root.scale.y;
     const gy = this.unitGroundAt(wreck.x, wreck.z);
     const air = visual.lift > 0.5;
-    this.effects.unitDeath(at.x, at.y, at.z, gy, size, visual.alien, air);
+    this.effects.unitDeath(at.x, at.y, at.z, gy, size, visual.alien, air, !visual.alien && this.funEdition);
     if (this.templateFor(visual.typeId)) {
       visual.root.position.set(wreck.x, at.y, wreck.z);
       visual.root.updateMatrixWorld(true);

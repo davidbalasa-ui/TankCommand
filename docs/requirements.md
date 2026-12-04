@@ -134,6 +134,9 @@
 | ECO-05 | Resources never go negative under any command sequence (property test with random commands). |
 | ECO-06 | Miner salvage refunds exactly the data-sheet percentage. |
 | ECO-07 | A hauler serving a metal station keeps looping station, pad, station: a station centre it cannot drive onto still counts as reached once it holds at the end of a path planned into reach. |
+| ECO-20 | A destroyed miner or hauler spills its cargo as loose canisters (at most one hauler load-unit each) that any side's hauler can collect and deliver. |
+| ECO-21 | Loose canisters are capped at LOOSE_CANISTER_MAX on the map (oldest crumble first) and crumble when their time runs out. |
+| ECO-22 | An empty hauler raids a hostile side's canister pile at a deposit within STEAL_RANGE. |
 | DROP-01 | Buying deducts the full cost at order time; unaffordable, unknown, over-cap and no-pad orders are refused with a reason. |
 | DROP-02 | Cancelling a queued item refunds the full cost; delivered items can't be cancelled. |
 | DROP-03 | Units are delivered beside the chosen pad after the delivery time; with no pad they wait. |

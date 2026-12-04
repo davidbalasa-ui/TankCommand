@@ -32,6 +32,7 @@ const GOLD: Rgb = [1, 0.72, 0.18];
 const GOLD_HOT: Rgb = [1, 0.95, 0.75];
 const CYAN: Rgb = [0.2, 0.84, 1];
 const VIOLET: Rgb = [0.6, 0.36, 1];
+const VEIN_HOT: Rgb = [0.92, 0.8, 1];
 const SMOKE: Rgb = [0.2, 0.18, 0.16];
 const SMOKE_LIGHT: Rgb = [0.42, 0.38, 0.34];
 const DUST: Rgb = [0.5, 0.44, 0.36];
@@ -715,19 +716,57 @@ export class Effects {
    * A vehicle blowing up: flash, rolling fireballs, a shock ring, debris, embers, a smoke column
    * and a scorch mark. Arcadian hulls burst in gold lightning first. `size` ~ 1 for a light tank.
    */
-  unitDeath(x: number, y: number, z: number, gy: number, size: number, alien: boolean, air: boolean): void {
+  unitDeath(
+    x: number,
+    y: number,
+    z: number,
+    gy: number,
+    size: number,
+    alien: boolean,
+    air: boolean,
+    xylos = false,
+  ): void {
     this.explosion(x, y + 0.6 * size, z, gy, 1.5 * size, alien, air);
+    if (xylos) {
+      // Fun edition Xylos: the glowing veins rupture first, a violet flash and shock ring with
+      // violet sparks, before the fireball rolls up.
+      this.spawn(0, x, y + 0.7 * size, z, 0, 0, 0, 0.22, 1.4 * size, 3.4 * size, VEIN_HOT, VIOLET, 1, 0);
+      this.decal(3, x, gy + 0.36, z, 0.5 * size, 4 * size, VIOLET, 0.85, 0.45, 7);
+      this.sparks(x, y + 0.7 * size, z, this.optional(16), VIOLET, 11 * size);
+      this.decal(3, x, gy + 0.33, z, size, size * 1.3, VIOLET, 0.55, 2.4, Math.random() * 9);
+    }
     // A second, bigger blast a moment later: the ammunition going up.
     this.later(0.22, () => {
       this.spawn(0, x + rand(-0.6, 0.6), y + size, z + rand(-0.6, 0.6), 0, 2, 0, 0.55, 1.2 * size, 2.8 * size, HOT, EMBER, 0.9, 0);
-      this.sparks(x, y + size, z, this.optional(10), [1, 0.7, 0.3], 9 * size);
+      this.sparks(x, y + size, z, this.optional(10), xylos ? VIOLET : [1, 0.7, 0.3], 9 * size);
       if (alien) {
         this.goldStar(x, y + size, z, 2 * size, 5);
+      }
+      if (xylos) {
+        this.spawn(0, x, y + size, z, 0, 1.2, 0, 0.4, 0.8 * size, 2 * size, VEIN_HOT, VIOLET, 0.8, 0);
       }
     });
     if (air) {
       // The airframe breaks up and burning pieces rain down.
       this.debris(x, y, z, this.optional(6), 0.1 * size, 5, true, gy);
+    } else {
+      // Armour plates and track links fly off the hull.
+      this.debris(x, gy, z, this.optional(7), 0.09 * size, 6 * Math.min(1.4, size), true, y + 0.4 * size);
+    }
+  }
+
+  /** A sealed canister popping out of a miner's top: a puff of colour at the hatch. */
+  canisterLaunch(x: number, y: number, z: number, xylos: boolean): void {
+    const color = xylos ? VIOLET : GOLD;
+    this.spawn(0, x, y, z, 0, 2.5, 0, 0.3, 0.3, 1.1, WHITE, color, 0.9, 0);
+    this.sparks(x, y, z, this.optional(6), color, 4);
+  }
+
+  /** A canister thumping down on the ground: a small dust ring. */
+  canisterLand(x: number, gy: number, z: number): void {
+    this.decal(3, x, gy + 0.15, z, 0.15, 1.1, DUST, 0.45, 0.4, 3);
+    for (let i = 0; i < this.optional(3); i += 1) {
+      this.spawn(1, x + rand(-0.3, 0.3), gy + 0.2, z + rand(-0.3, 0.3), rand(-1.2, 1.2), 0.4, rand(-1.2, 1.2), rand(0.7, 1.1), 0.25, 0.7, DUST, DUST, 0.4, 1, 1.5);
     }
   }
 

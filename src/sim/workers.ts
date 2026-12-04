@@ -2,11 +2,16 @@ import { SIM_TICK_HZ } from './constants';
 import {
   CRATE_REACH,
   DEPOSIT_REACH,
+  LOOSE_CANISTER_MAX,
+  LOOSE_CANISTER_RANGE,
+  LOOSE_CANISTER_TTL_SEC,
   ORE_CRATE_SIZE,
   STATION_REACH,
+  STEAL_RANGE,
   WAYPOINT_REACHED,
 } from './tuning';
-import { approach, computePath, followPath } from './motion';
+import { isHostile } from './diplomacy';
+import { approach, canStand, computePath, followPath } from './motion';
 import {
   addAlert,
   crateOre,
@@ -31,7 +36,15 @@ import {
   type PadLayout,
   padQueueSpot,
 } from './pad';
-import type { DepositState, SimUnitType, StructureState, UnitState, WorkerJob, WorldState } from './types';
+import type {
+  DepositState,
+  LooseCanister,
+  SimUnitType,
+  StructureState,
+  UnitState,
+  WorkerJob,
+  WorldState,
+} from './types';
 
 const DT = 1 / SIM_TICK_HZ;
 
@@ -331,10 +344,92 @@ function oreSiteMinedBy(world: WorldState, deposit: DepositState, owner: number)
 }
 
 function oreSiteDry(world: WorldState, deposit: DepositState, owner: number): boolean {
-  return crateOre(deposit, owner) <= 1e-6 && !oreSiteMinedBy(world, deposit, owner);
+  return (
+    crateOre(deposit, owner) <= 1e-6 &&
+    stealableOre(world, deposit, owner) <= 1e-6 &&
+    !oreSiteMinedBy(world, deposit, owner)
+  );
 }
 
-function haulersOn(world: WorldState, self: UnitState, source: 'station' | 'deposit', id: number): number {
+/** Canistered ore that hostile sides have left stacked at a deposit: fair game for a raid. */
+function stealableOre(world: WorldState, deposit: DepositState, owner: number): number {
+  let total = 0;
+  for (const pile of deposit.crates ?? []) {
+    if (pile.owner !== owner && isHostile(world, owner, pile.owner)) {
+      total += pile.ore;
+    }
+  }
+  return total;
+}
+
+/** Take own canisters first, then raid hostile piles, up to `max` ore in all. */
+function takeSiteOre(world: WorldState, deposit: DepositState, owner: number, max: number): number {
+  let taken = takeCrateOre(deposit, owner, max);
+  for (const pile of [...(deposit.crates ?? [])]) {
+    if (taken >= max - 1e-6) {
+      break;
+    }
+    if (pile.owner !== owner && isHostile(world, owner, pile.owner)) {
+      taken += takeCrateOre(deposit, pile.owner, max - taken);
+    }
+  }
+  return taken;
+}
+
+/**
+ * A destroyed miner or hauler spills what it carried as sealed canisters on the ground, one per
+ * hauler load-unit (ORE_CRATE_SIZE), for anyone's haulers to grab.
+ */
+export function spillCargo(world: WorldState, unit: UnitState): void {
+  const job = unit.job;
+  if (!job || job.load <= 1e-6) {
+    return;
+  }
+  const cargo: 'ore' | 'metal' = job.kind === 'oreMiner' ? 'ore' : job.cargo ?? 'ore';
+  let left = job.load;
+  job.load = 0;
+  let index = 0;
+  while (left > 1e-6) {
+    const amount = Math.min(ORE_CRATE_SIZE, left);
+    left -= amount;
+    const angle = unit.id * 2.39996 + index * 2.1;
+    const radius = 1.2 + (index % 3) * 0.6;
+    let x = unit.x + Math.cos(angle) * radius;
+    let z = unit.z + Math.sin(angle) * radius;
+    if (!canStand(world, x, z)) {
+      // Never into a rock or the water: it lands where the wreck is instead.
+      x = unit.x;
+      z = unit.z;
+    }
+    world.canisters.push({
+      id: world.nextId,
+      x,
+      z,
+      cargo,
+      amount,
+      ttl: LOOSE_CANISTER_TTL_SEC,
+    });
+    world.nextId += 1;
+    index += 1;
+  }
+  // Too many lying about: the oldest crumble away.
+  if (world.canisters.length > LOOSE_CANISTER_MAX) {
+    world.canisters.sort((a, b) => b.ttl - a.ttl || a.id - b.id);
+    world.canisters.length = LOOSE_CANISTER_MAX;
+    world.canisters.sort((a, b) => a.id - b.id);
+  }
+}
+
+function canisterById(world: WorldState, id: number): LooseCanister | undefined {
+  return world.canisters.find((item) => item.id === id && item.amount > 1e-6);
+}
+
+function haulersOn(
+  world: WorldState,
+  self: UnitState,
+  source: 'station' | 'deposit' | 'canister',
+  id: number,
+): number {
   let count = 0;
   for (const unit of world.units) {
     if (
@@ -357,8 +452,9 @@ function haulersOn(world: WorldState, self: UnitState, source: 'station' | 'depo
  * haulers already working it count against it, then distance decides.
  */
 function retargetTug(world: WorldState, unit: UnitState, job: WorkerJob): boolean {
-  let best: { source: 'station' | 'deposit'; id: number; score: number } | null = null;
-  const consider = (source: 'station' | 'deposit', id: number, x: number, z: number, ready: boolean): void => {
+  type Source = 'station' | 'deposit' | 'canister';
+  let best: { source: Source; id: number; score: number } | null = null;
+  const consider = (source: Source, id: number, x: number, z: number, ready: boolean): void => {
     const others = haulersOn(world, unit, source, id);
     // An unserved metal station counts extra: its containers stop filling once they are full.
     const score =
@@ -380,18 +476,35 @@ function retargetTug(world: WorldState, unit: UnitState, job: WorkerJob): boolea
     consider('station', candidate.id, candidate.x, candidate.z, candidate.containers > 0);
   }
   for (const deposit of world.deposits) {
-    if (deposit.kind !== 'ore' || oreSiteDry(world, deposit, unit.owner)) {
+    if (deposit.kind !== 'ore') {
       continue;
     }
-    consider('deposit', deposit.id, deposit.x, deposit.z, crateOre(deposit, unit.owner) > 1e-6);
+    const own = crateOre(deposit, unit.owner) > 1e-6 || oreSiteMinedBy(world, deposit, unit.owner);
+    const raid =
+      stealableOre(world, deposit, unit.owner) > 1e-6 &&
+      Math.hypot(deposit.x - unit.x, deposit.z - unit.z) <= STEAL_RANGE;
+    if (own || raid) {
+      consider('deposit', deposit.id, deposit.x, deposit.z, crateOre(deposit, unit.owner) > 1e-6 || raid);
+    }
   }
-  const pick = best as { source: 'station' | 'deposit'; id: number } | null;
+  for (const canister of world.canisters) {
+    if (
+      canister.amount > 1e-6 &&
+      Math.hypot(canister.x - unit.x, canister.z - unit.z) <= LOOSE_CANISTER_RANGE &&
+      haulersOn(world, unit, 'canister', canister.id) === 0
+    ) {
+      // Spilled canisters go first: they crumble away if nobody grabs them.
+      consider('canister', canister.id, canister.x, canister.z, true);
+    }
+  }
+  const pick = best as { source: Source; id: number } | null;
   if (!pick) {
     return false;
   }
   job.source = pick.source;
   job.targetId = pick.id;
   job.stage = 'toStation';
+  job.progress = 0;
   return true;
 }
 
@@ -403,9 +516,14 @@ interface TugSource {
   station?: StructureState;
   containerSize?: number;
   deposit?: DepositState;
+  canister?: LooseCanister;
 }
 
 function tugSource(world: WorldState, unit: UnitState, job: WorkerJob): TugSource | null {
+  if (job.source === 'canister') {
+    const canister = canisterById(world, job.targetId);
+    return canister ? { x: canister.x, z: canister.z, reach: CRATE_REACH, dry: false, canister } : null;
+  }
   if (job.source === 'deposit') {
     const deposit = findDeposit(world, job.targetId);
     if (!deposit || deposit.kind !== 'ore') {
@@ -467,7 +585,15 @@ function updateTug(world: WorldState, unit: UnitState, type: SimUnitType): void 
     if (job.stage === 'toStation') {
       if (moveWorkerTo(world, unit, type, source.x, source.z, source.reach)) {
         job.stage = 'loading';
+        job.progress = 0;
         stopMoving(unit, type);
+      } else if (source.canister) {
+        // A spilled canister nobody can get to within half a minute is given up on (it crumbles).
+        job.progress += DT;
+        if (job.progress > 30) {
+          source.canister.ttl = 0;
+          job.progress = 0;
+        }
       }
       return;
     }
@@ -481,8 +607,33 @@ function updateTug(world: WorldState, unit: UnitState, type: SimUnitType): void 
       job.load = count * size;
       job.cargo = 'metal';
       job.stage = 'toPad';
+    } else if (source.canister) {
+      // Grab the canister, and any others of the same kind lying right beside it that still fit.
+      const room = Math.max(ORE_CRATE_SIZE, type.carryCapacity);
+      const cargo = source.canister.cargo;
+      let load = 0;
+      for (const canister of world.canisters) {
+        if (load >= room - 1e-6) {
+          break;
+        }
+        if (
+          canister.cargo !== cargo ||
+          canister.amount <= 1e-6 ||
+          (canister !== source.canister &&
+            Math.hypot(canister.x - source.canister.x, canister.z - source.canister.z) > CRATE_REACH)
+        ) {
+          continue;
+        }
+        const take = Math.min(canister.amount, room - load);
+        canister.amount -= take;
+        load += take;
+      }
+      world.canisters = world.canisters.filter((canister) => canister.amount > 1e-6);
+      job.load = load;
+      job.cargo = cargo;
+      job.stage = 'toPad';
     } else if (source.deposit) {
-      const taken = takeCrateOre(source.deposit, unit.owner, Math.max(ORE_CRATE_SIZE, type.carryCapacity));
+      const taken = takeSiteOre(world, source.deposit, unit.owner, Math.max(ORE_CRATE_SIZE, type.carryCapacity));
       if (taken > 0) {
         job.load = taken;
         job.cargo = 'ore';
