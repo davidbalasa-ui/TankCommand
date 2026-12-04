@@ -23,7 +23,7 @@ import forge as F  # noqa: E402
 import ships as base  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(CIN, '..', '..'))
-MODELS = os.path.join(REPO, 'public', 'assets', 'models')
+MODELS = os.environ.get('TC_MODELS', os.path.join(REPO, 'public', 'assets', 'models'))
 
 emit_mat, fireball_mat, key_value, set_interp, uv_sphere, show_between = (
     OS.emit_mat, OS.fireball_mat, OS.key_value, OS.set_interp, OS.uv_sphere, OS.show_between)

@@ -55,6 +55,7 @@ T_GLOW, T_STRIKE_T, T_STRIKE_A, T_BEAMS = fr(51.0), fr(52.0), fr(53.0), fr(54.0)
 G_END = fr(55.0)
 
 HERO_Y = 46.0
+FUN_K = 2.8
 BASE_X = -640.0
 
 
@@ -233,6 +234,13 @@ def load_unit(rel, joined=True, mat_from=None):
     bpy.ops.import_scene.gltf(filepath=os.path.join(MODELS, rel + '.glb'))
     new = [o for o in bpy.data.objects if o not in before]
     meshes = [o for o in new if o.type == 'MESH']
+    if '/fun/' in os.path.realpath(os.path.join(MODELS, rel + '.glb')):
+        # Fun edition models are built ~2.8x smaller than Classic's: bring them to the same world size
+        for o in new:
+            if o.parent is None:
+                o.scale = tuple(v * FUN_K for v in o.scale)
+                o.location = tuple(v * FUN_K for v in o.location)
+        bpy.context.view_layer.update()
     if mat_from:
         src = load_unit(mat_from, joined=False)
         srcm = {o.name.split('.')[0]: [s.material for s in o.material_slots]
@@ -307,7 +315,31 @@ def gun_parts(root):
         elif nm.startswith('Flash') and nm.endswith('Pivot'):
             sd = nm[5] if nm[5] in 'LR' else ''
             out.setdefault(sd, [[], None])[1] = o
+    if not out:
+        out[''] = [[], _make_flash(root)]
     return out
+
+
+def _make_flash(root):
+    """Fun edition models have no barrel/flash nodes (energy weapons): a muzzle glow at the gun's tip,
+    the front of the turret (or hull), kept shut until fire() pops it."""
+    from mathutils import Vector as Vc
+    meshes = [o for o in [root] + list(root.children_recursive) if o.type == 'MESH']
+    tur = [o for o in meshes if o.name.startswith('Turret')] or meshes
+    inv = root.matrix_world.inverted()
+    pts = [inv @ (o.matrix_world @ Vc(c)) for o in tur for c in o.bound_box]
+    tip = max(pts, key=lambda q: q.x)
+    zs = [q.z for q in pts]
+    piv = bpy.data.objects.new('FlashPivot', None)
+    SP.link(piv)
+    piv.parent = root
+    piv.location = (tip.x + 0.15, 0.0, (min(zs) + max(zs)) / 2 + 0.15)
+    g = C.uv_sphere(root.name + '_Flash', 0.45, seg=(12, 6), mat=SP.emit(SP._uid('FunMuz'), (0.35, 0.7, 1.0), 30.0))
+    g.parent = piv
+    g.visible_shadow = False
+    piv.scale = (0.001,) * 3
+    piv.keyframe_insert('scale', frame=1)
+    return piv
 
 
 def fire(root, f, side='', recoil=0.55, light=None, col=(0.4, 0.85, 1.0)):
@@ -879,7 +911,8 @@ class Ground:
         bake(st, frames2, sl, [Quaternion((0, 0, 1), math.pi)] * len(frames2))
         SP.show(st, T_PODS, fk)
         bpy.context.scene.frame_set(fk - 4)
-        fl = gun_parts(h)['R' if hshots.index(fk - 4) % 2 else 'L'][1]
+        gp = gun_parts(h)
+        fl = gp.get('R' if hshots.index(fk - 4) % 2 else 'L', next(iter(gp.values())))[1]
         muzzle = fl.matrix_world.translation.copy()
         self.shot(muzzle, sl[-1] + Vector((0, 0, 1.5)), fk - 4, fk, CYAN, width=0.35)
         SP.gold_boom(sl[-1] + Vector((0, 0, 1.5)), fk, 9.0, life=1.1, light=1.5e5)
