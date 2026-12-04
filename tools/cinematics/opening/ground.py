@@ -56,6 +56,7 @@ G_END = fr(55.0)
 
 HERO_Y = 46.0
 FUN_K = 2.8
+FUN_K_STRUCT = {'xylos_s_pad.glb': 2.5, 'arcadian_s_pad.glb': 2.5}
 BASE_X = -640.0
 
 
@@ -234,12 +235,14 @@ def load_unit(rel, joined=True, mat_from=None):
     bpy.ops.import_scene.gltf(filepath=os.path.join(MODELS, rel + '.glb'))
     new = [o for o in bpy.data.objects if o not in before]
     meshes = [o for o in new if o.type == 'MESH']
-    if '/fun/' in os.path.realpath(os.path.join(MODELS, rel + '.glb')):
-        # Fun edition models are built ~2.8x smaller than Classic's: bring them to the same world size
+    real = os.path.realpath(os.path.join(MODELS, rel + '.glb'))
+    if '/fun/' in real:
+        # Fun edition models are built ~2-3x smaller than Classic's: bring them to the same world size
+        k = FUN_K_STRUCT.get(os.path.basename(real), 2.2) if '/structures/' in real else FUN_K
         for o in new:
             if o.parent is None:
-                o.scale = tuple(v * FUN_K for v in o.scale)
-                o.location = tuple(v * FUN_K for v in o.location)
+                o.scale = tuple(v * k for v in o.scale)
+                o.location = tuple(v * k for v in o.location)
         bpy.context.view_layer.update()
     if mat_from:
         src = load_unit(mat_from, joined=False)
