@@ -479,6 +479,7 @@ export class Landscape {
 
   /** Registers a loaded ore or metal site model. */
   addDepositModel(kind: "ore" | "metal", model: THREE.Object3D): void {
+    addGemGlow(model);
     this.depositTemplates.set(kind, model);
     // Swap any placeholder discs (or the other version of this site) for the new model.
     this.dropDepositViews((view) => view.fallback || view.kind === kind);
@@ -668,6 +669,7 @@ export class Landscape {
   }
 
   private syncDeposits(world: WorldState): void {
+    GEM_TIME.value = performance.now() / 1000;
     const alive = new Set<number>();
     for (const deposit of world.deposits) {
       if (deposit.amount <= 0) {
@@ -785,6 +787,61 @@ export class Landscape {
     }
     this.scene.remove(this.group);
   }
+}
+
+/** Shared clock for the Fun sites' gem light. */
+const GEM_TIME = { value: 0 };
+
+/**
+ * Fun sites (a mesh named OreDeposit_fun): bands of light rise slowly through the OreGem crystals
+ * while the crystals themselves stay still. Each site runs on its own beat (phase from its world
+ * position). The emissive is scaled, so the gems never go fully dark.
+ */
+export function addGemGlow(model: THREE.Object3D): boolean {
+  let fun = false;
+  model.traverse((object) => {
+    if (object.name.startsWith("OreDeposit_fun")) {
+      fun = true;
+    }
+  });
+  if (!fun) {
+    return false;
+  }
+  model.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) {
+      return;
+    }
+    for (const material of [object.material].flat() as THREE.Material[]) {
+      if (material.name !== "OreGem" || material.userData.gemGlow) {
+        continue;
+      }
+      material.userData.gemGlow = true;
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.uGemTime = GEM_TIME;
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            "#include <common>",
+            "#include <common>\nvarying vec3 vGemP;\nvarying float vGemSeed;",
+          )
+          .replace(
+            "#include <begin_vertex>",
+            "#include <begin_vertex>\nvGemP = position;\nvGemSeed = modelMatrix[3].x * 0.37 + modelMatrix[3].z * 0.61;",
+          );
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            "#include <common>",
+            "#include <common>\nuniform float uGemTime;\nvarying vec3 vGemP;\nvarying float vGemSeed;",
+          )
+          .replace(
+            "#include <emissivemap_fragment>",
+            "#include <emissivemap_fragment>\nfloat gemBand = 0.5 + 0.5 * sin(vGemP.y * 1.7 + vGemP.x * 0.5 - vGemP.z * 0.4 - uGemTime * 1.4 + vGemSeed);\ntotalEmissiveRadiance *= 0.45 + 1.9 * gemBand * gemBand;",
+          );
+      };
+      material.customProgramCacheKey = () => "gemGlow";
+      material.needsUpdate = true;
+    }
+  });
+  return true;
 }
 
 interface DepositView {
