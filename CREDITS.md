@@ -5,8 +5,10 @@ TankCommand asset credits. Generated from `public/assets/manifest.json`; do not 
 | Asset | Author | Licence | Source | Used for |
 | --- | --- | --- | --- | --- |
 | prop.deposit.metal | TankCommand project (scripted Blender) | ORIGINAL | - | Metal deposits |
+| prop.deposit.metal.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: metal deposits |
 | prop.deposit.metal.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for far scenery and the lower quality levels |
 | prop.deposit.ore | TankCommand project (scripted Blender) | ORIGINAL | - | Ore deposits |
+| prop.deposit.ore.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: ore deposits |
 | prop.deposit.ore.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for far scenery and the lower quality levels |
 | prop.nature.boulder | TankCommand project (scripted Blender) | ORIGINAL | - | Map scenery |
 | prop.nature.boulder.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for far scenery and the lower quality levels |
@@ -25,20 +27,33 @@ TankCommand asset credits. Generated from `public/assets/manifest.json`; do not 
 | prop.nature.tendril | TankCommand project (scripted Blender) | ORIGINAL | - | Map scenery |
 | prop.nature.tendril.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for far scenery and the lower quality levels |
 | structure.alien.air_base | TankCommand project (scripted Blender) | ORIGINAL | - | Aerie (structure) |
+| structure.alien.air_base.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Arcadian Arch Dish (structure) |
 | structure.alien.lab | TankCommand project (scripted Blender) | ORIGINAL | - | Star Vault (structure) |
+| structure.alien.lab.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Arcadian Gimbal Sun (structure) |
 | structure.alien.landing_pad | TankCommand project (scripted Blender) | ORIGINAL | - | Landing Ring (structure) |
+| structure.alien.landing_pad.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Arcadian Crescent Gate (structure) |
 | structure.alien.metal_station | TankCommand project (scripted Blender) | ORIGINAL | - | Metal Siphon (structure) |
+| structure.alien.metal_station.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Arcadian Cutter Bore (structure) |
 | structure.alien.missile_battery | TankCommand project (scripted Blender) | ORIGINAL | - | Corona (structure) |
+| structure.alien.missile_battery.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Arcadian Pod Banks (structure) |
 | structure.alien.radar | TankCommand project (scripted Blender) | ORIGINAL | - | Oracle (structure) |
 | structure.alien.radar.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Oracle (structure) |
 | structure.alien.turret | TankCommand project (scripted Blender) | ORIGINAL | - | Sentinel (structure) |
+| structure.alien.turret.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Arcadian Horned Lance (structure) |
 | structure.human.air_base | TankCommand project (scripted Blender) | ORIGINAL | - | Airfield (structure) |
+| structure.human.air_base.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Xylos Tongue Roost (structure) |
 | structure.human.lab | TankCommand project (scripted Blender) | ORIGINAL | - | Research Lab (structure) |
+| structure.human.lab.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Xylos Crystal Brain (structure) |
 | structure.human.landing_pad | TankCommand project (scripted Blender) | ORIGINAL | - | Landing Pad (structure) |
+| structure.human.landing_pad.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Xylos Hive Crater (structure) |
 | structure.human.metal_station | TankCommand project (scripted Blender) | ORIGINAL | - | Metal Station (structure) |
+| structure.human.metal_station.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Xylos Stab Pump (structure) |
 | structure.human.missile_battery | TankCommand project (scripted Blender) | ORIGINAL | - | Harpoon Battery (structure) |
+| structure.human.missile_battery.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Xylos Quill Mound (structure) |
 | structure.human.radar | TankCommand project (scripted Blender) | ORIGINAL | - | Radar Tower (structure) |
+| structure.human.radar.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Xylos Caged Eye (structure) |
 | structure.human.turret | TankCommand project (scripted Blender) | ORIGINAL | - | Bastion Gun (structure) |
+| structure.human.turret.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Xylos Lance Bulb (structure) |
 | structure.shard.core | TankCommand project (scripted Blender) | ORIGINAL | - | Shard Core (structure) |
 | structure.shard.spire | TankCommand project (scripted Blender) | ORIGINAL | - | Shard Spire (structure) |
 | texture.terrain.detail | TankCommand project (scripted numpy) | ORIGINAL | - | Terrain surface |
