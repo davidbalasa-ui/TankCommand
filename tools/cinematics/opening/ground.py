@@ -1292,7 +1292,8 @@ class Ground:
                 h = H(f)
                 swing = ramp(f, fr(52.8), fr(53.3))
                 ax = Vector((-h.x, -h.y, 0)).normalized()          # from our Lancer toward the Shard
-                pos = h - ax * 15 + Vector((0, 0, 3.0))
+                back, up = (34, 7.5) if '/fun/' in os.path.realpath(os.path.join(MODELS, 'human/lancer.glb')) else (15, 3.0)
+                pos = h - ax * back + Vector((0, 0, up))      # Fun hero is ~2.8x bigger: stay behind it
                 pos = pos.lerp(Vector((90, -60, 14)), swing)
                 tgt = Vector((0, 0, 16)).lerp(h + ax * 40 + Vector((0, 0, 2)), ramp(f, fr(51.9), fr(52.3)) * (1 - swing))
                 tgt = tgt.lerp(Vector((60, 30, 2)), swing)
