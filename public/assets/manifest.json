@@ -1958,6 +1958,246 @@
         "title": "Xylos Spire",
         "usedFor": "Fun edition: Longbow (artillery)"
       }
+    },
+    {
+      "id": "structure.human.landing_pad.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/xylos_s_pad.glb",
+      "bytes": 83632,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Hive Crater",
+        "usedFor": "Fun edition: Xylos Hive Crater (structure)"
+      }
+    },
+    {
+      "id": "structure.alien.landing_pad.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/arcadian_s_pad.glb",
+      "bytes": 68420,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Crescent Gate",
+        "usedFor": "Fun edition: Arcadian Crescent Gate (structure)"
+      }
+    },
+    {
+      "id": "structure.human.metal_station.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/xylos_s_metal.glb",
+      "bytes": 107800,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Stab Pump",
+        "usedFor": "Fun edition: Xylos Stab Pump (structure)"
+      }
+    },
+    {
+      "id": "structure.alien.metal_station.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/arcadian_s_metal.glb",
+      "bytes": 74968,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Cutter Bore",
+        "usedFor": "Fun edition: Arcadian Cutter Bore (structure)"
+      }
+    },
+    {
+      "id": "structure.human.turret.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/xylos_s_turret.glb",
+      "bytes": 96640,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Lance Bulb",
+        "usedFor": "Fun edition: Xylos Lance Bulb (structure)"
+      }
+    },
+    {
+      "id": "structure.alien.turret.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/arcadian_s_turret.glb",
+      "bytes": 80016,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Horned Lance",
+        "usedFor": "Fun edition: Arcadian Horned Lance (structure)"
+      }
+    },
+    {
+      "id": "structure.human.radar.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/xylos_s_radar.glb",
+      "bytes": 58420,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Caged Eye",
+        "usedFor": "Fun edition: Xylos Caged Eye (structure)"
+      }
+    },
+    {
+      "id": "structure.human.lab.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/xylos_s_lab.glb",
+      "bytes": 82832,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Crystal Brain",
+        "usedFor": "Fun edition: Xylos Crystal Brain (structure)"
+      }
+    },
+    {
+      "id": "structure.alien.lab.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/arcadian_s_lab.glb",
+      "bytes": 57380,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Gimbal Sun",
+        "usedFor": "Fun edition: Arcadian Gimbal Sun (structure)"
+      }
+    },
+    {
+      "id": "structure.human.air_base.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/xylos_s_air.glb",
+      "bytes": 73896,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Tongue Roost",
+        "usedFor": "Fun edition: Xylos Tongue Roost (structure)"
+      }
+    },
+    {
+      "id": "structure.alien.air_base.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/arcadian_s_air.glb",
+      "bytes": 58452,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Arch Dish",
+        "usedFor": "Fun edition: Arcadian Arch Dish (structure)"
+      }
+    },
+    {
+      "id": "structure.human.missile_battery.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/xylos_s_missile.glb",
+      "bytes": 71420,
+      "faction": "human",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Quill Mound",
+        "usedFor": "Fun edition: Xylos Quill Mound (structure)"
+      }
+    },
+    {
+      "id": "structure.alien.missile_battery.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/arcadian_s_missile.glb",
+      "bytes": 50700,
+      "faction": "alien",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Pod Banks",
+        "usedFor": "Fun edition: Arcadian Pod Banks (structure)"
+      }
+    },
+    {
+      "id": "prop.deposit.ore.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/deposit_ore_fun.glb",
+      "bytes": 33260,
+      "faction": "neutral",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Ore site (magenta crystal crown)",
+        "usedFor": "Fun edition: ore deposits"
+      }
+    },
+    {
+      "id": "prop.deposit.metal.fun",
+      "kind": "model",
+      "path": "assets/models/fun/structures/deposit_metal_fun.glb",
+      "bytes": 46664,
+      "faction": "neutral",
+      "tags": [
+        "fun-edition"
+      ],
+      "credit": {
+        "license": "ORIGINAL",
+        "author": "TankCommand project (scripted Blender)",
+        "title": "Metal site (glowing ingots)",
+        "usedFor": "Fun edition: metal deposits"
+      }
     }
   ]
 }

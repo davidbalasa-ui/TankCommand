@@ -21,6 +21,7 @@ import { isArcingWeapon } from '../sim/weaponCycle';
 import { planShellArc, shellArcPoint, type ShellArc } from './shellArc';
 import type { DropOrder, SimStructureType, StructureState, UnitState, WorldState } from '../sim/types';
 import { RtsCamera, type CameraInfo } from './camera';
+import { groundPalette } from './groundPalette';
 import { buildEdgeBandGeometry, buildOuterLandGeometry, groundHeightAt } from './outerLand';
 import { addOuterLandDetail, groundDetailGlsl, groundNoiseTexture } from './groundDetail';
 import {
@@ -94,8 +95,9 @@ export interface SceneMood {
 }
 /** Sky dome radius: inside the camera's far plane, beyond the outermost hills. */
 const SKY_DOME_RADIUS = 1500;
-const SKIRT_COLOR = 0x3c4234;
-const FAR_COLOR = 0x2f3529;
+const GROUND = groundPalette();
+const SKIRT_COLOR = GROUND.skirt;
+const FAR_COLOR = GROUND.far;
 const SHADOW_MAP_SIZE = 1024;
 
 const ENEMY_TINT = new THREE.Color(1, 0.35, 0.35);
@@ -1846,9 +1848,9 @@ export class RenderView {
 
   private buildOuterLand(): THREE.Mesh {
     const geometry = buildOuterLandGeometry(this.world.map, {
-      grass: new THREE.Color(0x5f7a3c),
-      dry: new THREE.Color(0x8d8455),
-      rock: new THREE.Color(0x7d7a70),
+      grass: new THREE.Color(GROUND.outerGrass),
+      dry: new THREE.Color(GROUND.outerDry),
+      rock: new THREE.Color(GROUND.outerRock),
       haze: new THREE.Color(this.mood.haze),
     });
     // A plain lit material: this ground fills much of the screen on low or zoomed-out views, and the
@@ -1899,11 +1901,11 @@ export class RenderView {
     }
     const heightSpan = Math.max(0.001, maxHeight - minHeight);
 
-    const valley = new THREE.Color(0x4c6b33);
-    const meadow = new THREE.Color(0x82904c);
-    const tan = new THREE.Color(0xb79b69);
-    const rock = new THREE.Color(0x93938f);
-    const blockedRock = new THREE.Color(0x60594d);
+    const valley = new THREE.Color(GROUND.valley);
+    const meadow = new THREE.Color(GROUND.meadow);
+    const tan = new THREE.Color(GROUND.tan);
+    const rock = new THREE.Color(GROUND.rock);
+    const blockedRock = new THREE.Color(GROUND.blockedRock);
 
     for (let iz = 0; iz <= map.rows; iz += 1) {
       const z = -half + iz * map.cellSize;
