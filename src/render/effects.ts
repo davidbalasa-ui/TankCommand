@@ -524,10 +524,12 @@ export class Effects {
     const at = (d: number): [number, number, number] => [x + fx * d, y, z + fz * d];
 
     // White-hot core (additive) inside a cyan halo (alpha-blended) and a cyan inner glow.
+    // A missile only ignites its motor: a small bloom, so no ball of light swallows the launcher.
     const [cx, cy, cz] = at(0.45 * S);
-    this.spawn(4, cx, cy, cz, 0, 0, 0, 0.1 * T, S * (2.5 + 0.6 * H) * P, S * (2.9 + 0.7 * H) * P, HALO, HALO, 0.6, 0);
-    this.spawn(0, cx, cy, cz, 0, 0, 0, 0.1 * T, S * (1.75 + 0.5 * H) * P, S * (1.9 + 0.5 * H) * P, BLAST_CYAN, BLAST_CYAN, 0.7, 0);
-    this.spawn(0, cx, cy, cz, 0, 0, 0, 0.1 * T, S * (0.85 + 0.3 * H) * P, S * (0.9 + 0.3 * H) * P, WHITE, WHITE, 1, 0);
+    const B = missile ? 0.45 : 1;
+    this.spawn(4, cx, cy, cz, 0, 0, 0, 0.1 * T, S * (2.5 + 0.6 * H) * P * B, S * (2.9 + 0.7 * H) * P * B, HALO, HALO, 0.6, 0);
+    this.spawn(0, cx, cy, cz, 0, 0, 0, 0.1 * T, S * (1.75 + 0.5 * H) * P * B, S * (1.9 + 0.5 * H) * P * B, BLAST_CYAN, BLAST_CYAN, 0.7, 0);
+    this.spawn(0, cx, cy, cz, 0, 0, 0, 0.1 * T, S * (0.85 + 0.3 * H) * P * B, S * (0.9 + 0.3 * H) * P * B, WHITE, WHITE, 1, 0);
 
     // Plasma tongue down the barrel line: cyan sheath (alpha) and white-hot inner tongue (additive).
     const reach = S * (missile ? 1.6 : 3 + 0.8 * Math.random() + 0.8 * H) * P;
