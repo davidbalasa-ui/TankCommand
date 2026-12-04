@@ -1,8 +1,14 @@
 // The opening film: plays once on first launch (skippable) and again from the title's Intro button.
 // It is a plain <video> over everything; the film itself has no words or sound.
+// Each edition has its own film: the Fun edition's is shorter, with the Xylos in place of the Terrans.
 
-const FILM_URL = 'film/opening.mp4';
-const SEEN_KEY = 'tc.introSeen';
+import { detectEdition, type Edition } from '../assets/edition';
+
+const FILM_URL: Record<Edition, string> = {
+  classic: 'film/opening.mp4',
+  fun: 'film/opening-fun.mp4',
+};
+const SEEN_KEY: Record<Edition, string> = { classic: 'tc.introSeen', fun: 'tc.introSeen.fun' };
 
 let playing: Promise<void> | null = null;
 
@@ -12,7 +18,7 @@ export function introFilmDue(): boolean {
     return false;
   }
   try {
-    return window.localStorage.getItem(SEEN_KEY) !== '1';
+    return window.localStorage.getItem(SEEN_KEY[detectEdition()]) !== '1';
   } catch {
     return false;
   }
@@ -20,7 +26,7 @@ export function introFilmDue(): boolean {
 
 function markSeen(): void {
   try {
-    window.localStorage.setItem(SEEN_KEY, '1');
+    window.localStorage.setItem(SEEN_KEY[detectEdition()], '1');
   } catch {
     // No storage: it will simply play again next launch.
   }
@@ -36,7 +42,7 @@ export function playIntroFilm(): Promise<void> {
     layer.className = 'intro-film';
     const video = document.createElement('video');
     video.className = 'intro-film-video';
-    video.src = FILM_URL;
+    video.src = FILM_URL[detectEdition()];
     video.muted = true;
     video.playsInline = true;
     video.autoplay = true;
