@@ -200,6 +200,7 @@ if FUNMOD.FUN:
     RETIME['s03'] = [(0, 0.5), (2.6, 1.6), (3.4, 2.1), (4.5, 3.0)]
     RETIME.pop('s12', None)
     RETIME.pop('s13', None)
+    RETIME['s14'] = [(0, 0), (2.0, 1.4), (4.0, 3.4), (5.3, 5.0), (8.0, 6.0)]   # the last pull-back and tilt get time
     FADES = {'s11': [('out_white', 0.6)], 's12': [('in_white', 0.8)]}
 
 

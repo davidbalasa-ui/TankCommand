@@ -1309,10 +1309,11 @@ class Ground:
             # Fun cut ending: behind our tank, stopped, looking up the beams of the thing that beat everyone
             h = H(fr(54))
             ax = Vector((-h.x, -h.y, 0)).normalized()
-            c = h - ax * 150 + Vector((0, 0, 14))      # far behind it: our tank small against the Shard
-            c.z = max(c.z, self.zat(c.x, c.y) + 14)
-            return [(fr(54), c, h + Vector((0, 0, 30)), 30),
-                    (fr(55) - 1, c - ax * 10 + Vector((0, 0, 2)), Vector((0, 0, 300)), 26)]
+            # our tank has reached the Shard's foot: pull back slowly until the whole Shard and its beams stand
+            # over the crusted armies (a held, slow pull-out, no tilt)
+            c0 = -ax * 480; c0.z = self.zat(c0.x, c0.y) + 14
+            c1 = -ax * 580; c1.z = self.zat(c1.x, c1.y) + 18
+            return [(fr(54), c0, Vector((0, 0, 150)), 20), (fr(55) - 1, c1, Vector((0, 0, 165)), 20)]
         if sid == '10d':
             c = Vector((-1000, -200, self.zat(-1000, -200) + 40))
             return [(fr(54), c, Vector((0, 0, 420)), 24), (fr(55) - 1, c, Vector((0, 0, 440)), 24)]
