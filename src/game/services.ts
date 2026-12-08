@@ -512,12 +512,14 @@ export class GameServices implements GameApi {
     const sent = await this.sendReport(payload);
     if (sent.ok) {
       pushLog('info', 'Bug report sent');
-      // fitPayload drops a save too big to send; say so, since the player ticked it.
-      const saveLeftOut = payload.save !== null && fitPayload(payload).save === null;
+      // fitPayload drops a save too big to send, and the server says if it could not attach one;
+      // either way the player ticked it, so say so.
+      const saveLeftOut =
+        payload.save !== null && (fitPayload(payload).save === null || sent.saveAttached === false);
       const result: BugReportResult = {
         status: 'sent',
         message: saveLeftOut
-          ? 'Report sent without the save file (too large to send). Thank you!'
+          ? 'Report sent, but the save file was too big to go with it. Thank you!'
           : 'Report sent. Thank you!',
       };
       this.lastSendResult = result;
