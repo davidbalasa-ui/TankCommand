@@ -1009,7 +1009,7 @@
     },
     "deliverySec": 17,
     "hp": 600,
-    "armor": 10,
+    "armor": 9,
     "speed": {
       "top": 5,
       "accel": 2.5,
@@ -1205,7 +1205,7 @@
       "metal": 0
     },
     "deliverySec": 16,
-    "hp": 480,
+    "hp": 520,
     "armor": 8,
     "speed": {
       "top": 6.5,
@@ -1321,7 +1321,7 @@
     "weapons": [
       {
         "id": "shell",
-        "damage": 24,
+        "damage": 28,
         "range": 32,
         "reloadSec": 3.0,
         "projectileSpeed": 25,

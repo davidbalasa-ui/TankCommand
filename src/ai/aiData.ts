@@ -168,7 +168,7 @@ export const ARTILLERY_AFTER_FIGHTERS = 4;
 /** Skirmish waves grow by this fraction of their first size per minute of match time... */
 export const SKIRMISH_WAVE_GROWTH = 0.12;
 /** ...up to this multiple of it. */
-export const SKIRMISH_WAVE_MAX = 2.5;
+export const SKIRMISH_WAVE_MAX = 1.8;
 
 /** A skirmish side whose ore income has stopped this long throws its army in (no stalemates), s. */
 export const STALLED_INCOME_SEC = 75;

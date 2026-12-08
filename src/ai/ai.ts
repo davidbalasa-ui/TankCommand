@@ -119,6 +119,8 @@ interface AiMemory {
   nextRaidTick?: number;
   /** After a retreat, no new attack before this tick. */
   regroupUntil?: number;
+  /** No income left (skirmish): everything fights to the end, nobody limps home. */
+  allIn?: boolean;
   /** Ore gathered so far, and the tick that total last grew (to notice an economy that stopped). */
   gathered?: number;
   incomeTick?: number;
@@ -479,18 +481,42 @@ function knownEnemyStructures(world: WorldState, player: PlayerId): Array<{ x: n
   return result;
 }
 
+// Where to look for an enemy nobody has seen lately: the likely start positions first, then the
+// four corners and the centre, then every resource site (where a side that lost its base digs
+// in again). Only the corners and centre once made a hunt circle for twenty minutes past a
+// rebuilt pad that stood 24 m from the nearest corner.
 function waypoints(world: WorldState, home: { x: number; z: number }): Array<{ x: number; z: number }> {
   const e = world.map.size * 0.38;
-  const all = [
+  const far = (a: { x: number; z: number }, b: { x: number; z: number }): number =>
+    Math.hypot(b.x - home.x, b.z - home.z) - Math.hypot(a.x - home.x, a.z - home.z);
+  // Skirmish maps are symmetric: the other starts are home mirrored through the centre or turned
+  // a quarter round it.
+  const starts = [
+    { x: -home.x, z: -home.z },
+    { x: -home.z, z: home.x },
+    { x: home.z, z: -home.x },
+  ]
+    .map((p) => clampToMap(world.map, p.x, p.z, UNIT_RADIUS * 4))
+    .filter((p) => Math.hypot(p.x - home.x, p.z - home.z) > 30)
+    .sort(far);
+  const corners = [
     { x: e, z: e },
     { x: -e, z: e },
     { x: e, z: -e },
     { x: -e, z: -e },
     { x: 0, z: 0 },
-  ];
-  return all.sort(
-    (a, b) => Math.hypot(b.x - home.x, b.z - home.z) - Math.hypot(a.x - home.x, a.z - home.z),
-  );
+  ].sort(far);
+  const sites = world.deposits
+    .filter((d) => Math.hypot(d.x - home.x, d.z - home.z) > 30)
+    .map((d) => ({ x: d.x, z: d.z }))
+    .sort(far);
+  const out: Array<{ x: number; z: number }> = [];
+  for (const point of [...starts, ...corners, ...sites]) {
+    if (!out.some((p) => Math.hypot(p.x - point.x, p.z - point.z) < 20)) {
+      out.push(point);
+    }
+  }
+  return out;
 }
 
 // The scout's route: the same corners and centre, but this side visits the farthest three in its
@@ -613,7 +639,8 @@ function airOps(
     }
   }
   const strikers = ready.filter((u) => hitsGround(planner.unitType(u)));
-  if (strikers.length < data.airStrikeSize) {
+  // With nothing more coming (no income), a lone aircraft flies alone rather than wait for a pair.
+  if (strikers.length < (state.allIn ? 1 : data.airStrikeSize)) {
     return;
   }
   // Strike: radar and turrets first (they blind and guard), then pads; workers if no structure is known.
@@ -1011,11 +1038,29 @@ function strategic(planner: Planner): void {
   // that can fight goes in and stays in. Waiting until even the cheapest unit was out of reach let
   // two sides with a few coins each sit on their armies for the rest of the match.
   const allIn = broke || (skirmish && (minedOut || stalled));
+  if (skirmish) {
+    state.allIn = allIn;
+  }
   let armyReserve = minedOut ? 0 : data.reserveOre;
   const desperate = minedOut || (!metalLeft && planner.canAfford(0, cheapestTankMetal, 0, false) === false);
   const fighters = units.filter((u) => isFighter(planner.unitType(u), desperate));
   const armyValue = fighters.reduce((sum, u) => sum + valueOf(planner.unitType(u)), 0);
   const known = knownEnemyStructures(world, planner.player);
+  // Skirmish: broke with nothing left to fight with, a side sells a building back for the ore to
+  // field one more unit, rather than sitting out the rest of the match with an empty yard.
+  if (skirmish && broke && fighters.length === 0 && cheapest) {
+    const own = planner.ownStructures();
+    if (!own.some((s) => s.work?.kind === 'dismantle')) {
+      const pads = own.filter((s) => planner.structureKind(s) === 'pad');
+      const order = ['lab', 'radar', 'airBase', 'metalStation'];
+      const spare =
+        order.map((kind) => own.find((s) => planner.structureKind(s) === kind && s.work === null)).find((s) => s) ??
+        (pads.length > 1 ? pads.find((s) => s.work === null && s.id !== pads[0]?.id) : undefined);
+      if (spare) {
+        planner.commands.push({ kind: 'dismantle', structureId: spare.id });
+      }
+    }
+  }
 
   // Scout until an enemy structure is known.
   const scoutType = types.filter((t) => t.role === 'scout').sort((a, b) => valueOf(a) - valueOf(b))[0];
@@ -1284,11 +1329,15 @@ function strategic(planner: Planner): void {
       ? 0
       : data.skirmishAttackValue * Math.min(SKIRMISH_WAVE_MAX, 1 + SKIRMISH_WAVE_GROWTH * minutes) * (state.attackScale ?? 1);
     // A sharp side also waits until it is about as strong as the army it has seen.
-    const seenArmy = data.smartRetreat && intel ? enemyArmyEstimate(intel) * 0.9 : 0;
+    // (Not quite the whole of it: two sharp sides that each waited to match the other never moved.)
+    const seenArmy = data.smartRetreat && intel ? enemyArmyEstimate(intel) * 0.75 : 0;
     const groupOut = state.groupIds.length > 0;
     // Fresh units join a group already out once there are a few of them (never one at a time);
     // a new attack waits for the whole wave.
-    if (groupOut ? idleValue < wave * 0.35 : idleValue < Math.max(wave, Math.min(seenArmy, wave * 2))) {
+    // Late on, a side that has seen only a scrap of an army goes for it rather than waiting for a
+    // full wave (High Table once stalled with six tanks at home against a base with no units).
+    const weakFoe = minutes >= 10 && intel !== null && idleValue >= Math.max(300, enemyArmyEstimate(intel) * 1.5);
+    if (!weakFoe && (groupOut ? idleValue < wave * 0.35 : idleValue < Math.max(wave, Math.min(seenArmy, wave * 1.5)))) {
       return;
     }
     const outside = fighters.filter((u) => state.groupIds.includes(u.id));
@@ -1507,6 +1556,7 @@ function tactical(planner: Planner): void {
     if (
       skirmish &&
       data.woundedRetreat &&
+      !state.allIn &&
       !repairer &&
       pad &&
       unit.hp < type.hp * RETREAT_HP_FRACTION &&
