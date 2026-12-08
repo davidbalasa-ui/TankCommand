@@ -665,7 +665,18 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
           const seats = sides > 2 ? `Up to ${sides} sides` : `${sides} sides`;
           info.textContent = `${seats} · ${ore} ore · ${metal} metal`;
         }
-        mapName.replaceChildren(title, info);
+        // This map's record on this device, once it has been played.
+        const played = map ? ctx.getSkirmishRecord?.(map.id) : null;
+        if (played && played.played > 0) {
+          const record = document.createElement('div');
+          record.className = 'map-record';
+          record.textContent = `Won ${played.wins} of ${played.played}${
+            played.fastestWinSec !== null ? ` · fastest ${formatClock(Math.round(played.fastestWinSec))}` : ''
+          }`;
+          mapName.replaceChildren(title, info, record);
+        } else {
+          mapName.replaceChildren(title, info);
+        }
         preview.querySelectorAll('.spawn').forEach((node) => {
           node.remove();
         });

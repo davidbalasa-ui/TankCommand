@@ -4075,6 +4075,21 @@ html.quality-low .title-embers {
   }
 }
 
+/* ----- phones held sideways: four menu entries fill the left column, so the small row moves to
+ * the bottom right (over the battle) and the version tag to the top right. ----- */
+@media (max-height: 520px) {
+  .screen-title .title-small-row {
+    left: auto;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: 14px;
+  }
+
+  .screen-title .title-version {
+    top: 12px;
+    bottom: auto;
+  }
+}
+
 /* ----- tablets and desktop: the same composition, scaled up ----- */
 @media (min-width: 1100px) and (min-height: 600px) {
   .screen-title .title-logo {
