@@ -47,7 +47,7 @@
 <body>
 <main>
   <h1>TankCommand privacy policy</h1>
-  <p class="updated">Last updated: 27 November 2026. Applies to the TankCommand Android app and the web version at tankcommand.vercel.app.</p>
+  <p class="updated">Last updated: 8 December 2026. Applies to the TankCommand Android app and the web version at tankcommand.vercel.app.</p>
 
   <section class="summary" aria-label="Summary">
     <strong>In short</strong>
@@ -68,8 +68,8 @@
   </ul>
 
   <h2>Saves, progress and settings</h2>
-  <p>Your saved games, campaign progress, settings and whether you own the full game are stored in the app's private storage on your device. In the web version they are stored in your browser.</p>
-  <p>On Android the app allows Android's built-in backup. If backup is turned on in your phone's settings, Android copies this data to your own Google account backup so it comes back when you reinstall or change phones. That backup belongs to you and is managed by Google under your account; we cannot see it. You can turn it off in your phone's backup settings.</p>
+  <p>Your saved games, campaign progress, skirmish records, settings and whether you own the full game are stored in the app's private storage on your device. In the web version they are stored in your browser. If you use <em>Export save</em> or save a bug report to the device, that file goes to the Documents folder on your phone (TankCommand folder), where you can open, share or delete it.</p>
+  <p>On Android the app allows Android's built-in backup. If backup is turned on in your phone's settings, Android copies your saved games, campaign progress, skirmish records and the full game purchase to your own Google account backup so they come back when you reinstall or change phones (settings are not included). That backup belongs to you and is managed by Google under your account; we cannot see it. You can turn it off in your phone's backup settings.</p>
   <p>Uninstalling the app deletes the data on the device. Deleting the backup from your Google account removes the copy there.</p>
 
   <h2>Cloud save with Google Play Games (optional)</h2>
@@ -79,7 +79,7 @@
   <h2>Bug reports</h2>
   <p>The bug report screen has two buttons:</p>
   <ul>
-    <li><strong>Save to device</strong> writes the report to a file on your device. Nothing is sent.</li>
+    <li><strong>Save to device</strong> writes the report to a file on your device (on Android, in Documents/TankCommand). Nothing is sent.</li>
     <li><strong>Send report</strong> sends the report to the developer. Nothing is sent unless you tap it.</li>
   </ul>
   <p>A sent report contains what the form shows:</p>
@@ -89,7 +89,7 @@
     <li>the game's recent log lines and, if the game froze, how long it stalled;</li>
     <li>your current saved game, only if you tick <em>Include save file</em>.</li>
   </ul>
-  <p>The report goes to a small server function run for the game on Vercel. It checks the report, removes anything in the text that looks like an email address or IP address, and creates an issue in the game's GitHub project, where the developer tracks bugs. The issue holds the report as described above and nothing else.</p>
+  <p>The report goes to a small server function run for the game on Vercel. It checks the report, removes anything in the text that looks like an email address or IP address, and creates an issue in the game's GitHub project, where the developer tracks bugs. The issue holds the report as described above and nothing else. The GitHub project may be public, so assume anyone can read a sent report, including an attached save.</p>
   <p>The server function does not store reports and does not store your IP address. To stop flooding, it counts reports per connection for a few minutes using a scrambled (salted and hashed) form of the IP address, kept only in memory and gone when the function stops. Vercel and GitHub handle the request and the issue under their own privacy policies.</p>
   <p>Please do not type personal information into a bug report. If you want a report you sent removed, contact us (below) with roughly when you sent it and what it said.</p>
 
@@ -97,7 +97,7 @@
   <p>TankCommand is free to download, with one optional in-app purchase, the full game unlock. Purchases are made and processed by Google Play under Google's terms and privacy policy. We never receive your name, email address or payment details. The app only asks Google Play whether your Google account owns the full game unlock, and stores the answer on your device.</p>
 
   <h2>Permissions</h2>
-  <p>The Android app uses the internet permission (for Send report and for Google Play purchases) and Google Play's billing permission. It does not ask for your location, contacts, camera, microphone or files.</p>
+  <p>The Android app uses the internet permission (for Send report and for Google Play purchases), Google Play's billing permission and the vibration permission (for the optional haptics, which you can turn off in Settings). It does not ask for your location, contacts, camera, microphone or files.</p>
 
   <h2>Children</h2>
   <p>The game does not collect personal information from anyone, including children.</p>

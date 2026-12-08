@@ -2393,7 +2393,8 @@ export class App {
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape') {
+    // Not during the brief loading screen: going back from there would leave a ghost match.
+    if (event.key === 'Escape' && this.router.current() !== 'loading') {
       this.router.back();
     }
   };
@@ -2430,6 +2431,15 @@ export class App {
 
   /** Android Back: in a match it opens the pause card (Back again resumes); on the title screen it leaves the app. */
   private handleAndroidBack(): void {
+    // The opening film is playing: Back skips it, like its Skip button.
+    const skipFilm = document.querySelector<HTMLButtonElement>('.intro-film-skip');
+    if (skipFilm) {
+      skipFilm.click();
+      return;
+    }
+    if (this.router.current() === 'loading') {
+      return;
+    }
     if (this.router.current() === 'title') {
       if (Capacitor.isNativePlatform()) {
         void CapacitorApp.exitApp();

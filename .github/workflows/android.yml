@@ -35,6 +35,10 @@ jobs:
 
       - run: npm ci
 
+      # No app bundle from code that fails its checks (the e2e suite runs in CI.yml).
+      - name: Lint, typecheck and unit tests
+        run: npm run lint && npm run typecheck && npm test
+
       - name: Build the web app
         run: npm run build
 

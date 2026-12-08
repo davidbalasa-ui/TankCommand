@@ -120,7 +120,8 @@ export class CloudProgressSync {
       try {
         this.apply(await this.backend.status());
       } catch {
-        this.set('unavailable');
+        // One failed check (Play services busy or updating) is not "no cloud save": keep Sign in.
+        this.set('signedOut');
         return null;
       }
       return this.signedIn() ? this.syncNow(local()) : null;
