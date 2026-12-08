@@ -4,7 +4,7 @@ apply plugin: 'com.android.application'
 
 // One place for the version: package.json "version" (also shown in the game as APP_VERSION).
 // versionName is that string; versionCode is major * 10000 + minor * 100 + patch, so every
-// release uploaded to Play needs a higher package.json version (0.1.0 -> 100, 0.1.1 -> 101).
+// release uploaded to Play needs a higher package.json version (0.1.0 -> 100, 1.0.0 -> 10000, 1.0.1 -> 10001).
 def appVersionName = new JsonSlurper().parse(rootProject.file('../package.json')).version as String
 def appVersionParts = appVersionName.tokenize('-')[0].tokenize('.').collect { it as int }
 if (appVersionParts.size() != 3 || appVersionParts[1] > 99 || appVersionParts[2] > 99) {
