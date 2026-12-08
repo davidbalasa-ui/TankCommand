@@ -272,7 +272,7 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
           .latestAutosave()
           .then((latest) => {
             if (latest) {
-              const parts = [latest.title ?? (latest.mode === 'mission' ? 'Campaign' : 'Skirmish')];
+              const parts = [editionText(latest.title ?? (latest.mode === 'mission' ? 'Campaign' : 'Skirmish'))];
               if (latest.playSeconds !== undefined) {
                 parts.push(`${formatClock(latest.playSeconds)} played`);
               }

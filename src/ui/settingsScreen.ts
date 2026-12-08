@@ -165,9 +165,13 @@ export function mountSettings(root: HTMLElement, ctx: ScreenContext): () => void
         status.textContent = "Saving isn't available in this browser.";
         return;
       }
-      const text = await api.exportSave();
-      downloadText('tankcommand-save.json', text);
-      status.textContent = 'Save exported.';
+      try {
+        const text = await api.exportSave();
+        downloadText('tankcommand-save.json', text);
+        status.textContent = 'Save file ready: check your downloads.';
+      } catch {
+        status.textContent = "Couldn't export the save.";
+      }
     })();
   });
 
@@ -187,10 +191,15 @@ export function mountSettings(root: HTMLElement, ctx: ScreenContext): () => void
     if (!file || !api) {
       return;
     }
-    void file.text().then(async (text) => {
-      const result = await api.importSave(text);
-      status.textContent = result.message;
-    });
+    void file
+      .text()
+      .then(async (text) => {
+        const result = await api.importSave(text);
+        status.textContent = result.message;
+      })
+      .catch(() => {
+        status.textContent = "That file couldn't be read.";
+      });
   });
 
   // Restore purchases: asks Google Play again for the full game unlock (a new phone, a reinstall).

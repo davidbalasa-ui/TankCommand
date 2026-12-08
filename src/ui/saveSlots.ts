@@ -1,4 +1,5 @@
 import type { ScreenContext } from './router';
+import { editionText } from './editionText';
 import type { SaveSlotSummary } from '../game/api';
 import { button } from './controls';
 
@@ -216,7 +217,7 @@ export function mountSaveSlots(root: HTMLElement, ctx: ScreenContext): () => voi
         row.title.textContent = 'Empty';
         row.detail.textContent = '';
       } else if (summary.status === 'ok') {
-        row.title.textContent = summary.title ?? 'Saved game';
+        row.title.textContent = editionText(summary.title ?? 'Saved game');
         row.detail.textContent = [formatPlayed(summary.playSeconds), formatDate(summary.savedAtIso)]
           .filter(Boolean)
           .join(' · ');
