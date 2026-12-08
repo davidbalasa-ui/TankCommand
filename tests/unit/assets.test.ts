@@ -206,6 +206,24 @@ describe('asset containers', () => {
     expect(fetchBytes).toHaveBeenCalledTimes(2);
   });
 
+  it('[ASSET-05] an unknown id rejects that load only, so the rest of a batch still loads', async () => {
+    const entry = makeEntry({ id: 'unit.test.known' });
+    const registry = registryWith([entry]);
+    const loader = new AssetLoader({
+      registry,
+      fetchBytes: async () => new ArrayBuffer(4),
+      baseUrl: './',
+      decoders: {
+        model: async () => 'model',
+        texture: async () => 'texture',
+        audio: async () => new ArrayBuffer(0),
+      },
+    });
+    const results = await Promise.allSettled([loader.load('unit.test.missing'), loader.load(entry.id)]);
+    expect(results[0]?.status).toBe('rejected');
+    expect(results[1]).toEqual({ status: 'fulfilled', value: 'model' });
+  });
+
   it('[ASSET-06] refcount keeps cache until the final release and disposes once', async () => {
     const entry = makeEntry({ id: 'unit.test.refcount' });
     const registry = registryWith([entry]);
