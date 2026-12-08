@@ -174,7 +174,7 @@ test('[SKR-01] every skirmish setup option takes effect in the started match', a
   await expect(page.getByRole('radio', { name: 'Opponents: 2 enemies' })).toHaveAttribute('aria-checked', 'true');
   await page.getByRole('radio', { name: 'Your side: Arcadians' }).click();
   await page.getByRole('radio', { name: 'Resources: High' }).click();
-  await page.getByRole('radio', { name: 'Start with: Pad only' }).click();
+  await page.getByRole('radio', { name: 'Start with: Base only' }).click();
   await page.getByRole('radio', { name: 'Fog of war: Off' }).click();
   await page.screenshot({ path: 'test-results/shots/wp09-5-skirmish-setup.png' });
   await page.getByRole('button', { name: 'Start', exact: true }).click();

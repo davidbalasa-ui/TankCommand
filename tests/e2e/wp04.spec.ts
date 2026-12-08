@@ -138,6 +138,8 @@ test('[HUD-05] miner deposit tap, mine command and salvage button work by touch'
       ),
     )
     .toBe(false);
+  // Scrapping can't be undone: the first tap asks ("Sure?"), the second scraps.
+  await page.locator('[data-control-id="inGame.salvage"]').tap();
   await page.locator('[data-control-id="inGame.salvage"]').tap();
   // Both sides start with a tug, so `some(workerKind === 'tug')` is never false
   // even after the player's tug has been salvaged. The requirement is about
