@@ -341,6 +341,8 @@ export class App {
   private lastSkirmishOutcome: SkirmishOutcome | null = null;
   /** The medal of the last won mission, and whether it beat the one it had before. */
   private lastMedal: { medal: Medal | null; isNew: boolean } | null = null;
+  /** The player chose a campaign difficulty in this run (it then wins over the stored one). */
+  private difficultyPicked = false;
   /** Where the latest kill happened (structure or unit), for the slow-motion finish. */
   private lastKill: { x: number; z: number; tick: number } | null = null;
   /** The slow-motion finish being played (the results wait for it), and whether it has been. */
@@ -365,8 +367,10 @@ export class App {
     this.kv = createKvStore();
     this.progressStore = new ProgressStore(this.kv);
     void this.progressStore.load().then((loaded) => {
-      // A mission may have been won (or the difficulty changed) before the read finished.
-      this.progress = mergeProgress(this.progress, loaded.progress);
+      // A mission may have been won (or the difficulty changed) before the read finished. The
+      // stored difficulty stands unless the player picked one since start-up.
+      const merged = mergeProgress(this.progress, loaded.progress);
+      this.progress = this.difficultyPicked ? merged : { ...merged, difficulty: loaded.progress.difficulty };
       if (loaded.source === 'backup') {
         pushLog('warn', 'Campaign progress recovered from its backup copy');
       } else if (loaded.source === 'unreadable') {
@@ -518,6 +522,7 @@ export class App {
       getCampaign: () => this.campaignValue,
       getDifficulty: () => this.progress.difficulty,
       setDifficulty: (difficulty) => {
+        this.difficultyPicked = true;
         this.progress = setCampaignDifficulty(this.progress, difficulty);
         this.persistProgress();
       },
