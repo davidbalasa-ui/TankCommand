@@ -2909,9 +2909,10 @@ button.corner-action {
 }
 
 .hud-shell .hud-group-button.empty {
-  opacity: 0.45;
+  /* Quiet, but readable over bright ground: a faint dark plate behind the dashed outline. */
+  opacity: 0.6;
   border-style: dashed;
-  background: transparent;
+  background: rgba(9, 13, 22, 0.45);
 }
 
 .hud-shell .hud-group-button.empty .group-caption {

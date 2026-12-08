@@ -1599,13 +1599,18 @@ export class App {
     });
   }
 
+  /** The deposit nearest the point within the pick radius (not the first one listed: sites sit close). */
   depositAt(x: number, z: number): { id: number; kind: 'ore' | 'metal' } | null {
+    let best: { id: number; kind: 'ore' | 'metal' } | null = null;
+    let bestDistance = DEPOSIT_PICK_RADIUS;
     for (const deposit of this.world.deposits) {
-      if (Math.hypot(deposit.x - x, deposit.z - z) <= DEPOSIT_PICK_RADIUS) {
-        return { id: deposit.id, kind: deposit.kind };
+      const distance = Math.hypot(deposit.x - x, deposit.z - z);
+      if (distance <= bestDistance) {
+        best = { id: deposit.id, kind: deposit.kind };
+        bestDistance = distance;
       }
     }
-    return null;
+    return best;
   }
 
   structureAt(x: number, z: number): { id: number; owner: PlayerId; kind: string } | null {
