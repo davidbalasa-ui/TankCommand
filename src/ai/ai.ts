@@ -717,10 +717,6 @@ function mixWanted(planner: Planner, intel: readonly number[], counter: number):
   return want;
 }
 
-function nodeName(nodeId: string): string {
-  return nodeId.split('.').pop() ?? nodeId;
-}
-
 // The next research step this side wants, answering what it has seen first: missiles against
 // aircraft, heavy guns against towers and heavies.
 function nextResearch(planner: Planner, intel: readonly number[] | null): ResearchNode | undefined {
