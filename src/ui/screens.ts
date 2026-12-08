@@ -7,6 +7,7 @@ import { iconButton, menuButton, segmentRow, setMenuButtonSubtitle } from './wid
 import { playIntroFilm } from './introFilm';
 import { APP_VERSION } from '../platform/appInfo';
 import { openPrivacyPolicy } from '../platform/links';
+import { MEDAL_LABELS } from '../platform/medals';
 import type {
   CampaignDifficulty,
   CampaignId,
@@ -383,7 +384,7 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
         state.textContent = fullGame
           ? 'Full game'
           : item.status === 'done'
-            ? `Complete${item.bestDifficulty ? ` · ${DIFFICULTY_LABELS[item.bestDifficulty]}` : ''}`
+            ? `Complete${item.bestDifficulty ? ` · ${DIFFICULTY_LABELS[item.bestDifficulty]}` : ''}${item.medal ? ` · ${MEDAL_LABELS[item.medal]}` : ''}`
             : item.status === 'locked'
               ? 'Locked'
               : 'Ready';
@@ -1209,12 +1210,31 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
           level.textContent = `Difficulty: ${DIFFICULTY_LABELS[view.difficulty]}`;
           root.append(level);
         }
+        if (view.medal) {
+          const medal = document.createElement('p');
+          medal.className = 'results-medal';
+          medal.dataset.medal = view.medal;
+          medal.textContent = `${view.newMedal ? 'New medal' : 'Medal'}: ${MEDAL_LABELS[view.medal]}`;
+          root.append(medal);
+        }
         if (view.campaignComplete && view.epilogue) {
           const epilogue = document.createElement('p');
           epilogue.className = 'results-epilogue';
           epilogue.textContent = view.epilogue;
           root.append(epilogue);
         }
+      }
+      const record = view?.mission ? null : view?.skirmishRecord;
+      if (record) {
+        const line = document.createElement('p');
+        line.className = 'results-record';
+        const { wins, streak } = record.record;
+        line.textContent = record.newFastest
+          ? 'Your fastest win on this map!'
+          : record.newBestStreak
+            ? `Your best streak: ${streak} wins in a row!`
+            : `Wins on this map: ${wins}${streak > 1 ? ` · ${streak} in a row` : ''}`;
+        root.append(line);
       }
       if (world) {
         const stats = world.resources.find((item) => item.player === 1);

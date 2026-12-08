@@ -1,5 +1,7 @@
 import type { WorldState } from '../sim/types';
 import type { GameApi } from '../game/api';
+import type { Medal } from '../platform/medals';
+import type { SkirmishMapRecord, SkirmishOutcome } from '../platform/skirmishRecords';
 
 export type ScreenId =
   | 'title'
@@ -122,6 +124,8 @@ export interface MissionListItem {
   bestDifficulty?: CampaignDifficulty;
   /** Part of the full game and not yet unlocked: tapping opens the unlock screen. */
   fullGame?: boolean;
+  /** The medal won (from best time and hardest difficulty), absent before a win. */
+  medal?: Medal;
 }
 
 export interface BriefingView {
@@ -181,6 +185,11 @@ export interface ResultView {
   epilogue: string | null;
   /** The difficulty a mission was played on. */
   difficulty?: CampaignDifficulty;
+  /** A won mission's medal, and whether this win earned a better one. */
+  medal?: Medal | null;
+  newMedal?: boolean;
+  /** A finished skirmish: its map's record with this match in, and what it beat. */
+  skirmishRecord?: SkirmishOutcome | null;
 }
 
 export interface HudSnapshot {
@@ -294,6 +303,8 @@ export interface ScreenContext {
   /** Restart / Retry / Play again can rebuild the match (false for an old skirmish save). */
   canRestart?: () => boolean;
   getSkirmishConfig?: () => SkirmishConfig;
+  /** Wins, fastest win and streak on one skirmish map (null before the first match there). */
+  getSkirmishRecord?: (mapId: string) => SkirmishMapRecord | null;
   setSkirmishConfig?: (config: SkirmishConfig) => void;
   /** `fullGame` marks a map that needs the full game unlock (not yet bought). */
   getSkirmishMaps?: () => Array<{ id: string; name: string; preview?: BriefingView['map']; fullGame?: boolean }>;

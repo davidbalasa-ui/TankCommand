@@ -7,16 +7,25 @@ import { createSkirmishWorld, loadSimData, type SimData } from './data/simData';
 import { MISSIONS, MISSION_MAP_SEED, buildMissionWorld, missionsOf, nextMission } from './data/missions';
 import { createKvStore, type KvStore } from './platform/kv';
 import {
+  ProgressStore,
   emptyProgress,
-  loadProgress,
   mergeProgress,
   missionStatus,
   recordWin,
-  saveProgress,
   setCampaignDifficulty,
   type CampaignDifficulty,
   type CampaignProgress,
 } from './platform/progress';
+import { betterMedal, medalFor, type Medal } from './platform/medals';
+import {
+  loadRecords,
+  recordSkirmish,
+  saveRecords,
+  type SkirmishMapRecord,
+  type SkirmishOutcome,
+  type SkirmishRecords,
+} from './platform/skirmishRecords';
+import { showNotice } from './game/notice';
 import type { MapRow } from './data/mapSchema';
 import type { MissionRow } from './sim/missionSchema';
 import type { StructureRow } from './data/structureSchema';
@@ -60,7 +69,9 @@ import { FixedStepLoop } from './sim/loop';
 import { SIM_TICK_HZ } from './sim/constants';
 import {
   DEPOSIT_PICK_RADIUS,
+  RUBBLE_TTL_SEC,
   UNIT_CAP,
+  WRECK_TTL_SEC,
 } from './sim/tuning';
 import {
   Watchdog,
@@ -197,6 +208,15 @@ const TITLE_MOOD = {
   reflectionIntensity: 0.4,
 } as const;
 
+/** The slow-motion finish: sim speed and how long it lasts before the results come up. */
+const FINALE_SPEED = 0.3;
+const FINALE_MS = 1500;
+/** How fast the camera settles on the final kill (time constant, ms). */
+const FINALE_CAMERA_MS = 260;
+/** A kill this many ticks before the end still counts as the final one (a mission ending on a trigger). */
+const FINAL_KILL_TICKS = SIM_TICK_HZ * 3;
+const SIM_DT = 1 / SIM_TICK_HZ;
+
 /** A skirmish's setup as kept with its saves (see GameServicesHost.matchSetup). */
 interface SkirmishSetupRecord {
   config: SkirmishConfig;
@@ -266,7 +286,6 @@ export class App {
   private freezeSimUntil = 0;
   private selectedIds: number[] = [];
   private simSpeedMultiplier = 1;
-  private nextSeed = 1;
   private missionAttempts = 0;
   /**
    * The next start is a new pick (a mission chosen from the list or Next, or Start on the
@@ -297,6 +316,18 @@ export class App {
   private selectedMissionId: string | null = null;
   private progress: CampaignProgress = emptyProgress();
   private readonly kv: KvStore;
+  private readonly progressStore: ProgressStore;
+  /** Skirmish wins, fastest wins and streaks per map; null until read (or when unreadable). */
+  private skirmishRecords: SkirmishRecords | null = null;
+  /** What the last finished skirmish added to its map's record (for the results screen). */
+  private lastSkirmishOutcome: SkirmishOutcome | null = null;
+  /** The medal of the last won mission, and whether it beat the one it had before. */
+  private lastMedal: { medal: Medal | null; isNew: boolean } | null = null;
+  /** Where the latest kill happened (structure or unit), for the slow-motion finish. */
+  private lastKill: { x: number; z: number; tick: number } | null = null;
+  /** The slow-motion finish being played (the results wait for it), and whether it has been. */
+  private finale: { until: number; focus: { x: number; z: number } | null } | null = null;
+  private finalePlayed = false;
   private resultRecorded = false;
   private matchActive = false;
   private dropPadId: number | null = null;
@@ -314,11 +345,22 @@ export class App {
     const data = loadSimData(this.registry);
     this.simData = data;
     this.kv = createKvStore();
-    void loadProgress(this.kv).then((loaded) => {
-      this.progress = loaded;
+    this.progressStore = new ProgressStore(this.kv);
+    void this.progressStore.load().then((loaded) => {
+      // A mission may have been won (or the difficulty changed) before the read finished.
+      this.progress = mergeProgress(this.progress, loaded.progress);
+      if (loaded.source === 'backup') {
+        pushLog('warn', 'Campaign progress recovered from its backup copy');
+      } else if (loaded.source === 'unreadable') {
+        pushLog('error', 'Campaign progress could not be read');
+        showNotice('Your campaign progress could not be read. It will be tried again before anything is saved.');
+      }
       void this.cloud.start(() => this.progress).then((merged) => {
         this.takeCloudProgress(merged);
       });
+    });
+    void loadRecords(this.kv).then((records) => {
+      this.skirmishRecords = records;
     });
     this.mapData = data.mapData;
     this.mapRows = data.mapRows;
@@ -470,6 +512,7 @@ export class App {
       canRestart: () => this.mode.kind === 'mission' || this.matchSetup !== null,
       chooseNextMission: () => this.chooseNextMission(),
       getSkirmishConfig: () => this.skirmishConfig,
+      getSkirmishRecord: (mapId) => this.skirmishRecord(mapId),
       setSkirmishConfig: (config) => {
         this.skirmishConfig = config;
       },
@@ -543,16 +586,32 @@ export class App {
         const id = world.mission?.def.id;
         return id ? (MISSIONS.find((item) => item.id === id)?.title ?? 'Campaign') : 'Skirmish';
       },
+      allowsSave: (world, skirmish) => !this.saveNeedsFullGame(world, skirmish),
     });
     this.leftHandedValue = this.services.settings().leftHanded;
   }
 
   /** Saves the campaign progress on the device, then (when signed in) to the cloud. */
   private persistProgress(): void {
-    void saveProgress(this.kv, this.progress).catch(() => undefined);
+    this.writeProgress();
     void this.cloud.push(() => this.progress).then((merged) => {
       this.takeCloudProgress(merged);
     });
+  }
+
+  /** Writes the progress on the device; a failure is said to the player, never swallowed. */
+  private writeProgress(): void {
+    void this.progressStore.save(this.progress).then(
+      (written) => {
+        // Anything recovered from a copy that could not be read before is kept here too.
+        this.progress = mergeProgress(this.progress, written);
+      },
+      (error: unknown) => {
+        const reason = error instanceof Error ? error.message : String(error);
+        pushLog('error', `Progress not saved: ${reason}`);
+        showNotice('Your campaign progress could not be saved on this device. It will be tried again after the next mission.');
+      },
+    );
   }
 
   /** The cloud copy added progress this device did not have: keep it here too. */
@@ -562,11 +621,22 @@ export class App {
     }
     // Merge again: a mission may have been won while the cloud call was out.
     this.progress = mergeProgress(this.progress, merged);
-    void saveProgress(this.kv, this.progress).catch(() => undefined);
+    this.writeProgress();
   }
 
   start(): void {
-    void this.purchases.init();
+    void this.purchases.init().then(() => {
+      // From now on a change is news (the cached flag loading at start is not).
+      let unlocked = this.purchases.isUnlocked();
+      this.purchases.subscribe(() => {
+        const now = this.purchases.isUnlocked();
+        if (now && !unlocked) {
+          this.services?.feel('success');
+          showNotice('The full game is unlocked. Thank you!');
+        }
+        unlocked = now;
+      });
+    });
     if (introFilmDue()) {
       // First launch: the opening film, then the title (the title's own opening plays after it).
       void playIntroFilm().then(() => {
@@ -582,6 +652,8 @@ export class App {
     });
     this.lifecycle.on('resume', () => {
       this.resumeLifecycle();
+      // A pending payment may have gone through, or a code been redeemed, while away.
+      void this.purchases.recheck();
     });
     this.lifecycle.on('back', () => {
       this.handleAndroidBack();
@@ -590,11 +662,18 @@ export class App {
     window.addEventListener('keydown', this.onKeyDown);
     installGlobalErrorCapture(window, (error) => {
       console.error(error.message);
-      pushLog('error', `${error.kind}: ${error.message}`);
+      pushLog('error', `${error.kind}: ${error.message}${error.stack ? `\n${error.stack.slice(0, 400)}` : ''}`);
     });
   }
 
   go(id: ScreenId): void {
+    if (id === 'results' && this.beginFinale()) {
+      // The results come up when the slow-motion finish ends (see frame).
+      return;
+    }
+    if (id !== 'results') {
+      this.finale = null;
+    }
     if (id === 'loading') {
       this.startSkirmish();
     }
@@ -1765,7 +1844,8 @@ export class App {
         difficulty: opponent.difficulty,
       })),
     ];
-    const world = createSkirmishWorld(this.simData, this.nextSeed, specs, {
+    // A fresh seed every match (the first after a launch too), so no two starts play out alike.
+    const world = createSkirmishWorld(this.simData, this.matchSeed(), specs, {
       fog: setup.fog,
       mapId: setup.mapId,
       resources: config.resources,
@@ -1774,7 +1854,6 @@ export class App {
     if (!setup.ai) {
       world.aiStates = [];
     }
-    this.nextSeed += 1;
     this.dropPadId = null;
     this.placementState = null;
     return world;
@@ -1803,6 +1882,10 @@ export class App {
   // the dice play out differently each time. The app may use the clock; the sim only sees the seed,
   // which the world (and so every save) keeps.
   private missionSeed(): number {
+    return this.matchSeed();
+  }
+
+  private matchSeed(): number {
     this.missionAttempts += 1;
     const mixed = Math.imul((Date.now() % 0x7fffffff) ^ Math.imul(this.missionAttempts, 0x9e3779b1), 0x85ebca6b) >>> 0;
     return (mixed % 0x7ffffffe) + 1;
@@ -1826,6 +1909,7 @@ export class App {
       // Training is the same on every difficulty, so it shows none.
       bestDifficulty: mission.campaign === 'training' ? undefined : this.progress.completed[mission.id]?.bestDifficulty,
       fullGame: this.lockedByPurchase({ kind: 'mission', campaign: mission.campaign, order: mission.order }),
+      medal: medalFor(this.progress.completed[mission.id], mission) ?? undefined,
     }));
   }
 
@@ -1893,6 +1977,7 @@ export class App {
         hasNext: false,
         campaignComplete: false,
         epilogue: null,
+        skirmishRecord: this.lastSkirmishOutcome,
       };
     }
     const row = MISSIONS.find((item) => item.id === mission.def.id);
@@ -1923,6 +2008,8 @@ export class App {
       campaignComplete,
       epilogue: campaignComplete ? (row?.epilogue ?? null) : null,
       difficulty: row?.campaign === 'training' ? undefined : (mission.def.difficulty ?? 'normal'),
+      medal: won ? (this.lastMedal?.medal ?? (row ? medalFor(this.progress.completed[row.id], row) : null)) : null,
+      newMedal: won && (this.lastMedal?.isNew ?? false),
     };
   }
 
@@ -1933,12 +2020,137 @@ export class App {
     }
     this.resultRecorded = true;
     if (this.world.result.winner === mission.humanSide) {
+      const row = MISSIONS.find((item) => item.id === mission.def.id);
+      const before = row ? medalFor(this.progress.completed[mission.def.id], row) : null;
       this.progress = recordWin(this.progress, mission.def.id, this.world.tick / SIM_TICK_HZ, mission.def.difficulty ?? 'normal');
+      const after = row ? medalFor(this.progress.completed[mission.def.id], row) : null;
+      this.lastMedal = { medal: after, isNew: betterMedal(after, before) };
       this.persistProgress();
     }
   }
 
+  /** A saved match of full-game content (a locked mission or map) while the game is not unlocked. */
+  private saveNeedsFullGame(world: WorldState, skirmish: unknown): boolean {
+    const missionId = world.mission?.def.id;
+    if (missionId) {
+      const row = MISSIONS.find((item) => item.id === missionId);
+      return row !== undefined && this.lockedByPurchase({ kind: 'mission', campaign: row.campaign, order: row.order });
+    }
+    const mapId = parseSkirmishSetup(skirmish)?.mapId;
+    return mapId !== undefined && this.lockedByPurchase({ kind: 'skirmishMap', mapId });
+  }
+
+  /** Back to a clean slate between matches: no groups, armed orders or finish left from the last one. */
+  private resetMatchState(): void {
+    this.controlGroups.clear();
+    this.queueModeValue = false;
+    this.selectModeValue = false;
+    this.attackMoveArmedValue = false;
+    this.patrolArmedValue = false;
+    this.finale = null;
+    this.finalePlayed = false;
+    this.lastKill = null;
+    this.lastMedal = null;
+    this.lastSkirmishOutcome = null;
+  }
+
+  /** The skirmish map being played (the setup's, else the default first map). */
+  private skirmishMapId(): string | undefined {
+    return this.matchSetup?.mapId ?? this.mapRows[0]?.id;
+  }
+
+  /** The record of one skirmish map on this device (null before the first match there). */
+  skirmishRecord(mapId: string): SkirmishMapRecord | null {
+    return this.skirmishRecords?.maps[mapId] ?? null;
+  }
+
+  /** A finished skirmish against the computer counts toward its map's record, once. */
+  private recordSkirmishResult(): void {
+    const result = this.world.result;
+    if (this.world.mission || !result || this.resultRecorded) {
+      return;
+    }
+    this.resultRecorded = true;
+    const mapId = this.skirmishMapId();
+    // A match with the computer switched off (a test setup) or loaded without its setup is not a record.
+    if (!mapId || !this.matchSetup?.ai || !this.skirmishRecords) {
+      return;
+    }
+    const step = recordSkirmish(this.skirmishRecords, mapId, result.winner === 1, this.world.tick / SIM_TICK_HZ);
+    this.skirmishRecords = step.records;
+    this.lastSkirmishOutcome = step.outcome;
+    void saveRecords(this.kv, step.records).catch((error: unknown) => {
+      pushLog('error', `Skirmish records not saved: ${error instanceof Error ? error.message : String(error)}`);
+    });
+  }
+
+  /**
+   * Starts the slow-motion finish when a match ends with the battlefield on screen: the sim runs at
+   * a third of its speed and the camera eases onto the final kill, then the results come up.
+   * False when it has played already (or there is nothing to show it on).
+   */
+  private beginFinale(): boolean {
+    if (this.finalePlayed || !this.matchActive || !this.renderView || this.paused || !this.world.result) {
+      return false;
+    }
+    this.finalePlayed = true;
+    const kill = this.lastKill;
+    const focus = kill && this.world.tick - kill.tick <= FINAL_KILL_TICKS ? { x: kill.x, z: kill.z } : null;
+    this.finale = { until: performance.now() + FINALE_MS, focus };
+    return true;
+  }
+
+  /** One frame of the finish: ease the camera; at the end, on to the results. */
+  private stepFinale(now: number, elapsed: number): void {
+    const finale = this.finale;
+    if (!finale) {
+      return;
+    }
+    if (now >= finale.until) {
+      this.finale = null;
+      this.go('results');
+      return;
+    }
+    if (finale.focus && this.renderView) {
+      const camera = this.renderView.getCamera();
+      const k = 1 - Math.exp(-elapsed / FINALE_CAMERA_MS);
+      this.setCamera({
+        targetX: camera.targetX + (finale.focus.x - camera.targetX) * k,
+        targetZ: camera.targetZ + (finale.focus.z - camera.targetZ) * k,
+      });
+    }
+  }
+
+  /**
+   * After a sim step: structures that fell this tick thump the phone (yours heavy, the enemy's
+   * firm), and the newest kill is remembered for the slow-motion finish. No allocation unless
+   * something fell.
+   */
+  private noticeKills(before: WorldState, after: WorldState): void {
+    const freshRubble = RUBBLE_TTL_SEC - 1.5 * SIM_DT;
+    for (const rubble of after.rubble) {
+      if (rubble.ttl < freshRubble) {
+        continue;
+      }
+      this.lastKill = { x: rubble.x, z: rubble.z, tick: after.tick };
+      const fallen = before.structures.find((structure) => structure.x === rubble.x && structure.z === rubble.z);
+      if (fallen) {
+        this.services?.feel(fallen.owner === 1 ? 'ownStructureLost' : 'enemyStructureDestroyed');
+      }
+    }
+    if (this.lastKill?.tick === after.tick) {
+      return;
+    }
+    const freshWreck = WRECK_TTL_SEC - 1.5 * SIM_DT;
+    for (const wreck of after.wrecks) {
+      if (wreck.ttl >= freshWreck) {
+        this.lastKill = { x: wreck.x, z: wreck.z, tick: after.tick };
+      }
+    }
+  }
+
   private startSkirmish(): void {
+    this.resetMatchState();
     this.resultRecorded = false;
     this.world = this.mode.kind === 'mission' ? this.newMission(this.mode.id) : this.newSkirmish();
     this.freshStart = false;
@@ -1951,9 +2163,12 @@ export class App {
     this.services?.resetAlerts(this.world);
     this.services?.setMatchActive(true);
     this.services?.beginMatch();
+    const what = this.world.mission ? `mission ${this.world.mission.def.id} (${this.world.mission.def.difficulty ?? 'normal'})` : `skirmish on ${this.skirmishMapId() ?? 'default map'}`;
+    pushLog('info', `Match start: ${what}, seed ${this.world.seed}`);
   }
 
   private loadWorld(world: WorldState, startMatch: boolean, skirmish?: unknown): void {
+    this.resetMatchState();
     this.world = world;
     // A save remembers whether it was a mission, so Retry, Next and progress work after loading.
     this.mode = world.mission ? { kind: 'mission', id: world.mission.def.id } : { kind: 'skirmish' };
@@ -2291,7 +2506,8 @@ export class App {
     let alpha = 0;
 
     if (!frozen) {
-      const result = this.fixed.advance(elapsed * this.simSpeedMultiplier);
+      const speed = this.finale ? FINALE_SPEED : this.simSpeedMultiplier;
+      const result = this.fixed.advance(elapsed * speed);
       alpha = result.alpha;
       if (result.steps > 0) {
         this.watchdog.beat('sim');
@@ -2299,6 +2515,10 @@ export class App {
     }
 
     this.input?.update(elapsed);
+    this.stepFinale(now, elapsed);
+    if (!this.renderView) {
+      return;
+    }
     this.pruneSelection();
     this.watchdog.check();
     this.services?.observe(this.world);
@@ -2328,10 +2548,19 @@ export class App {
   private stepSimulation(): void {
     const nextTick = this.world.tick + 1;
     const due = this.pendingCommands.filter((command) => command.tick === nextTick);
+    const before = this.world;
     this.world = stepWithAi(this.world, due);
     this.pendingCommands = this.pendingCommands.filter((command) => command.tick > nextTick);
     this.pruneSelection();
+    this.noticeKills(before, this.world);
+    if (!before.result && this.world.result) {
+      const winner = this.world.mission ? this.world.mission.humanSide : 1;
+      if (this.world.result.winner === winner) {
+        this.services?.feel('success');
+      }
+    }
     this.recordMissionResult();
+    this.recordSkirmishResult();
     if (this.placementState && !this.world.pendingKits.some((kit) => kit.id === this.placementState?.kitId)) {
       this.placementState = null;
       this.renderView?.clearPlacement();
