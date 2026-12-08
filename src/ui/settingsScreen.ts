@@ -2,6 +2,7 @@ import type { ScreenContext } from './router';
 import { button } from './controls';
 import { DEFAULT_SETTINGS, type SettingsState } from '../platform/settings';
 import { openPrivacyPolicy } from '../platform/links';
+import { EDITION_LABELS, currentEdition, setEdition } from '../assets/edition';
 
 /** A phone or tablet without a mouse: edge scrolling and key bindings mean nothing there. */
 function touchOnly(): boolean {
@@ -124,7 +125,18 @@ export function mountSettings(root: HTMLElement, ctx: ScreenContext): () => void
     api?.setSetting('showFps', !current().showFps);
     refreshLabels();
   });
-  toggles.append(quality, health, ...(desktop ? [edgeScroll] : []), textSize, colourBlind, haptics, leftHanded, fog, fps);
+  // Classic or Fun art: the game restarts in the other one, so not in the middle of a match.
+  const edition = button('settings', 'edition', `Edition: ${EDITION_LABELS[currentEdition()]}`, () => {
+    if (ctx.inMatch?.()) {
+      status.textContent = 'Finish or quit the match to change the edition.';
+      return;
+    }
+    status.textContent = 'Restarting…';
+    if (!setEdition(currentEdition() === 'fun' ? 'classic' : 'fun')) {
+      status.textContent = 'The edition could not be saved on this device.';
+    }
+  });
+  toggles.append(quality, health, ...(desktop ? [edgeScroll] : []), textSize, colourBlind, haptics, leftHanded, fog, fps, edition);
 
   let listeningFor: 'move' | null = null;
   const rebind = button('settings', 'rebind', 'Rebind keys', () => {

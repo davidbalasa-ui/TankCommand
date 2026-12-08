@@ -25,7 +25,7 @@ import {
 import { SettingsStore, type SettingsState } from '../platform/settings';
 import type { WatchdogReport } from '../platform/watchdog';
 import type { WorldState } from '../sim/types';
-import { AUTOSAVE_CHECK_INTERVAL_MS } from '../sim/tuning';
+import { AUTOSAVE_CHECK_INTERVAL_MS, SIM_SPEED_NORMAL } from '../sim/tuning';
 import { SIM_TICK_HZ } from '../sim/constants';
 import { AlertCenter, type AlertKind, type AlertSnapshot } from '../ui/alerts';
 import type {
@@ -309,6 +309,9 @@ export class GameServices implements GameApi {
   beginMatch(): void {
     this.matchId = newMatchId();
     this.loadedAutoSlot = null;
+    // Every new match starts at normal speed (Fast left on in the last one is a surprise here).
+    this.speed.setMultiplier(SIM_SPEED_NORMAL);
+    this.host.setSimSpeed(this.speed.multiplier);
   }
 
   /** The running match ended: its autosaves can't be played on, so Continue stops offering them. */

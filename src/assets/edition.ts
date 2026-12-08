@@ -11,7 +11,10 @@ const STORAGE_KEY = 'tc.edition';
 const FUN_SUFFIX = '.fun';
 const LOD_SUFFIX = '.lod';
 
-/** `?edition=fun` (or `classic`) picks the edition and remembers it on this device. */
+/**
+ * The edition this run plays: `?edition=fun` (or `classic`) in the address wins and is remembered;
+ * otherwise the choice stored on this device (Settings, or an earlier address); otherwise Classic.
+ */
 export function detectEdition(): Edition {
   let edition: Edition = 'classic';
   try {
@@ -28,6 +31,41 @@ export function detectEdition(): Edition {
     // Storage blocked: fall back to the URL or the default.
   }
   return edition;
+}
+
+/** The edition this run is playing (it changes only with a reload). */
+export function currentEdition(): Edition {
+  return detectEdition();
+}
+
+export const EDITION_LABELS: Record<Edition, string> = { classic: 'Classic', fun: 'Fun' };
+
+export interface SetEditionDeps {
+  storage?: Pick<Storage, 'setItem'>;
+  location?: Pick<Location, 'href' | 'search'>;
+  replaceUrl?: (url: string) => void;
+  reload?: () => void;
+}
+
+/**
+ * Remembers `edition` on this device and reloads the game in it (the art and the opening film
+ * are picked at start). An `?edition=` in the address is dropped first, or it would win again.
+ * Returns false (and changes nothing) when the choice cannot be stored.
+ */
+export function setEdition(edition: Edition, deps: SetEditionDeps = {}): boolean {
+  try {
+    (deps.storage ?? globalThis.localStorage).setItem(STORAGE_KEY, edition);
+  } catch {
+    return false;
+  }
+  const location = deps.location ?? globalThis.location;
+  if (location && new URLSearchParams(location.search).has('edition')) {
+    const url = new URL(location.href);
+    url.searchParams.delete('edition');
+    (deps.replaceUrl ?? ((next: string) => globalThis.history?.replaceState(null, '', next)))(url.toString());
+  }
+  (deps.reload ?? (() => globalThis.location?.reload()))();
+  return true;
 }
 
 export function applyEdition(manifest: AssetManifest, edition: Edition): AssetManifest {
