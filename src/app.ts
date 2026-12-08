@@ -577,10 +577,12 @@ export class App {
     }
     this.lifecycle = bindLifecycleToBrowserAndCapacitor();
     this.lifecycle.on('pause', () => {
+      this.services?.setAudioSuspended(true);
       this.pauseLifecycle();
       void this.services?.onBackground();
     });
     this.lifecycle.on('resume', () => {
+      this.services?.setAudioSuspended(false);
       this.resumeLifecycle();
     });
     this.lifecycle.on('back', () => {
@@ -2148,7 +2150,10 @@ export class App {
         });
         if (this.services) {
           this.applySettings(this.services.settings());
-          this.services.setMusic('human', false);
+          this.services.setMusic(this.factionFor(1), false);
+          view.setFeedback(this.services.renderFeedback((ms) => {
+            this.freezeSim(ms);
+          }));
         }
         // Hold the match (sim and drawing) until the models are in, so no placeholder boxes show.
         const ready = view.whenReady().then(() => {
@@ -2186,6 +2191,10 @@ export class App {
   private installAudioUnlock(): void {
     const unlock = (): void => {
       this.services?.unlockAudio();
+      // Keep listening until the browser actually lets the audio run.
+      if (this.services && !this.services.audioStatus().running) {
+        return;
+      }
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('touchstart', unlock);
       window.removeEventListener('keydown', unlock);

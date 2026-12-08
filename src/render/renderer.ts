@@ -29,7 +29,9 @@ import { SIM_TICK_HZ } from '../sim/constants';
 import { isArcingWeapon } from '../sim/weaponCycle';
 import { planShellArc, shellArcPoint, type ShellArc } from './shellArc';
 import type { DropOrder, SimStructureType, StructureState, UnitState, WorldState } from '../sim/types';
-import { RtsCamera, type CameraInfo } from './camera';
+import { RtsCamera, type CameraInfo, type CameraPosition } from './camera';
+import type { RenderFeedback } from './feedback';
+import type { SoundEvent } from '../audio/audio';
 import { groundPalette } from './groundPalette';
 import { buildEdgeBandGeometry, buildOuterLandGeometry, groundHeightAt } from './outerLand';
 import { addOuterLandDetail, groundDetailGlsl, groundNoiseTexture } from './groundDetail';
@@ -56,8 +58,20 @@ const TANK_ASSET_ID = 'unit.human.poc_tank';
 const TERRAIN_DETAIL_ID = 'texture.terrain.detail';
 /** How long a newly deployed structure takes to unfold. */
 const UNFOLD_MS = 1200;
-/** Units further than this from the camera draw their low-detail model (metres). */
+/**
+ * Units further than this from the camera draw their low-detail model (metres). Phones switch
+ * nearer, inside the default camera distance (40 m), so the Classic edition's heavy models (up to
+ * 28k triangles) only draw in full when zoomed in.
+ */
 const LOD_DISTANCE = 60;
+const LOD_DISTANCE_PHONE = 32;
+/** Rank chevrons: one draw for all of them. */
+const MAX_CHEVRONS = 600;
+const CHEVRON_COLOR = 0xffd24a;
+/** How fast the hit flash fades (per second). */
+const HIT_FLASH_DECAY = 7;
+/** Sound gain falls off from the edge of the view over this many view radii. */
+const SOUND_FALLOFF = 1.5;
 /** From this quality level (shadows off) every unit draws its low-detail model. */
 const LOD_QUALITY_LEVEL = 2;
 /** How long a packed tower takes to fold out into its structure. */
@@ -273,6 +287,8 @@ interface UnitVisual {
   reach: number;
   /** Instancing batch: model and look shared by every unit drawn in the same InstancedMesh. */
   batchKey: string;
+  /** Its low-detail batch (made once, not per frame). */
+  lodKey: string;
   /** Low-detail geometry per instanced part (same order), when the model has a _lod file. */
   lod: THREE.BufferGeometry[] | null;
   typeId: string;
@@ -294,6 +310,12 @@ interface UnitVisual {
   muzzles: THREE.Object3D[];
   /** Twin guns take turns: the barrel the next shot leaves from. */
   nextMuzzle: number;
+  /** Hit points last frame, to spot a hit. */
+  hp: number;
+  /** 1 right after a hit, fading to 0: the unit lights up hot. */
+  flash: number;
+  /** Air state last frame, for the take-off and landing sounds. */
+  airMode: string | null;
 }
 
 interface PositionSnapshot {
@@ -303,15 +325,16 @@ interface PositionSnapshot {
   turretHeading: number;
 }
 
-interface Flash {
-  mesh: THREE.Mesh;
-  ttl: number;
-}
-
 interface HealthBar {
   outer: HTMLDivElement;
   fill: HTMLDivElement;
+  /** Last written fill (whole percent) and colour, so they are only written when they change. */
+  percent: number;
+  color: string;
+  shown: boolean;
 }
+
+type DeathLook = 'human' | 'alien' | 'shard';
 
 const ENVIRONMENT_INTENSITY = 0.45;
 export const DAYLIGHT_MOOD: SceneMood = {
@@ -708,6 +731,35 @@ function workerLabelText(kind: string, capacity: number, job: UnitState['job']):
   }
 }
 
+/** A touch phone or tablet (coarse pointer): low-end GPUs, so heavier LOD. */
+function isPhone(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** Eases a value toward its target at `rate` per second, the same at any frame rate. */
+function approach(value: number, target: number, rate: number, dt: number): number {
+  return value + (target - value) * (1 - Math.exp(-rate * dt));
+}
+
+/** A flat chevron (pointing up) about 1 wide, in the XY plane, for rank marks. */
+function chevronGeometry(): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.5, 0);
+  shape.lineTo(0, 0.32);
+  shape.lineTo(0.5, 0);
+  shape.lineTo(0.5, -0.16);
+  shape.lineTo(0, 0.16);
+  shape.lineTo(-0.5, -0.16);
+  shape.closePath();
+  return new THREE.ShapeGeometry(shape);
+}
+
+const FORWARD_Z = new THREE.Vector3(0, 0, 1);
+
 const THUMB_WIDTH = 112;
 const THUMB_HEIGHT = 104;
 
@@ -746,7 +798,6 @@ export class RenderView {
   private readonly selectionRings = new Map<number, THREE.Mesh>();
   /** Footprints where your packed buildings are heading to unpack (overhaul step 5). */
   private readonly unpackSpots = new Map<number, THREE.Group>();
-  private readonly flashes: Flash[] = [];
   private readonly projectileVisuals = new Map<
     number,
     {
@@ -771,6 +822,14 @@ export class RenderView {
       from?: THREE.Vector3;
       seed?: number;
       rolled?: number;
+      /** The sim's shot as last seen (position, velocity) and how far it had come along its aim. */
+      lastX: number;
+      lastY: number;
+      lastZ: number;
+      vx: number;
+      vy: number;
+      vz: number;
+      travelled: number;
     }
   >();
   private readonly unitInstances = new UnitInstances(this.scene);
@@ -782,7 +841,36 @@ export class RenderView {
   /** Real seconds since the last frame (capped), so effects keep their timing at any frame rate. */
   private frameDt = 1 / 60;
   /** Which side's look each structure had, for its death blast after it has left the world. */
-  private readonly structureAlien = new Map<number, boolean>();
+  private readonly structureAlien = new Map<number, DeathLook>();
+  /** Sounds, fights on screen and big kills go here (null: a silent scenery view, no shake). */
+  private feedback: RenderFeedback | null = null;
+  private readonly frustum = new THREE.Frustum();
+  private readonly frustumMatrix = new THREE.Matrix4();
+  private readonly scratch = new THREE.Vector3();
+  private readonly scratch2 = new THREE.Vector3();
+  private readonly shakeOut: CameraPosition = { x: 0, y: 0, z: 0 };
+  /** The canvas and overlay on the page, read once per frame (reading after a write forces a layout). */
+  private canvasRect: DOMRect | null = null;
+  private overlayLeft = 0;
+  private overlayTop = 0;
+  private readonly lodDistance: number;
+  /** Shared look of every selection ring (one geometry, one material). */
+  private ringGeometry: THREE.RingGeometry | null = null;
+  private ringMaterial: THREE.MeshBasicMaterial | null = null;
+  private readonly orderLineMaterial = new THREE.LineBasicMaterial({ color: ORDER_LINE_COLOR, transparent: true, opacity: 0.85 });
+  private chevrons: THREE.InstancedMesh | null = null;
+  private readonly chevronMatrix = new THREE.Matrix4();
+  private readonly chevronScale = new THREE.Vector3();
+  /** Seconds of real time since the view started, for pulses (instead of counting frames). */
+  private clock = 0;
+  /** Player 1's ore gathered so far, to show "+N" when a delivery lands in the account. */
+  private oreGathered: number | null = null;
+  private lastOrePopAt = 0;
+  /** Cargo pods already seen lifting off, so each one sounds once. */
+  private readonly beamsSeen = new Set<string>();
+  private readonly arrivalsSeen = new Set<string>();
+  /** Structures seen packing up (for the pack sound once). */
+  private readonly packingSeen = new Set<number>();
   private readonly selection: number[] = [];
   private readonly previousSnapshots = new Map<number, PositionSnapshot>();
   private readonly currentSnapshots = new Map<number, PositionSnapshot>();
@@ -875,6 +963,8 @@ export class RenderView {
 
     this.directional = new THREE.DirectionalLight(mood.sunColor, mood.sunIntensity);
     this.lightTarget = new THREE.Object3D();
+    this.lodDistance = isPhone() ? LOD_DISTANCE_PHONE : LOD_DISTANCE;
+    this.effects.setFunEdition(this.funEdition);
     this.buildScene();
 
     this.overlay = document.createElement('div');
@@ -920,6 +1010,15 @@ export class RenderView {
 
   getCamera(): RtsCamera {
     return this.rtsCamera;
+  }
+
+  /**
+   * Where this view reports sounds, fights on screen and big kills. Views without one (the title
+   * backdrop) stay silent and never shake.
+   */
+  setFeedback(feedback: RenderFeedback | null): void {
+    this.feedback = feedback;
+    this.rtsCamera.setShakeStrength(feedback ? (prefersReducedMotion() ? 0.35 : 1) : 0);
   }
 
   setSelection(ids: number[]): void {
@@ -992,10 +1091,12 @@ export class RenderView {
   applyCamera(): void {
     // Outside the map the camera has to clear the surrounding hills too.
     const position = this.rtsCamera.position((x, z) => groundHeightAt(this.world.map, x, z));
-    this.camera.position.set(position.x, position.y, position.z);
+    // Screen shake: the eye moves and the aim point moves less, so the view jolts and tilts a little.
+    const shake = this.rtsCamera.shakeOffset(this.shakeOut);
+    this.camera.position.set(position.x + shake.x, position.y + shake.y, position.z + shake.z);
     this.sky?.position.copy(this.camera.position);
     const targetY = heightAt(this.world.map, this.rtsCamera.targetX, this.rtsCamera.targetZ) + 1;
-    this.camera.lookAt(this.rtsCamera.targetX, targetY, this.rtsCamera.targetZ);
+    this.camera.lookAt(this.rtsCamera.targetX + shake.x * 0.4, targetY + shake.y * 0.4, this.rtsCamera.targetZ + shake.z * 0.4);
     this.camera.updateMatrixWorld();
   }
 
@@ -1388,11 +1489,18 @@ export class RenderView {
   render(alpha: number, world: WorldState): void {
     this.world = world;
     const now = performance.now();
-    this.motionDt = this.lastMotionAt === null ? 0 : (now - this.lastMotionAt) / 1000;
+    // Capped: after a pause or a hidden tab, animations pick up where they were instead of jumping.
+    this.motionDt = this.lastMotionAt === null ? 0 : Math.min(0.1, (now - this.lastMotionAt) / 1000);
     this.lastMotionAt = now;
+    this.clock += this.motionDt;
+    this.runLater();
+    this.readLayout();
     this.updateQuality();
     this.updateSnapshots(world);
+    this.rtsCamera.updateShake(this.motionDt);
     this.applyCamera();
+    this.frustumMatrix.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+    this.frustum.setFromProjectionMatrix(this.frustumMatrix);
     this.updateLight();
     this.syncUnits(alpha);
     this.syncStructures(world);
@@ -1400,7 +1508,7 @@ export class RenderView {
     this.syncDropBeams(world);
     this.syncPadTraffic(world, alpha);
     this.syncWorkerCargo(world, alpha);
-    this.syncProjectiles();
+    this.syncProjectiles(alpha);
     this.syncWrecks();
     this.syncContacts();
     this.syncObjectiveMarkers();
@@ -1409,8 +1517,8 @@ export class RenderView {
     this.syncOrderLines();
     this.syncHealthBars();
     this.syncWorkerLabels();
+    this.syncChevrons();
     this.updateMarker();
-    this.updateFlashes();
     this.effects.update(this.frameDt);
     this.frame += 1;
     this.thumbnailBudget = 1;
@@ -1480,7 +1588,7 @@ export class RenderView {
       this.scene.add(group);
       this.markerMeshes.push(group);
     }
-    const pulse = 0.65 + 0.3 * Math.sin(this.frame * 0.08);
+    const pulse = 0.65 + 0.3 * Math.sin(this.clock * 4.8);
     for (let i = 0; i < this.markerMeshes.length; i += 1) {
       const group = this.markerMeshes[i];
       const marker = this.objectiveMarkers[i];
@@ -1509,7 +1617,7 @@ export class RenderView {
       this.scene.add(mesh);
       this.contactMeshes.push(mesh);
     }
-    const pulse = 1 + 0.25 * Math.sin(this.frame * 0.15);
+    const pulse = 1 + 0.25 * Math.sin(this.clock * 9);
     for (let i = 0; i < this.contactMeshes.length; i += 1) {
       const mesh = this.contactMeshes[i];
       const contact = this.contacts[i];
@@ -1599,12 +1707,41 @@ export class RenderView {
       this.sky.geometry.dispose();
       (this.sky.material as THREE.Material).dispose();
     }
+    for (const ring of this.selectionRings.values()) {
+      this.scene.remove(ring);
+    }
+    this.selectionRings.clear();
+    this.ringGeometry?.dispose();
+    this.ringMaterial?.dispose();
+    for (const line of this.orderLines.values()) {
+      line.geometry.dispose();
+    }
+    this.orderLines.clear();
+    this.orderLineMaterial.dispose();
+    if (this.chevrons) {
+      this.chevrons.geometry.dispose();
+      (this.chevrons.material as THREE.Material).dispose();
+      this.chevrons.dispose();
+    }
+    this.clearProjectiles();
+    this.fogTexture?.dispose();
+    this.pendingJobs.length = 0;
+    this.feedback = null;
     this.loader.release(TANK_ASSET_ID);
     this.renderer.dispose();
+    // Give the GPU memory back now (terrain, models, textures): phones cap live contexts, and a
+    // match's would otherwise wait for garbage collection.
+    this.releaseContext();
   }
 
-  /** Frees the WebGL context right away (title backdrop), instead of waiting for garbage collection. */
+  private contextReleased = false;
+
+  /** Frees the WebGL context right away, instead of waiting for garbage collection. */
   releaseContext(): void {
+    if (this.contextReleased) {
+      return;
+    }
+    this.contextReleased = true;
     this.renderer.forceContextLoss();
   }
 
@@ -2061,15 +2198,154 @@ export class RenderView {
   }
 
   private projectPoint(x: number, y: number, z: number): { x: number; y: number } | null {
-    const vector = new THREE.Vector3(x, y, z).project(this.camera);
+    const vector = this.scratch.set(x, y, z).project(this.camera);
     if (vector.z < -1 || vector.z > 1) {
       return null;
     }
-    const rect = this.renderer.domElement.getBoundingClientRect();
+    const rect = this.canvasRect ?? this.renderer.domElement.getBoundingClientRect();
     return {
       x: rect.left + (vector.x * 0.5 + 0.5) * rect.width,
       y: rect.top + (-vector.y * 0.5 + 0.5) * rect.height,
     };
+  }
+
+  /**
+   * Reads where the canvas and the overlay sit on the page, once per frame and before this frame
+   * writes any overlay styles, so health bars never force a layout per unit.
+   */
+  private readLayout(): void {
+    this.canvasRect = this.renderer.domElement.getBoundingClientRect();
+    const overlay = this.overlay.getBoundingClientRect();
+    this.overlayLeft = overlay.left;
+    this.overlayTop = overlay.top;
+  }
+
+  /** Screen point inside the overlay (its own coordinates) of a world point; false when behind the camera. */
+  private overlayPoint(x: number, y: number, z: number, out: { x: number; y: number }): boolean {
+    const rect = this.canvasRect;
+    if (!rect) {
+      return false;
+    }
+    const v = this.scratch.set(x, y, z).project(this.camera);
+    if (v.z < -1 || v.z > 1) {
+      return false;
+    }
+    out.x = rect.left - this.overlayLeft + (v.x * 0.5 + 0.5) * rect.width;
+    out.y = rect.top - this.overlayTop + (-v.y * 0.5 + 0.5) * rect.height;
+    return true;
+  }
+
+  private readonly pendingJobs: Array<{ at: number; run: () => void }> = [];
+
+  /** Runs `run` after `ms` of drawn time (it waits while the game is paused). */
+  private later(ms: number, run: () => void): void {
+    this.pendingJobs.push({ at: this.clock + ms / 1000, run });
+  }
+
+  private runLater(): void {
+    for (let i = this.pendingJobs.length - 1; i >= 0; i -= 1) {
+      const job = this.pendingJobs[i];
+      if (job && job.at <= this.clock) {
+        this.pendingJobs.splice(i, 1);
+        job.run();
+      }
+    }
+  }
+
+  /** A world point inside the camera's view (with a little margin). */
+  private onScreen(x: number, y: number, z: number, margin = 2): boolean {
+    this.scratch2.set(x, y, z);
+    const planes = this.frustum.planes;
+    for (const plane of planes) {
+      if (plane.distanceToPoint(this.scratch2) < -margin) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Plays a sound at a spot: full strength in view, fading out over a view and a half beyond it,
+   * quieter when zoomed far out; panned by where it is on screen.
+   */
+  private soundAt(event: SoundEvent, x: number, y: number, z: number, loudness = 1): void {
+    const feedback = this.feedback;
+    if (!feedback) {
+      return;
+    }
+    const distance = this.rtsCamera.distance;
+    const view = Math.max(10, distance * 0.9);
+    const d = Math.hypot(x - this.rtsCamera.targetX, z - this.rtsCamera.targetZ);
+    const falloff = d <= view ? 1 : Math.max(0, 1 - (d - view) / (view * SOUND_FALLOFF));
+    if (falloff <= 0) {
+      return;
+    }
+    const zoom = clamp(50 / Math.max(1, distance), 0.4, 1.15);
+    const ndc = this.scratch.set(x, y, z).project(this.camera);
+    const pan = Number.isFinite(ndc.x) && ndc.z <= 1 ? clamp(ndc.x, -1, 1) : 0;
+    feedback.sound(event, { gain: clamp(falloff * zoom * loudness, 0, 1), pan });
+  }
+
+  /** Shakes the camera for a blast at (x, z): less the further it is from the view and the further out the zoom. */
+  private shakeAt(x: number, z: number, amount: number): void {
+    if (!this.feedback) {
+      return;
+    }
+    const distance = this.rtsCamera.distance;
+    const reach = 12 + distance * 0.6;
+    const d = Math.hypot(x - this.rtsCamera.targetX, z - this.rtsCamera.targetZ);
+    const fall = d <= reach ? 1 : 1 - (d - reach) / reach;
+    if (fall <= 0) {
+      return;
+    }
+    const zoom = clamp(45 / Math.max(1, distance), 0.35, 1.3);
+    this.rtsCamera.addTrauma(Math.min(0.6, amount * fall * zoom));
+  }
+
+  /** Small gold chevrons over veteran units: one per rank (1 to 3), all in one instanced draw. */
+  private syncChevrons(): void {
+    let count = 0;
+    const camera = this.camera.quaternion;
+    for (const unit of this.world.units) {
+      const rank = Math.min(3, Math.max(0, Math.floor((unit as { rank?: number }).rank ?? 0)));
+      if (rank <= 0 || unit.hp <= 0) {
+        continue;
+      }
+      const visual = this.unitRoots.get(unit.id);
+      if (!visual || !visual.root.visible || count + rank > MAX_CHEVRONS) {
+        continue;
+      }
+      const root = visual.root.position;
+      const top = root.y + 2.4 * visual.root.scale.y + 0.3;
+      if (!this.onScreen(root.x, top, root.z)) {
+        continue;
+      }
+      if (!this.chevrons) {
+        const material = new THREE.MeshBasicMaterial({ color: CHEVRON_COLOR, side: THREE.DoubleSide, depthTest: false, transparent: true, opacity: 0.95 });
+        this.chevrons = new THREE.InstancedMesh(chevronGeometry(), material, MAX_CHEVRONS);
+        this.chevrons.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        this.chevrons.frustumCulled = false;
+        this.chevrons.renderOrder = 3;
+        this.chevrons.name = 'RankChevrons';
+        this.scene.add(this.chevrons);
+      }
+      // Sized with the zoom so they stay readable without crowding a close-up.
+      const size = clamp(this.rtsCamera.distance * 0.022, 0.55, 2.2);
+      this.chevronScale.set(size, size, size);
+      for (let i = 0; i < rank; i += 1) {
+        this.scratch2.set(root.x, top + i * size * 0.3, root.z);
+        this.chevronMatrix.compose(this.scratch2, camera, this.chevronScale);
+        this.chevrons.setMatrixAt(count, this.chevronMatrix);
+        count += 1;
+      }
+    }
+    if (this.chevrons) {
+      this.chevrons.count = count;
+      this.chevrons.visible = count > 0;
+      if (count > 0) {
+        this.chevrons.instanceMatrix.needsUpdate = true;
+      }
+    }
   }
 
   private updateSnapshots(world: WorldState): void {
@@ -2077,8 +2353,12 @@ export class RenderView {
       return;
     }
     if (world.tick < this.lastTick) {
-      // A new match or a loaded save: the old battlefield's wrecks go.
+      // A new match or a loaded save: the old battlefield's wrecks and shots go (without bursting).
       this.wreckField.clear();
+      this.clearProjectiles();
+      this.beamsSeen.clear();
+      this.arrivalsSeen.clear();
+      this.oreGathered = null;
       this.pileSeen.clear();
       this.tosses = [];
       this.looseSeen.clear();
@@ -2518,6 +2798,7 @@ export class RenderView {
       roll: 0,
       reach: Math.max(0.6, (this.world.unitTypes.get(unit.typeId)?.radius ?? 1.6) * 0.75),
       batchKey: `${template ? unit.typeId : 'fallback'}|${enemy ? 'enemy' : 'own'}`,
+      lodKey: `${template ? unit.typeId : 'fallback'}|${enemy ? 'enemy' : 'own'}|lod`,
       lod,
       typeId: unit.typeId,
       alien: this.world.factions.find((item) => item.player === unit.owner)?.faction === 'alien',
@@ -2529,23 +2810,39 @@ export class RenderView {
       bank: 0,
       muzzles: collectMuzzles(root),
       nextMuzzle: 0,
+      hp: unit.hp,
+      flash: 0,
+      airMode: unit.air?.mode ?? null,
     };
   }
 
+  private readonly aliveIds = new Set<number>();
+
   private syncUnits(alpha: number): void {
-    const alive = new Set(this.world.units.map((unit) => unit.id));
+    const alive = this.aliveIds;
+    alive.clear();
+    for (const unit of this.world.units) {
+      alive.add(unit.id);
+    }
     for (const [id, visual] of this.unitRoots) {
       if (!alive.has(id)) {
         this.unitDied(visual);
         this.scene.remove(visual.root);
         this.unitRoots.delete(id);
+        this.repairWorking.delete(id);
       }
     }
     this.unitInstances.begin();
     const allLod = this.effectiveQualityLevel() >= LOD_QUALITY_LEVEL;
     const eye = this.camera.position;
     this.lodUnits = 0;
+    const dt = this.motionDt;
+    // Idle Arcadian crackle: about 1.5 arcs per unit per second, at most a few per frame.
     let arcBudget = 3;
+    const arcChance = Math.min(0.5, 1.5 * dt);
+    const lodDistanceSq = this.lodDistance * this.lodDistance;
+    const lite = this.effectiveQualityLevel() >= QUALITY_LADDER.length - 1;
+    const nowSec = performance.now() / 1000;
 
     for (const unit of this.world.units) {
       let visual = this.unitRoots.get(unit.id);
@@ -2572,7 +2869,22 @@ export class RenderView {
         unit.air && (unit.air.mode === 'flying' || unit.air.mode === 'returning')
           ? (airType?.cruiseHeight ?? 6)
           : 0;
-      visual.lift += (wantLift - visual.lift) * 0.08;
+      visual.lift = approach(visual.lift, wantLift, 5, dt);
+      const airMode = unit.air?.mode ?? null;
+      if (airMode !== visual.airMode) {
+        if (visual.airMode === 'parked' && airMode === 'flying') {
+          this.soundAt({ type: 'aircraftLaunch' }, x, visual.root.position.y, z, 0.8);
+        } else if (visual.airMode === 'returning' && airMode !== 'flying' && airMode !== null) {
+          this.soundAt({ type: 'aircraftLand' }, x, visual.root.position.y, z, 0.8);
+        }
+        visual.airMode = airMode;
+      }
+      // A hit: the hull flashes hot for a moment.
+      if (unit.hp < visual.hp - 0.01) {
+        visual.flash = 1;
+      }
+      visual.hp = unit.hp;
+      visual.flash = Math.max(0, visual.flash - HIT_FLASH_DECAY * dt);
       const ground = this.unitGroundAt(x, z);
       // Sit the hull on the slope: pitch from the ground ahead and behind, roll from either side.
       let wantPitch = 0;
@@ -2589,15 +2901,15 @@ export class RenderView {
         wantPitch = Math.atan2(front - back, 2 * r);
         wantRoll = -Math.atan2(side - otherSide, 2 * r);
       }
-      visual.pitch += (wantPitch - visual.pitch) * 0.25;
-      visual.roll += (wantRoll - visual.roll) * 0.25;
+      visual.pitch = approach(visual.pitch, wantPitch, 17, dt);
+      visual.roll = approach(visual.roll, wantRoll, 17, dt);
       // The middle of the hull follows the average of the four samples' plane, which the centre
       // height already approximates; lift keeps aircraft above it.
       // Hover units and aircraft in the air bob gently, each on its own beat.
       const airborne = visual.lift > 0.3;
       const bob =
         visual.floats || airborne
-          ? Math.sin(performance.now() / 1000 * (airborne ? 1.4 : 2.1) + unit.id * 1.7) * (airborne ? 0.18 : 0.07)
+          ? Math.sin(nowSec * (airborne ? 1.4 : 2.1) + unit.id * 1.7) * (airborne ? 0.18 : 0.07)
           : 0;
       // Aircraft lean into turns: roll follows how fast the heading is changing.
       let wantBank = 0;
@@ -2605,8 +2917,15 @@ export class RenderView {
         const turnRate = Math.atan2(Math.sin(current.heading - previous.heading), Math.cos(current.heading - previous.heading));
         wantBank = Math.max(-0.55, Math.min(0.55, turnRate * 6));
       }
-      visual.bank += (wantBank - visual.bank) * 0.1;
-      visual.root.position.set(x, ground + visual.lift + bob, z);
+      visual.bank = approach(visual.bank, wantBank, 6.3, dt);
+      // Grinding: a miner's body judders while it chews through the deposit (set here, before the
+      // matrices go to the instance batch).
+      const job = unit.job;
+      const judder =
+        job?.kind === 'oreMiner' && job.stage === 'digging'
+          ? Math.abs(Math.sin(((this.world.tick + alpha) / SIM_TICK_HZ) * 27 + unit.id)) * 0.08
+          : 0;
+      visual.root.position.set(x, ground + visual.lift + bob + judder, z);
       visual.root.rotation.set(visual.roll + visual.bank, -heading, visual.pitch, 'YZX');
       if (visual.turretPivot) {
         const rel = heading - turretHeading;
@@ -2625,7 +2944,7 @@ export class RenderView {
       const fireKick = visual.firing.kick;
       if (fireKick) {
         // The model's own kick: nose-up (or over to the side) away from the gun, shoved back.
-        const env = fireKickEnvelope(fireKick, performance.now() / 1000 - visual.firing.shotAt);
+        const env = fireKickEnvelope(fireKick, nowSec - visual.firing.shotAt);
         if (env !== 0) {
           const rel = heading - turretHeading;
           visual.root.rotation.z += fireKick.kick * env * Math.cos(rel);
@@ -2637,31 +2956,35 @@ export class RenderView {
       } else if (visual.recoil > 0.001) {
         visual.root.rotation.z += visual.recoil * 0.07 * Math.cos(heading - turretHeading);
       }
-      visual.recoil *= 0.82;
+      // Recoil eases back to rest over about a quarter of a second at any frame rate.
+      visual.recoil *= Math.exp(-12 * dt);
       if (visual.parts.length > 0) {
         const motion = this.unitMotionState(unit, current, previous);
-        motion.time = performance.now() / 1000;
+        motion.time = nowSec;
         // Low quality keeps barrels and missiles but skips the small extras.
-        motion.lite = this.effectiveQualityLevel() >= QUALITY_LADDER.length - 1;
-        updatePartMotions(visual.parts, motion, this.motionDt);
+        motion.lite = lite;
+        updatePartMotions(visual.parts, motion, dt);
       }
-      if (visual.alien && visual.root.visible && arcBudget > 0 && Math.random() < 0.025) {
+      if (visual.alien && visual.root.visible && arcBudget > 0 && Math.random() < arcChance) {
         arcBudget -= 1;
         this.effects.arcAround(x, ground + visual.lift + 0.9 * visual.root.scale.y, z, 1.1 * visual.root.scale.y);
       }
       if (visual.root.visible) {
         visual.root.updateMatrixWorld(true);
-        const far = allLod || visual.root.position.distanceToSquared(eye) > LOD_DISTANCE * LOD_DISTANCE;
+        const far = allLod || visual.root.position.distanceToSquared(eye) > lodDistanceSq;
+        const flash = visual.flash * visual.flash * 0.9;
         if (visual.lod && far) {
           this.lodUnits += 1;
-          this.unitInstances.add(`${visual.batchKey}|lod`, visual.root, visual.lod);
+          this.unitInstances.add(visual.lodKey, visual.root, visual.lod, flash);
         } else {
-          this.unitInstances.add(visual.batchKey, visual.root);
+          this.unitInstances.add(visual.batchKey, visual.root, undefined, flash);
         }
       }
     }
     this.unitInstances.end(this.shadowsEnabled);
   }
+
+  private readonly repairWorking = new Map<number, { tick: number; working: boolean }>();
 
   /** What a unit is doing, for its moving parts (miner drums, repair turrets, wings). */
   private unitMotionState(unit: UnitState, current: PositionSnapshot, previous: PositionSnapshot): PartMotionState {
@@ -2672,6 +2995,11 @@ export class RenderView {
     const repair = this.world.unitTypes.get(unit.typeId)?.repair;
     if (!working && repair && unit.hp > 0 && !unit.transform) {
       // A repair vehicle works while anything friendly and hurt is in reach (as updateRepair heals).
+      // Worked out once per sim tick, not every frame.
+      const cached = this.repairWorking.get(unit.id);
+      if (cached && cached.tick === this.world.tick) {
+        working = cached.working;
+      } else {
       working = this.world.units.some((other) => {
         if (other.id === unit.id || other.hp <= 0 || !isAllied(this.world, unit.owner, other.owner)) {
           return false;
@@ -2679,6 +3007,8 @@ export class RenderView {
         const max = this.world.unitTypes.get(other.typeId)?.hp ?? other.hp;
         return other.hp < max && Math.hypot(other.x - unit.x, other.z - unit.z) <= repair.radius;
       });
+        this.repairWorking.set(unit.id, { tick: this.world.tick, working });
+      }
     }
     const top = this.world.unitTypes.get(unit.typeId)?.topSpeed ?? 0;
     const pace = top > 0 ? Math.min(1.2, Math.abs(unit.speed) / top) : moving ? 1 : 0;
@@ -2696,7 +3026,10 @@ export class RenderView {
         continue;
       }
       alive.add(structure.id);
-      this.structureAlien.set(structure.id, type.faction === 'alien');
+      this.structureAlien.set(
+        structure.id,
+        type.modelId?.startsWith('structure.shard.') ? 'shard' : type.faction === 'alien' ? 'alien' : 'human',
+      );
       let visual = this.structureVisuals.get(structure.id);
       if (!visual) {
         const size = Math.max(type.footprint.cellsX, type.footprint.cellsZ) * world.map.cellSize;
@@ -2799,19 +3132,26 @@ export class RenderView {
             this.structureBorn.set(structure.id, performance.now());
           }
           const size = Math.max(type.footprint.cellsX, type.footprint.cellsZ) * world.map.cellSize;
-          this.effects.deploy(
-            structure.x,
-            heightAt(world.map, structure.x, structure.z),
-            structure.z,
-            size,
-            structure.typeId.includes('.alien.'),
-          );
+          const gy = heightAt(world.map, structure.x, structure.z);
+          this.effects.deploy(structure.x, gy, structure.z, size, structure.typeId.includes('.alien.'));
+          // Built: the clank of it unfolding and a thump as it settles.
+          this.soundAt({ type: 'deploy' }, structure.x, gy, structure.z);
+          this.later(start ? TOWER_UNFOLD_MS * 0.85 : UNFOLD_MS * 0.7, () => {
+            this.soundAt({ type: 'touchdown', size: Math.min(2, size / 4) }, structure.x, gy, structure.z, 0.8);
+            this.shakeAt(structure.x, structure.z, 0.08);
+          });
         }
       }
       const folding = this.structureFolding.get(structure.id);
       const unfoldData = visual.model?.userData.unfold as UnfoldData | undefined;
       const inner = visual.model?.children[0];
       const packWork = structure.work?.kind === 'pack' ? structure.work : null;
+      if (packWork && !this.packingSeen.has(structure.id)) {
+        this.packingSeen.add(structure.id);
+        this.soundAt({ type: 'pack' }, structure.x, heightAt(world.map, structure.x, structure.z), structure.z);
+      } else if (!packWork) {
+        this.packingSeen.delete(structure.id);
+      }
       if (packWork && unfoldData && inner && type.packSec > 0) {
         // Packing up plays the fold-out backwards, ending on the packed unit (which faces east).
         const start = this.foldStart(structure, type, visual);
@@ -2855,8 +3195,8 @@ export class RenderView {
         // Bob and spin; in the last half second before a shot the heart brightens and spins faster.
         const core = visual.core;
         const charging = structure.reloadLeft > 0 && structure.reloadLeft < 0.5 ? 1 - structure.reloadLeft / 0.5 : 0;
-        core.flare = Math.max(core.flare * 0.9, charging);
-        core.spin += 0.012 + core.flare * 0.08;
+        core.flare = Math.max(core.flare * Math.exp(-6.3 * this.motionDt), charging);
+        core.spin += (0.72 + core.flare * 4.8) * this.motionDt;
         const t = performance.now() / 1000;
         core.node.rotation.y = core.spin;
         core.node.position.y = core.baseY + Math.sin(t * 1.3 + structure.id) * 0.06;
@@ -2873,16 +3213,23 @@ export class RenderView {
         for (const entry of charge.materials) {
           entry.material.emissiveIntensity = entry.base * (1 + 2.4 * charge.level * charge.level * flicker);
         }
-        if (charge.level > 0.35 && visual.mesh.visible && Math.random() < 0.2 * charge.level) {
+        if (charge.level > 0.35 && visual.mesh.visible && Math.random() < Math.min(0.6, 12 * charge.level * this.motionDt)) {
           const top = visual.mesh.position.y + visual.height * 0.45;
           this.effects.arcAround(structure.x, top, structure.z, visual.height * 0.45);
         }
       }
       if (visual.parts.length > 0 && !this.structureFolding.has(structure.id)) {
         // Packed structures only start their motion once fully unfolded.
+        // With the clock: launch tubes and recoil sleeves time their shots against it.
         updatePartMotions(
           visual.parts,
-          { mining: structure.depositId != null, working: structure.depositId != null, moving: false },
+          {
+            mining: structure.depositId != null,
+            working: structure.depositId != null,
+            moving: false,
+            time: performance.now() / 1000,
+            lite: this.effectiveQualityLevel() >= QUALITY_LADDER.length - 1,
+          },
           this.motionDt,
         );
       }
@@ -3012,11 +3359,14 @@ export class RenderView {
         this.ruins.splice(i, 1);
         continue;
       }
-      // Collapse: a quick slump with a little bounce at the end, then it lies there burning.
-      const t = Math.min(1, (now - ruin.born) / 900);
-      const fall = t < 0.8 ? (t / 0.8) ** 2 : 1 - Math.sin(((t - 0.8) / 0.2) * Math.PI) * 0.06;
-      ruin.body.scale.y = ruin.restScaleY * (1 - 0.52 * fall);
-      ruin.root.rotation.set(ruin.tiltX * fall, 0, ruin.tiltZ * fall);
+      // Collapse: it shudders for a moment, then slumps hard with a bounce at the end and lies
+      // there burning.
+      const t = Math.min(1, (now - ruin.born) / 1100);
+      const shudder = t < 0.18 ? Math.sin(t * 160) * 0.02 * (1 - t / 0.18) : 0;
+      const ft = Math.max(0, (t - 0.12) / 0.88);
+      const fall = ft < 0.8 ? (ft / 0.8) ** 2 : 1 - Math.sin(((ft - 0.8) / 0.2) * Math.PI) * 0.08;
+      ruin.body.scale.y = ruin.restScaleY * (1 - 0.58 * fall);
+      ruin.root.rotation.set(ruin.tiltX * fall + shudder, 0, ruin.tiltZ * fall - shudder);
       const sink = item.ttl < 4 ? (1 - item.ttl / 4) * ruin.height * 0.6 : 0;
       ruin.root.position.y = ruin.groundY - 0.15 * fall - sink;
     }
@@ -3080,8 +3430,8 @@ export class RenderView {
       z,
       born: performance.now(),
       restScaleY: visual.modelScale,
-      tiltX: (Math.random() - 0.5) * 0.16,
-      tiltZ: (Math.random() - 0.5) * 0.16,
+      tiltX: (Math.random() - 0.5) * 0.3,
+      tiltZ: (Math.random() - 0.5) * 0.3,
       groundY,
       height: visual.height,
     });
@@ -3170,7 +3520,8 @@ export class RenderView {
     const flame = new THREE.Mesh(
       new THREE.ConeGeometry(1.4, 6, 12, 1, true),
       new THREE.MeshBasicMaterial({
-        color: human ? 0x66e0ff : 0xffc24a,
+        // Terran cyan, Xylos magenta (Fun edition), Arcadian gold.
+        color: human ? (this.funEdition ? 0xd45cff : 0x66e0ff) : 0xffc24a,
         transparent: true,
         opacity: 0.55,
         blending: THREE.AdditiveBlending,
@@ -3259,6 +3610,15 @@ export class RenderView {
         flame.scale.set(fade * wide, fade, fade * wide);
         flame.visible = t < 0.98;
       }
+      if (t >= 0.97 && visual.userData.landed !== true) {
+        // Touchdown: dust ring and flash on the deck, a thump and a jolt of the camera.
+        visual.userData.landed = true;
+        const big = order.itemKind === 'unit' ? (world.unitTypes.get(order.itemId)?.visualScale ?? 1) : 1.6;
+        const alien = world.factions.find((entry) => entry.player === order.owner)?.faction === 'alien';
+        this.effects.touchdown(pad.x, deck, pad.z, 1.2 * big, alien);
+        this.soundAt({ type: 'touchdown', size: big }, pad.x, deck, pad.z);
+        this.shakeAt(pad.x, pad.z, 0.12 + 0.06 * big);
+      }
     }
     for (const [id, visual] of this.landingVisuals) {
       if (!live.has(id)) {
@@ -3297,12 +3657,22 @@ export class RenderView {
       mesh.position.set(x, ground + 1.6 + Math.sin(t * Math.PI) * 1.8, z);
       mesh.rotation.y = -layout.facing;
     }
+    let lastOreLift: { x: number; z: number } | null = null;
     world.dropBeams.forEach((beam, index) => {
       if (beam.kind !== 'ore' && beam.kind !== 'metal') {
         return;
       }
       const key = `b${index}:${beam.kind}`;
       liveCargo.add(key);
+      const seenKey = `${beam.owner}:${beam.x.toFixed(1)}:${beam.z.toFixed(1)}:${beam.kind}`;
+      if (!this.beamsSeen.has(seenKey) && (beam.total === undefined || beam.ttl > beam.total - 0.5)) {
+        // Cargo lifting off the pad: a rising chime.
+        this.soundAt({ type: 'delivery' }, beam.x, heightAt(world.map, beam.x, beam.z), beam.z, 0.8);
+      }
+      this.liveBeams.add(seenKey);
+      if (beam.owner === 1 && beam.kind === 'ore') {
+        lastOreLift = { x: beam.x, z: beam.z };
+      }
       let mesh = this.cargoVisuals.get(key);
       if (!mesh) {
         mesh = this.cargoMesh(beam.kind, 1.6);
@@ -3320,6 +3690,41 @@ export class RenderView {
         this.scene.remove(mesh);
         this.cargoVisuals.delete(key);
       }
+    }
+    this.beamsSeen.clear();
+    for (const key of this.liveBeams) {
+      this.beamsSeen.add(key);
+    }
+    this.liveBeams.clear();
+    this.syncIncome(world, lastOreLift);
+  }
+
+  private readonly liveBeams = new Set<string>();
+
+  /** Ore landing in your account: a coin tick and a small "+N" over the pad it lifted off. */
+  private syncIncome(world: WorldState, at: { x: number; z: number } | null): void {
+    const stats = world.resources.find((entry) => entry.player === 1);
+    if (!stats) {
+      return;
+    }
+    const before = this.oreGathered;
+    this.oreGathered = stats.oreGathered;
+    if (before === null || stats.oreGathered <= before) {
+      return;
+    }
+    const amount = Math.round(stats.oreGathered - before);
+    if (amount <= 0) {
+      return;
+    }
+    const pad = at ?? world.structures.find((item) => item.owner === 1 && item.hp > 0 && world.structureTypes.get(item.typeId)?.kind === 'pad');
+    if (!pad) {
+      return;
+    }
+    const gy = heightAt(world.map, pad.x, pad.z);
+    this.soundAt({ type: 'oreTick', amount }, pad.x, gy, pad.z, 0.9);
+    if (this.feedback && this.clock - this.lastOrePopAt > 0.2) {
+      this.lastOrePopAt = this.clock;
+      this.popText(`+${amount}`, pad.x, gy + 5, pad.z);
     }
   }
 
@@ -3439,10 +3844,7 @@ export class RenderView {
           heap.position.set(base.x + shake, base.y + top - 0.45 + fill * 0.25, base.z - shake);
           heap.rotation.set(0, visual.root.rotation.y + (grinding ? Math.sin(time * 9) * 0.15 : 0), 0);
         }
-        // Grinding: the miner body judders while it chews through the deposit.
-        if (grinding) {
-          visual.root.position.y += Math.abs(Math.sin(time * 27 + unit.id)) * 0.08;
-        }
+        // (The miner body's judder while grinding is set in syncUnits, before it is drawn.)
         continue;
       }
       if (job.load > 0 && job.stage !== 'unloading') {
@@ -3506,6 +3908,7 @@ export class RenderView {
             const from = miner ?? new THREE.Vector3(deposit.x, heightAt(world.map, deposit.x, deposit.z) + 1, deposit.z);
             this.tosses.push({ key, from, to: slot(i), start: now + (i - seen) * 0.25, spin: (i % 2 ? 1 : -1) * 7, cargo: 'ore' });
             this.effects.canisterLaunch(from.x, from.y, from.z, this.funEdition && !this.isAlienOwner(world, pile.owner));
+            this.soundAt({ type: 'mining' }, from.x, from.y, from.z, 0.7);
           }
         }
         const flying = this.tosses.filter((toss) => toss.key === key).length;
@@ -3604,55 +4007,75 @@ export class RenderView {
         material.dispose();
       }
     }
+    const live = this.liveArrivals;
+    live.clear();
     for (let index = 0; index < arrivals.length; index += 1) {
       const beam = arrivals[index];
       const mesh = this.beamPool[index];
       if (!beam || !mesh) {
         continue;
       }
+      const key = `${beam.owner}:${beam.x.toFixed(1)}:${beam.z.toFixed(1)}`;
+      live.add(key);
+      if (!this.arrivalsSeen.has(key)) {
+        this.soundAt({ type: 'dropBeam' }, beam.x, heightAt(world.map, beam.x, beam.z), beam.z, 0.8);
+      }
       mesh.position.set(beam.x, heightAt(world.map, beam.x, beam.z) + 10, beam.z);
       const material = mesh.material;
       if (material instanceof THREE.MeshBasicMaterial) {
-        material.opacity = Math.min(0.6, Math.max(0, beam.ttl));
+        // A flicker, so the beam reads as energy rather than a plastic tube.
+        material.opacity = Math.min(0.6, Math.max(0, beam.ttl)) * (0.8 + 0.2 * Math.sin(this.clock * 31 + index));
       }
+    }
+    this.arrivalsSeen.clear();
+    for (const key of live) {
+      this.arrivalsSeen.add(key);
     }
   }
 
+  private readonly liveArrivals = new Set<string>();
+
   private syncSelection(): void {
-    const selected = new Set(this.selection);
     for (const [id, ring] of this.selectionRings) {
-      if (!selected.has(id)) {
+      if (!this.selection.includes(id)) {
+        // The geometry and material are shared by every ring: only the mesh goes.
         this.scene.remove(ring);
         this.selectionRings.delete(id);
       }
     }
     for (const id of this.selection) {
-      const unit = this.world.units.find((item) => item.id === id);
-      if (!unit) {
+      const visual = this.unitRoots.get(id);
+      const unit = visual ? undefined : this.world.units.find((item) => item.id === id);
+      if (!visual && !unit) {
         continue;
       }
       let ring = this.selectionRings.get(id);
       if (!ring) {
-        const geometry = new THREE.RingGeometry(2.6, 3.0, 32);
-        const material = new THREE.MeshBasicMaterial({
+        this.ringGeometry ??= new THREE.RingGeometry(2.6, 3.0, 32);
+        this.ringMaterial ??= new THREE.MeshBasicMaterial({
           color: 0x6cf58a,
           side: THREE.DoubleSide,
           transparent: true,
           opacity: 0.9,
         });
-        ring = new THREE.Mesh(geometry, material);
+        ring = new THREE.Mesh(this.ringGeometry, this.ringMaterial);
         ring.rotation.x = -Math.PI / 2;
         // Rings follow the drawn hull size, so a heavy's ring still clears its hull.
-        const scale = this.world.unitTypes.get(unit.typeId)?.visualScale ?? 1;
-        ring.scale.setScalar(Math.min(1.4, Math.max(0.85, scale)));
+        const typeId = visual?.typeId ?? unit?.typeId ?? '';
+        const scale = this.world.unitTypes.get(typeId)?.visualScale ?? 1;
+        ring.userData.scale = Math.min(1.4, Math.max(0.85, scale));
+        ring.userData.born = this.clock;
         this.scene.add(ring);
         this.selectionRings.set(id, ring);
       }
-      ring.position.set(
-        unit.x,
-        this.unitGroundAt(unit.x, unit.z) + 0.06,
-        unit.z,
-      );
+      // A new ring pops in from a little larger and settles.
+      const age = this.clock - ((ring.userData.born as number | undefined) ?? 0);
+      const pop = age < 0.14 ? 1 + 0.3 * (1 - age / 0.14) ** 2 : 1;
+      ring.scale.setScalar(((ring.userData.scale as number | undefined) ?? 1) * pop);
+      // Under the drawn (smoothed) hull, not the sim's 20 Hz position.
+      const x = visual ? visual.root.position.x : (unit?.x ?? 0);
+      const z = visual ? visual.root.position.z : (unit?.z ?? 0);
+      ring.position.set(x, this.unitGroundAt(x, z) + 0.06, z);
     }
   }
 
@@ -3705,101 +4128,134 @@ export class RenderView {
     }
   }
 
+  private removeOrderLine(id: number): void {
+    const line = this.orderLines.get(id);
+    if (line) {
+      this.scene.remove(line);
+      line.geometry.dispose();
+      this.orderLines.delete(id);
+    }
+  }
+
+  /**
+   * The path each selected unit is following. Each line keeps its buffer: the points are written
+   * into it when the path changes (grown when it gets longer); otherwise only the first point, at
+   * the unit, moves.
+   */
   private syncOrderLines(): void {
-    const selected = new Set(this.selection);
-    for (const [id, line] of this.orderLines) {
-      if (!selected.has(id)) {
-        this.scene.remove(line);
-        line.geometry.dispose();
-        this.orderLines.delete(id);
+    for (const id of this.orderLines.keys()) {
+      if (!this.selection.includes(id)) {
+        this.removeOrderLine(id);
       }
     }
 
     for (const id of this.selection) {
       const unit = this.world.units.find((item) => item.id === id);
       if (!unit || unit.path.length === 0) {
-        const line = this.orderLines.get(id);
-        if (line) {
-          this.scene.remove(line);
-          line.geometry.dispose();
-          this.orderLines.delete(id);
-        }
+        this.removeOrderLine(id);
         continue;
       }
-
-      const points = [
-        new THREE.Vector3(
-          unit.x,
-          heightAt(this.world.map, unit.x, unit.z) + ORDER_LINE_Y,
-          unit.z,
-        ),
-        ...unit.path.map((point) =>
-          new THREE.Vector3(
-            point.x,
-            heightAt(this.world.map, point.x, point.z) + ORDER_LINE_Y,
-            point.z,
-          ),
-        ),
-      ];
-      const geometry = new THREE.BufferGeometry().setFromPoints(points);
+      const count = unit.path.length + 1;
       let line = this.orderLines.get(id);
-      if (!line) {
-        const material = new THREE.LineBasicMaterial({
-          color: ORDER_LINE_COLOR,
-          transparent: true,
-          opacity: 0.85,
-        });
-        line = new THREE.Line(geometry, material);
-        this.scene.add(line);
-        this.orderLines.set(id, line);
-      } else {
-        line.geometry.dispose();
-        line.geometry = geometry;
+      let attribute = line?.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
+      if (!line || !attribute || attribute.count < count) {
+        const geometry = new THREE.BufferGeometry();
+        attribute = new THREE.BufferAttribute(new Float32Array(Math.max(8, count * 2) * 3), 3);
+        attribute.setUsage(THREE.DynamicDrawUsage);
+        geometry.setAttribute('position', attribute);
+        if (line) {
+          line.geometry.dispose();
+          line.geometry = geometry;
+        } else {
+          line = new THREE.Line(geometry, this.orderLineMaterial);
+          line.frustumCulled = false;
+          this.scene.add(line);
+          this.orderLines.set(id, line);
+        }
+        line.userData.path = null;
       }
+      const visual = this.unitRoots.get(id);
+      const ux = visual ? visual.root.position.x : unit.x;
+      const uz = visual ? visual.root.position.z : unit.z;
+      attribute.setXYZ(0, ux, heightAt(this.world.map, ux, uz) + ORDER_LINE_Y, uz);
+      if (line.userData.path !== unit.path || line.userData.points !== count) {
+        unit.path.forEach((point, index) => {
+          attribute.setXYZ(index + 1, point.x, heightAt(this.world.map, point.x, point.z) + ORDER_LINE_Y, point.z);
+        });
+        line.userData.path = unit.path;
+        line.userData.points = count;
+      }
+      line.geometry.setDrawRange(0, count);
+      attribute.needsUpdate = true;
     }
   }
 
+  /** How high over a unit its bar and tag float: above the hull, and over an aircraft in the air. */
+  private overheadY(unit: UnitState, visual: UnitVisual | undefined): number {
+    if (visual) {
+      return visual.root.position.y + 2.4 * visual.root.scale.y + 0.4;
+    }
+    return heightAt(this.world.map, unit.x, unit.z) + 3.2;
+  }
+
+  private readonly screenPoint = { x: 0, y: 0 };
+
+  /**
+   * Health bars over damaged (or selected) units. Positions come from the drawn units and the
+   * layout read at the start of the frame; each bar is moved with a transform and its fill only
+   * rewritten when it changes, so a big fight costs no forced layouts.
+   */
   private syncHealthBars(): void {
-    const alive = new Set<number>();
+    const seen = this.aliveIds;
+    seen.clear();
+    const at = this.screenPoint;
     for (const unit of this.world.units) {
       const type = this.world.unitTypes.get(unit.typeId);
       const maxHp = type?.hp ?? unit.hp;
-      const selected = this.selection.includes(unit.id);
-      if (this.healthBarsHidden || (!selected && this.healthBarsMode === 'damaged' && unit.hp >= maxHp)) {
+      if (this.healthBarsHidden || (this.healthBarsMode === 'damaged' && unit.hp >= maxHp && !this.selection.includes(unit.id))) {
         continue;
       }
-      alive.add(unit.id);
+      seen.add(unit.id);
       let bar = this.healthBars.get(unit.id);
       if (!bar) {
         const outer = document.createElement('div');
         outer.className = 'health-bar';
+        outer.style.left = '0';
+        outer.style.top = '0';
         const fill = document.createElement('div');
         fill.className = 'health-fill';
         outer.append(fill);
         this.overlay.append(outer);
-        bar = { outer, fill };
+        bar = { outer, fill, percent: -1, color: '', shown: true };
         this.healthBars.set(unit.id, bar);
       }
-      const screen = this.projectPoint(
-        unit.x,
-        heightAt(this.world.map, unit.x, unit.z) + 3.2,
-        unit.z,
-      );
-      if (!screen) {
-        bar.outer.style.display = 'none';
+      const visual = this.unitRoots.get(unit.id);
+      const x = visual ? visual.root.position.x : unit.x;
+      const z = visual ? visual.root.position.z : unit.z;
+      const visible = (!visual || visual.root.visible) && this.overlayPoint(x, this.overheadY(unit, visual), z, at);
+      if (visible !== bar.shown) {
+        bar.shown = visible;
+        bar.outer.style.display = visible ? 'block' : 'none';
+      }
+      if (!visible) {
         continue;
       }
-      bar.outer.style.display = 'block';
-      bar.outer.style.left = `${screen.x}px`;
-      bar.outer.style.top = `${screen.y}px`;
+      bar.outer.style.transform = `translate3d(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
       const ratio = clamp(unit.hp / Math.max(1, maxHp), 0, 1);
-      bar.fill.style.width = `${ratio * 100}%`;
-      bar.fill.style.background =
-        ratio > 0.55 ? '#5ee07a' : ratio > 0.25 ? '#f2c94c' : '#ff5c5c';
+      const percent = Math.round(ratio * 100);
+      if (percent !== bar.percent) {
+        bar.percent = percent;
+        bar.fill.style.width = `${percent}%`;
+      }
+      const color = ratio > 0.55 ? '#5ee07a' : ratio > 0.25 ? '#f2c94c' : '#ff5c5c';
+      if (color !== bar.color) {
+        bar.color = color;
+        bar.fill.style.background = color;
+      }
     }
 
     for (const [id, bar] of this.healthBars) {
-      if (!alive.has(id)) {
+      if (!seen.has(id)) {
         bar.outer.remove();
         this.healthBars.delete(id);
       }
@@ -3812,7 +4268,9 @@ export class RenderView {
    */
   private syncWorkerLabels(): void {
     const zoomedIn = this.rtsCamera.distance <= WORKER_LABEL_ZOOM;
-    const shown = new Set<number>();
+    const shown = this.aliveIds;
+    shown.clear();
+    const at = this.screenPoint;
     for (const unit of this.world.units) {
       if (this.healthBarsHidden || unit.owner !== 1 || unit.hp <= 0) {
         continue;
@@ -3821,8 +4279,10 @@ export class RenderView {
       if (!type?.workerKind || (!zoomedIn && !this.selection.includes(unit.id))) {
         continue;
       }
-      const screen = this.projectPoint(unit.x, heightAt(this.world.map, unit.x, unit.z) + 3.2, unit.z);
-      if (!screen) {
+      const visual = this.unitRoots.get(unit.id);
+      const x = visual ? visual.root.position.x : unit.x;
+      const z = visual ? visual.root.position.z : unit.z;
+      if (!this.overlayPoint(x, this.overheadY(unit, visual), z, at)) {
         continue;
       }
       shown.add(unit.id);
@@ -3830,6 +4290,8 @@ export class RenderView {
       if (!label) {
         label = document.createElement('div');
         label.className = `worker-label ${type.workerKind === 'oreMiner' ? 'miner' : 'hauler'}`;
+        label.style.left = '0';
+        label.style.top = '0';
         this.overlay.append(label);
         this.workerLabels.set(unit.id, label);
       }
@@ -3837,8 +4299,7 @@ export class RenderView {
       if (label.textContent !== text) {
         label.textContent = text;
       }
-      label.style.left = `${screen.x}px`;
-      label.style.top = `${screen.y - 12}px`;
+      label.style.transform = `translate3d(${at.x.toFixed(1)}px, ${(at.y - 12).toFixed(1)}px, 0) translate(-50%, -100%)`;
     }
     for (const [id, label] of this.workerLabels) {
       if (!shown.has(id)) {
@@ -3848,18 +4309,87 @@ export class RenderView {
     }
   }
 
-  private syncProjectiles(): void {
-    const ids = new Set(this.world.projectiles.map((projectile) => projectile.id));
+  /** A "+N ore" that floats up from a point and fades (income you can see). */
+  private popText(text: string, x: number, y: number, z: number): void {
+    const at = this.screenPoint;
+    if (this.healthBarsHidden || !this.overlayPoint(x, y, z, at) || typeof document === 'undefined') {
+      return;
+    }
+    const pop = document.createElement('div');
+    pop.textContent = text;
+    pop.style.cssText =
+      'position:absolute;left:0;top:0;pointer-events:none;font-weight:800;font-size:15px;color:#ffd27a;' +
+      'text-shadow:0 1px 2px #000,0 0 6px rgba(255,160,40,0.7);white-space:nowrap;';
+    const from = `translate3d(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+    const to = `translate3d(${at.x.toFixed(1)}px, ${(at.y - 46).toFixed(1)}px, 0) translate(-50%, -50%)`;
+    pop.style.transform = from;
+    this.overlay.append(pop);
+    if (typeof pop.animate === 'function') {
+      const animation = pop.animate(
+        [
+          { transform: `${from} scale(0.6)`, opacity: 0 },
+          { transform: `${from} scale(1.15)`, opacity: 1, offset: 0.15 },
+          { transform: to, opacity: 0 },
+        ],
+        { duration: 1100, easing: 'ease-out' },
+      );
+      animation.onfinish = () => {
+        pop.remove();
+      };
+    } else {
+      window.setTimeout(() => {
+        pop.remove();
+      }, 1100);
+    }
+  }
+
+  /** Drops every shot without a burst (a loaded save or a new match). */
+  private clearProjectiles(): void {
+    for (const visual of this.projectileVisuals.values()) {
+      this.scene.remove(visual.object);
+      this.effects.disposeProjectileMesh(visual.object);
+    }
+    this.projectileVisuals.clear();
+  }
+
+  /**
+   * Shots in flight. They are drawn where the sim's shot was a fraction of a tick ago (`alpha`, the
+   * same as the units), so they glide instead of stepping at 20 Hz; a shot that hit bursts one
+   * tick further on (where it actually met the target), not where it was last seen.
+   */
+  private syncProjectiles(alpha: number): void {
+    const live = this.aliveIds;
+    live.clear();
+    for (const projectile of this.world.projectiles) {
+      live.add(projectile.id);
+    }
+    const tick = 1 / SIM_TICK_HZ;
     for (const [id, visual] of this.projectileVisuals) {
-      if (!ids.has(id)) {
-        // A shell on its arc that met something before its end point bursts where the sim's shot
-        // hit, not up in the air where its arc happened to be.
-        const at = visual.arc && visual.simAt ? visual.simAt : visual.object.position;
+      if (!live.has(id)) {
+        // Where it burst: one tick on from where the sim last had it, not past the aim point. A
+        // shell on its arc that met something early bursts where the sim's shot hit, not up in the
+        // air where its arc happened to be.
+        let step = tick;
+        const speed = Math.hypot(visual.vx, visual.vz);
+        if (visual.aim > 0.01 && speed > 1e-6) {
+          step = Math.max(0, Math.min(tick, (visual.aim - visual.travelled) / speed));
+        }
+        const at = this.scratch2.set(visual.lastX + visual.vx * step, visual.lastY + visual.vy * step, visual.lastZ + visual.vz * step);
+        if (visual.arc && !visual.simAt) {
+          at.copy(visual.object.position);
+        }
         const ground = heightAt(this.world.map, at.x, at.z);
         this.effects.impact(visual.kind, at.x, at.y, at.z, ground, visual.splash, visual.alien);
         if (visual.kind === 'shard' && visual.from) {
           // A fading violet afterimage of the lance's path.
           this.effects.shardLance(visual.from, at, 0.35, 0.3, visual.seed ?? 0);
+        }
+        const heavy = visual.kind === 'bombs' || visual.kind === 'shell' || visual.kind === 'ground_beam' || visual.splash >= 2;
+        if (heavy) {
+          this.soundAt({ type: 'explosion', size: Math.min(1.6, 0.7 + visual.splash * 0.25) }, at.x, at.y, at.z, 0.85);
+          this.shakeAt(at.x, at.z, 0.06 + Math.min(0.1, visual.splash * 0.03));
+        } else {
+          this.soundAt({ type: 'impact', size: visual.kind === 'missile' ? 1.3 : 0.6 + Math.min(1, visual.splash) * 0.5 }, at.x, at.y, at.z, 0.7);
         }
         this.scene.remove(visual.object);
         this.effects.disposeProjectileMesh(visual.object);
@@ -3867,8 +4397,10 @@ export class RenderView {
       }
     }
 
+    const lag = 1 - Math.min(1, Math.max(0, alpha));
     for (const projectile of this.world.projectiles) {
       let visual = this.projectileVisuals.get(projectile.id);
+      const human = this.world.factions.find((item) => item.player === projectile.owner)?.faction !== 'alien';
       if (!visual) {
         // Where the shot visibly leaves from: an aircraft fires from up in the air, so the visual
         // starts at the aircraft and closes onto the sim's path by the time it reaches the target.
@@ -3887,7 +4419,6 @@ export class RenderView {
         const offsetX = muzzle ? muzzle.x - projectile.x : 0;
         const offsetY = muzzle ? muzzle.y - projectile.y : airborne ? shooter.root.position.y - 0.25 - projectile.y : 0;
         const offsetZ = muzzle ? muzzle.z - projectile.z : 0;
-        const human = this.world.factions.find((item) => item.player === projectile.owner)?.faction !== 'alien';
         const object = this.effects.projectileMesh(projectile.kind, human);
         this.scene.add(object);
         visual = {
@@ -3904,6 +4435,13 @@ export class RenderView {
           shooterId: projectile.shooterId,
           aim: projectile.aimDistance ?? 0,
           alien: !human,
+          lastX: projectile.x,
+          lastY: projectile.y,
+          lastZ: projectile.z,
+          vx: projectile.vx,
+          vy: projectile.vy,
+          vz: projectile.vz,
+          travelled: 0,
         };
         if (isArcingWeapon(projectile.kind) && !airborne && (projectile.aimDistance ?? 0) > 0.01) {
           // Indirect fire: lob the shell from the muzzle onto the point the sim's shot bursts at.
@@ -3913,32 +4451,66 @@ export class RenderView {
           visual.arc = planShellArc(projectile, muzzle, projectile.vx, projectile.vz, aim, endY);
         }
         this.projectileVisuals.set(projectile.id, visual);
-        this.effects.muzzle(projectile.x, projectile.y + offsetY, projectile.z, projectile.kind, !human, projectile.vx, projectile.vz, muzzle);
+        // A shooter hidden in the fog shows no muzzle blast (that would give it away); the shot
+        // itself is still seen coming.
+        const hidden = !shooter && !muzzle && projectile.owner !== 1 && !this.structureVisuals.has(projectile.shooterId ?? -1);
+        if (!hidden) {
+          this.effects.muzzle(projectile.x, projectile.y + offsetY, projectile.z, projectile.kind, !human, projectile.vx, projectile.vz, muzzle);
+        }
         if (shooter && !airborne) {
           shooter.recoil = 1;
         }
+        const fx = muzzle ? muzzle.x : projectile.x;
+        const fy = muzzle ? muzzle.y : projectile.y;
+        const fz = muzzle ? muzzle.z : projectile.z;
+        // The first shot of a burst is heard; the rest of the burst rides on it.
+        if ((projectile.burstShot ?? 0) === 0 || projectile.kind === 'autocannon') {
+          this.soundAt({ type: 'weapon', weapon: projectile.kind ?? 'cannon', alien: !human }, fx, fy, fz, 0.8);
+        }
+        if (this.feedback && this.onScreen(fx, fy, fz, 0)) {
+          this.feedback.combatSeen();
+        }
       }
-      const travelled = Math.hypot(projectile.x - visual.startX, projectile.z - visual.startZ);
+      visual.lastX = projectile.x;
+      visual.lastY = projectile.y;
+      visual.lastZ = projectile.z;
+      visual.vx = projectile.vx;
+      visual.vy = projectile.vy;
+      visual.vz = projectile.vz;
+      // Drawn a fraction of a tick behind the sim (as the units are), never behind its launch.
+      const back = lag * tick;
+      let px = projectile.x - projectile.vx * back;
+      let py = projectile.y - projectile.vy * back;
+      let pz = projectile.z - projectile.vz * back;
+      const flat = Math.hypot(projectile.vx, projectile.vz);
+      const along = flat > 1e-6 ? ((px - visual.startX) * projectile.vx + (pz - visual.startZ) * projectile.vz) / flat : 0;
+      if (along < 0) {
+        px = visual.startX;
+        py = visual.startY ?? projectile.y;
+        pz = visual.startZ;
+      }
+      const travelled = Math.max(0, along);
+      visual.travelled = flat > 1e-6 ? Math.max(0, ((projectile.x - visual.startX) * projectile.vx + (projectile.z - visual.startZ) * projectile.vz) / flat) : 0;
       const progress = visual.aim > 0.01 ? Math.min(1, travelled / visual.aim) : 1;
       // Bombs fall (slow at first, then faster); energy shots fly straight from the gun; shells
       // follow their arc.
       const left = visual.kind === 'bombs' ? 1 - progress * progress : 1 - progress;
-      const previous = visual.object.position.clone();
+      const previous = this.scratch.copy(visual.object.position);
       if (visual.kind === 'missile' && visual.aim > 0.01 && visual.startY !== undefined) {
         // A missile leaves the tube slowly, its motor kicks in and it speeds up (it still lands
         // when the sim's shot does), climbing a little and weaving as it steadies onto target.
         const f = 0.25 * progress + 0.75 * progress * progress;
-        const ground = Math.hypot(projectile.vx, projectile.vz);
+        const ground = flat;
         const ux = ground > 1e-6 ? projectile.vx / ground : 0;
         const uz = ground > 1e-6 ? projectile.vz / ground : 0;
-        const along = visual.aim * f;
-        const rise = ground > 1e-6 ? (projectile.vy / ground) * along : 0;
+        const run = visual.aim * f;
+        const rise = ground > 1e-6 ? (projectile.vy / ground) * run : 0;
         const loft = Math.sin(Math.PI * f) * Math.min(2.2, visual.aim * 0.1);
         const weave = Math.sin(f * 16 + (visual.seed ?? 0)) * 0.22 * (1 - f);
         visual.object.position.set(
-          visual.startX + ux * along + visual.offsetX * (1 - f) - uz * weave,
+          visual.startX + ux * run + visual.offsetX * (1 - f) - uz * weave,
           visual.startY + rise + visual.offsetY * (1 - f) + loft,
-          visual.startZ + uz * along + visual.offsetZ * (1 - f) + ux * weave,
+          visual.startZ + uz * run + visual.offsetZ * (1 - f) + ux * weave,
         );
       } else if (visual.arc) {
         const point = shellArcPoint(visual.arc, progress);
@@ -3946,17 +4518,17 @@ export class RenderView {
         (visual.simAt ??= new THREE.Vector3()).set(projectile.x, projectile.y, projectile.z);
       } else {
         visual.object.position.set(
-          projectile.x + visual.offsetX * left,
-          projectile.y + visual.offsetY * left,
-          projectile.z + visual.offsetZ * left,
+          px + visual.offsetX * left,
+          py + visual.offsetY * left,
+          pz + visual.offsetZ * left,
         );
       }
-      const direction = new THREE.Vector3().subVectors(visual.object.position, previous);
-      if (direction.lengthSq() < 1e-6 || previous.lengthSq() === 0) {
+      const direction = previous.subVectors(visual.object.position, previous);
+      if (direction.lengthSq() < 1e-6) {
         direction.set(projectile.vx, projectile.vy, projectile.vz);
       }
       if (direction.lengthSq() > 0.000001) {
-        visual.object.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), direction.normalize());
+        visual.object.quaternion.setFromUnitVectors(FORWARD_Z, direction.normalize());
       }
       // The Shard's lance runs from its heart to the shot's head, kinks re-rolled a few times a shot.
       if (visual.kind === 'shard') {
@@ -3974,7 +4546,7 @@ export class RenderView {
       if (visual.kind === 'lightning' || visual.kind === 'ground_beam') {
         const shooter = visual.shooterId === undefined ? undefined : this.unitRoots.get(visual.shooterId);
         if (shooter?.root.visible) {
-          const from = shooter.root.position.clone();
+          const from = this.scratch2.copy(shooter.root.position);
           from.y -= visual.kind === 'ground_beam' ? 0.5 : 0.2;
           if (visual.kind === 'lightning') {
             this.effects.lightning(from, visual.object.position, 0xffd27a, 0.05, 10, 0.55);
@@ -4073,18 +4645,28 @@ export class RenderView {
     const size = visual.root.scale.y;
     const gy = this.unitGroundAt(wreck.x, wreck.z);
     const air = visual.lift > 0.5;
-    this.effects.unitDeath(at.x, at.y, at.z, gy, size, visual.alien, air, !visual.alien && this.funEdition);
+    const xylos = !visual.alien && this.funEdition;
+    this.effects.unitDeath(at.x, at.y, at.z, gy, size, visual.alien, air, xylos);
     if (this.templateFor(visual.typeId)) {
       visual.root.position.set(wreck.x, at.y, wreck.z);
       visual.root.updateMatrixWorld(true);
-      this.wreckField.add(visual.root, visual.typeId, gy, size, air);
+      this.wreckField.add(visual.root, visual.typeId, gy, size, air, xylos);
+    }
+    // The kill: the blast is heard, nearby it shakes the view, and a big one on screen also
+    // buzzes and holds the battle for a heartbeat.
+    this.soundAt({ type: 'explosion', size: 0.8 + size * 0.6 }, at.x, at.y, at.z);
+    this.shakeAt(at.x, at.z, 0.18 + 0.14 * size);
+    const big = size >= 1.25 || air;
+    if (big && this.feedback && this.onScreen(at.x, at.y, at.z, 0)) {
+      this.feedback.bigKill(1);
     }
   }
 
   /** A structure just left the world: destroyed ones (they leave rubble) go up in a big blast. */
   private structureDied(world: WorldState, id: number, visual: StructureVisual): void {
-    const alien = this.structureAlien.get(id) ?? false;
+    const look = this.structureAlien.get(id) ?? 'human';
     this.structureAlien.delete(id);
+    this.packingSeen.delete(id);
     const at = visual.mesh.position;
     const rubble = world.rubble.find((item) => Math.hypot(item.x - at.x, item.z - at.z) < 1);
     if (!rubble) {
@@ -4092,28 +4674,21 @@ export class RenderView {
     }
     const gy = heightAt(world.map, rubble.x, rubble.z);
     const width = Math.max(2, rubble.radius * 1.4);
-    this.effects.structureDeath(rubble.x, gy, rubble.z, width, alien);
+    const alien = look !== 'human';
+    const xylos = look === 'human' && this.funEdition;
+    this.effects.structureDeath(rubble.x, gy, rubble.z, width, alien, xylos, look === 'shard');
     this.makeRuin(rubble.x, gy, rubble.z, visual);
     // Flames lick up from the top of the slumped ruin, small enough that its shape still shows.
-    this.effects.addBurner(rubble.x, gy + visual.height * 0.45, rubble.z, Math.min(1.6, width * 0.22), 8, 18);
-  }
-
-  private updateFlashes(): void {
-    for (let i = this.flashes.length - 1; i >= 0; i -= 1) {
-      const flash = this.flashes[i];
-      if (!flash) {
-        continue;
-      }
-      flash.ttl -= 1 / 60;
-      const material = flash.mesh.material;
-      if (material instanceof THREE.MeshBasicMaterial) {
-        material.opacity = Math.max(0, flash.ttl / 0.18);
-      }
-      flash.mesh.scale.multiplyScalar(1.04);
-      if (flash.ttl <= 0) {
-        this.scene.remove(flash.mesh);
-        this.flashes.splice(i, 1);
-      }
+    this.effects.addBurner(rubble.x, gy + visual.height * 0.45, rubble.z, Math.min(1.6, width * 0.22), 8, 18, xylos);
+    // A building coming down: a big blast, the rumble of the collapse, a hard shake and the kill moment.
+    this.soundAt({ type: 'explosion', size: 2.2 }, rubble.x, gy, rubble.z);
+    this.later(250, () => {
+      this.soundAt({ type: 'collapse' }, rubble.x, gy, rubble.z);
+      this.shakeAt(rubble.x, rubble.z, 0.25);
+    });
+    this.shakeAt(rubble.x, rubble.z, 0.5);
+    if (this.feedback && this.onScreen(rubble.x, gy + 1, rubble.z, 0)) {
+      this.feedback.bigKill(2);
     }
   }
 
@@ -4121,7 +4696,7 @@ export class RenderView {
     if (!this.marker || this.markerTtl <= 0) {
       return;
     }
-    this.markerTtl -= 1 / 60;
+    this.markerTtl -= this.motionDt;
     this.marker.scale.setScalar(1 + (1 - this.markerTtl) * 0.8);
     const material = this.marker.material;
     if (material instanceof THREE.MeshBasicMaterial) {
@@ -4129,12 +4704,10 @@ export class RenderView {
     }
     if (this.markerTtl <= 0) {
       this.scene.remove(this.marker);
+      this.marker.geometry.dispose();
+      (this.marker.material as THREE.Material).dispose();
       this.marker = null;
     }
-  }
-
-  private placementGhostType(): SimStructureType | null {
-    return this.placementType;
   }
 }
 

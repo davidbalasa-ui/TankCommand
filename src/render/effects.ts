@@ -48,6 +48,62 @@ const BLAST_SMOKE: Rgb = [0.54, 0.57, 0.62];
 const BLAST_SMOKE_HOT: Rgb = [0.68, 0.72, 0.78];
 const BLAST_DUST: Rgb = [0.7, 0.62, 0.48];
 
+/** The colours a side's guns, hits and fires burn with. */
+interface Palette {
+  halo: Rgb;
+  whiteHot: Rgb;
+  blastCore: Rgb;
+  blastOuter: Rgb;
+  spark: Rgb;
+  smoke: Rgb;
+  smokeHot: Rgb;
+  tracer: Rgb;
+  hot: Rgb;
+  fire: Rgb;
+  ember: Rgb;
+  sparkWarm: Rgb;
+  laser: Rgb;
+  flame: Rgb;
+}
+
+const TERRAN: Palette = {
+  halo: HALO,
+  whiteHot: WHITE_HOT,
+  blastCore: BLAST_CYAN,
+  blastOuter: BLAST_ORANGE,
+  spark: SPARK,
+  smoke: BLAST_SMOKE,
+  smokeHot: BLAST_SMOKE_HOT,
+  tracer: [1, 0.82, 0.45],
+  hot: HOT,
+  fire: FIRE,
+  ember: EMBER,
+  sparkWarm: [1, 0.7, 0.3],
+  laser: CYAN,
+  flame: [0.9, 0.25, 0.04],
+};
+
+/** Fun edition Xylos: violet and magenta energy, pale lilac smoke. */
+const XYLOS: Palette = {
+  halo: [0.95, 0.45, 1],
+  whiteHot: [1, 0.92, 1],
+  blastCore: [0.55, 0.2, 1],
+  blastOuter: [1, 0.3, 0.78],
+  spark: [1, 0.78, 0.96],
+  smoke: [0.56, 0.5, 0.64],
+  smokeHot: [0.7, 0.64, 0.78],
+  tracer: [0.96, 0.55, 1],
+  hot: [1, 0.86, 1],
+  fire: [0.86, 0.32, 1],
+  ember: [0.34, 0.05, 0.42],
+  sparkWarm: [1, 0.5, 0.92],
+  laser: [0.8, 0.45, 1],
+  flame: [0.7, 0.12, 0.8],
+};
+
+/** Frame sprites (projectile heads, glows) are drawn exactly once, at this share of their alpha. */
+const FRAME_SPRITE_ALPHA = 0.6;
+
 /**
  * Where each Terran gun's muzzle sits on its model: metres forward of the unit's centre and metres
  * above the ground (the sim fires every shot from the centre at MUZZLE_HEIGHT).
@@ -149,6 +205,8 @@ export interface Burner {
   smokeSec: number;
   alive: boolean;
   acc: number;
+  /** Fun edition Xylos: violet flames. */
+  xylos: boolean;
 }
 
 interface Tracked {
@@ -195,6 +253,8 @@ export class Effects {
   private time = 0;
   /** 1 = full detail; lower values thin the optional particles (set from the quality level). */
   private detail = 1;
+  /** Fun edition: the human side is the Xylos, whose weapons burn violet and magenta. */
+  private fun = false;
 
   constructor(private readonly scene: THREE.Scene) {
     this.glow = glowPool(scene, 2400);
@@ -221,6 +281,15 @@ export class Effects {
   /** 0 (lowest quality) .. 1 (full): scales how many optional particles big effects spawn. */
   setDetail(detail: number): void {
     this.detail = Math.min(1, Math.max(0.3, detail));
+  }
+
+  /** Fun edition: non-Arcadian weapons, hits and fires take the Xylos palette. */
+  setFunEdition(fun: boolean): void {
+    this.fun = fun;
+  }
+
+  private palette(alien: boolean): Palette {
+    return this.fun && !alien ? XYLOS : TERRAN;
   }
 
   // ---- projectiles ---------------------------------------------------------------------
@@ -254,7 +323,7 @@ export class Effects {
     const kind = info.kind;
     info.frames += 1;
     if (kind === 'bombs') {
-      this.flash(p.x - forward.x * 0.5, p.y - forward.y * 0.5, p.z - forward.z * 0.5, 0.35, FIRE, 0.9);
+      this.flash(p.x - forward.x * 0.5, p.y - forward.y * 0.5, p.z - forward.z * 0.5, 0.35, this.palette(info.alien).fire, 0.9);
       return;
     }
     if (kind === 'lightning' || kind === 'ground_beam') {
@@ -270,9 +339,10 @@ export class Effects {
       this.flash(p.x, p.y, p.z, 0.5, SPORE, 0.5);
       return;
     }
+    const pal = this.palette(info.alien);
     if (kind === 'laser') {
-      this.streak(p, forward, 2.6, CYAN, 0.24, 1);
-      this.flash(p.x, p.y, p.z, 0.45, CYAN, 0.8);
+      this.streak(p, forward, 2.6, pal.laser, 0.24, 1);
+      this.flash(p.x, p.y, p.z, 0.45, pal.laser, 0.8);
       return;
     }
     if (info.alien) {
@@ -304,23 +374,24 @@ export class Effects {
     if (kind === 'missile') {
       // Exhaust: a short flame out of the tail with a hot core, smoke puffs behind.
       const tail = this.vec2.copy(p).addScaledVector(forward, -0.55);
-      this.streak(tail, forward, 0.9, FIRE, 0.2, 1);
-      this.flash(tail.x, tail.y, tail.z, 0.5, FIRE, 0.95);
-      this.flash(tail.x, tail.y, tail.z, 0.22, HOT, 1);
+      this.streak(tail, forward, 0.9, pal.fire, 0.2, 1);
+      this.flash(tail.x, tail.y, tail.z, 0.5, pal.fire, 0.95);
+      this.flash(tail.x, tail.y, tail.z, 0.22, pal.hot, 1);
       if (info.frames % 2 === 0 && this.optional(1) > 0) {
-        this.spawn(1, p.x - forward.x * 0.6, p.y, p.z - forward.z * 0.6, rand(-0.3, 0.3), 0.6, rand(-0.3, 0.3), 1.1, 0.35, 1.3, SMOKE_LIGHT, SMOKE_LIGHT, 0.45, 1);
+        const trail = this.fun ? pal.smokeHot : SMOKE_LIGHT;
+        this.spawn(1, p.x - forward.x * 0.6, p.y, p.z - forward.z * 0.6, rand(-0.3, 0.3), 0.6, rand(-0.3, 0.3), 1.1, 0.35, 1.3, trail, trail, 0.45, 1);
       }
       return;
     }
     if (kind === 'shell') {
-      this.flash(p.x, p.y, p.z, 0.6, HOT, 1);
-      this.flash(p.x, p.y, p.z, 1.2, FIRE, 0.5);
-      this.streak(p, forward, 2.4, FIRE, 0.22, 0.8);
+      this.flash(p.x, p.y, p.z, 0.6, pal.hot, 1);
+      this.flash(p.x, p.y, p.z, 1.2, pal.fire, 0.5);
+      this.streak(p, forward, 2.4, pal.fire, 0.22, 0.8);
       return;
     }
     // Tank cannon and autocannon: a bright tracer with a hot head.
-    this.streak(p, forward, 1.3 + s * 1.1, [1, 0.82, 0.45], 0.13 * s + 0.06, 1);
-    this.flash(p.x, p.y, p.z, 0.3 * s, HOT, 0.9);
+    this.streak(p, forward, 1.3 + s * 1.1, pal.tracer, 0.13 * s + 0.06, 1);
+    this.flash(p.x, p.y, p.z, 0.3 * s, pal.hot, 0.9);
   }
 
   /** A tracer ribbon behind a point along its direction of travel, for this frame only. */
@@ -471,14 +542,20 @@ export class Effects {
     const fx = len > 1e-6 ? dirX / len : 0;
     const fz = len > 1e-6 ? dirZ / len : 0;
     if (kind === 'laser') {
-      this.spawn(0, x, y, z, 0, 0, 0, 0.1, 0.5, 1.2, WHITE, CYAN, 1, 0);
+      this.spawn(0, x, y, z, 0, 0, 0, 0.1, 0.5, 1.2, WHITE, this.palette(alien).laser, 1, 0);
       return;
     }
     if (kind === 'bombs' || kind === 'spore' || kind === 'shard') {
       return;
     }
     if (alien || kind === 'lightning' || kind === 'ground_beam') {
-      // Gold flare, a quick gold ring and a few arcs licking forward out of the gun.
+      // Gold flare, a quick gold ring and a few arcs licking forward out of the gun, at the barrel
+      // tip when the renderer found it on the model.
+      if (at) {
+        x = at.x;
+        y = at.y;
+        z = at.z;
+      }
       this.spawn(0, x, y, z, 0, 0, 0, 0.12, 0.7 * s, 1.6 * s, GOLD_HOT, GOLD, 1, 0);
       this.spawn(0, x + fx * 0.5 * s, y, z + fz * 0.5 * s, fx * 3, 0, fz * 3, 0.16, 0.5 * s, 1.1 * s, GOLD, GOLD, 0.7, 0);
       const arcs = this.optional(kind === 'ground_beam' ? 4 : 2);
@@ -519,6 +596,15 @@ export class Effects {
     const P = 1 + 0.25 * (1 - H);
     const T = quick ? 0.7 : 1; // autocannon: shorter, snappier
     const rich = this.detail >= 0.6; // the cosmetic extras drop out on low quality
+    const pal = this.palette(false);
+    const HALO = pal.halo;
+    const WHITE_HOT = pal.whiteHot;
+    const BLAST_CYAN = pal.blastCore;
+    const BLAST_ORANGE = pal.blastOuter;
+    const SPARK = pal.spark;
+    const BLAST_SMOKE = pal.smoke;
+    const BLAST_SMOKE_HOT = pal.smokeHot;
+    const EMBER = pal.ember;
     // Side vector (horizontal, perpendicular to the shot).
     const sx = -fz;
     const sz = fx;
@@ -618,9 +704,10 @@ export class Effects {
   /** Impact effect for a projectile that just ended at (x, y, z) on ground height gy. */
   impact(kind: string | undefined, x: number, y: number, z: number, gy: number, splash: number, alien = false): void {
     const s = WEAPON_SCALE[kind ?? ''] ?? 1;
+    const pal = this.palette(alien);
     if (kind === 'laser') {
-      this.spawn(0, x, y, z, 0, 0, 0, 0.2, 0.5, 1.4, WHITE, CYAN, 1, 0);
-      this.sparks(x, y, z, this.optional(6), CYAN, 6);
+      this.spawn(0, x, y, z, 0, 0, 0, 0.2, 0.5, 1.4, WHITE, pal.laser, 1, 0);
+      this.sparks(x, y, z, this.optional(6), pal.laser, 6);
       return;
     }
     if (kind === 'shard') {
@@ -649,7 +736,7 @@ export class Effects {
       return;
     }
     if (kind === 'bombs') {
-      this.explosion(x, gy + 0.6, z, gy, Math.max(2.2, splash) * 0.9, false, false);
+      this.explosion(x, gy + 0.6, z, gy, Math.max(2.2, splash) * 0.9, false, false, this.fun);
       return;
     }
     if (kind === 'ground_beam') {
@@ -683,13 +770,14 @@ export class Effects {
       }
       return;
     }
-    // Terran shells: a fireball that rolls from white-hot to dark red, sparks and dirt.
-    this.spawn(0, x, y, z, 0, 0, 0, 0.1, 0.6 * size, 1.6 * size, WHITE, HOT, 1, 0);
+    // Terran shells: a fireball that rolls from white-hot to dark red, sparks and dirt (Xylos:
+    // violet to deep purple).
+    this.spawn(0, x, y, z, 0, 0, 0, 0.1, 0.6 * size, 1.6 * size, WHITE, pal.hot, 1, 0);
     const balls = size >= 1.3 ? 4 : 2;
     for (let i = 0; i < balls; i += 1) {
-      this.spawn(0, x + rand(-0.3, 0.3) * size, y + rand(0, 0.4) * size, z + rand(-0.3, 0.3) * size, rand(-1, 1), rand(1, 2.5), rand(-1, 1), rand(0.3, 0.5), 0.5 * size, 1.3 * size, HOT, EMBER, 0.95, 0);
+      this.spawn(0, x + rand(-0.3, 0.3) * size, y + rand(0, 0.4) * size, z + rand(-0.3, 0.3) * size, rand(-1, 1), rand(1, 2.5), rand(-1, 1), rand(0.3, 0.5), 0.5 * size, 1.3 * size, pal.hot, pal.ember, 0.95, 0);
     }
-    this.sparks(x, y, z, this.optional(Math.round(5 * size)), [1, 0.75, 0.35], 7 * size);
+    this.sparks(x, y, z, this.optional(Math.round(5 * size)), this.fun ? pal.sparkWarm : [1, 0.75, 0.35], 7 * size);
     if (onGround) {
       for (let i = 0; i < this.optional(size >= 1.3 ? 3 : 1); i += 1) {
         this.spawn(1, x + rand(-0.5, 0.5), gy + 0.4, z + rand(-0.5, 0.5), rand(-1, 1), rand(1, 2), rand(-1, 1), rand(0.9, 1.5), 0.5 * size, 1.6 * size, DUST, SMOKE, 0.45, 1);
@@ -697,7 +785,7 @@ export class Effects {
       if (size >= 1.3) {
         this.debris(x, gy, z, this.optional(3), 0.07 * size, 6 * size, false);
         this.decal(2, x, gy + 0.3, z, size * 0.85, size * 0.85, SCORCH, 0.6, 9, Math.random() * 9);
-        this.decal(3, x, gy + 0.34, z, 0.2 * size, 2 * size, FIRE, 0.5, 0.3, 10);
+        this.decal(3, x, gy + 0.34, z, 0.2 * size, 2 * size, pal.fire, 0.5, 0.3, 10);
       }
     }
   }
@@ -726,7 +814,7 @@ export class Effects {
     air: boolean,
     xylos = false,
   ): void {
-    this.explosion(x, y + 0.6 * size, z, gy, 1.5 * size, alien, air);
+    this.explosion(x, y + 0.6 * size, z, gy, 1.5 * size, alien, air, xylos);
     if (xylos) {
       // Fun edition Xylos: the glowing veins rupture first, a violet flash and shock ring with
       // violet sparks, before the fireball rolls up.
@@ -737,7 +825,8 @@ export class Effects {
     }
     // A second, bigger blast a moment later: the ammunition going up.
     this.later(0.22, () => {
-      this.spawn(0, x + rand(-0.6, 0.6), y + size, z + rand(-0.6, 0.6), 0, 2, 0, 0.55, 1.2 * size, 2.8 * size, HOT, EMBER, 0.9, 0);
+      const pal = xylos ? XYLOS : TERRAN;
+      this.spawn(0, x + rand(-0.6, 0.6), y + size, z + rand(-0.6, 0.6), 0, 2, 0, 0.55, 1.2 * size, 2.8 * size, pal.hot, pal.ember, 0.9, 0);
       this.sparks(x, y + size, z, this.optional(10), xylos ? VIOLET : [1, 0.7, 0.3], 9 * size);
       if (alien) {
         this.goldStar(x, y + size, z, 2 * size, 5);
@@ -770,22 +859,66 @@ export class Effects {
     }
   }
 
-  /** A building going up: several blasts across its footprint over a second and a half. */
-  structureDeath(x: number, gy: number, z: number, width: number, alien: boolean): void {
-    const size = Math.max(1.5, width * 0.45);
-    this.explosion(x, gy + 1, z, gy, size * 1.4, alien, false);
-    for (let i = 1; i <= 4; i += 1) {
-      this.later(i * 0.3 + rand(0, 0.15), () => {
-        const ox = rand(-0.5, 0.5) * width;
-        const oz = rand(-0.5, 0.5) * width;
-        this.explosion(x + ox, gy + rand(0.6, 2), z + oz, gy, size * rand(0.7, 1.1), alien, false);
-      });
+  /**
+   * A delivery settling onto its pad: a bright flash under it, a wide dust ring, a burst of dust
+   * puffs and a few sparks. `size` ~ 1 for a tank.
+   */
+  touchdown(x: number, gy: number, z: number, size: number, alien: boolean): void {
+    const pal = this.palette(alien);
+    const glow: Rgb = alien ? GOLD : pal.fire;
+    this.spawn(0, x, gy + 0.5, z, 0, 0, 0, 0.18, 0.8 * size, 2.4 * size, WHITE, glow, 0.8, 0);
+    this.decal(3, x, gy + 0.2, z, 0.3 * size, 4.2 * size, DUST, 0.6, 0.5, 4);
+    this.decal(3, x, gy + 0.22, z, 0.2 * size, 2.2 * size, glow, 0.5, 0.35, 6);
+    const puffs = this.optional(10);
+    for (let i = 0; i < puffs; i += 1) {
+      const a = (i / Math.max(1, puffs)) * Math.PI * 2 + rand(-0.2, 0.2);
+      const v = rand(3, 5) * Math.sqrt(size);
+      this.spawn(1, x + Math.cos(a) * size, gy + 0.3, z + Math.sin(a) * size, Math.cos(a) * v, 0.4, Math.sin(a) * v, rand(0.9, 1.4), 0.4 * size, 1.4 * size, DUST, DUST, 0.5, 1, 2.2);
     }
+    this.sparks(x, gy + 0.3, z, this.optional(6), alien ? GOLD : pal.sparkWarm, 5);
   }
 
-  private explosion(x: number, y: number, z: number, gy: number, size: number, alien: boolean, air: boolean): void {
-    const hot = alien ? GOLD_HOT : HOT;
-    const outer = alien ? GOLD : FIRE;
+  /**
+   * A building going up: a white flash and a ground-hugging shock ring, a chain of blasts across
+   * its footprint over about two seconds, a tall fireball column, a rain of burning debris and a
+   * wide dust skirt as it slumps. `xylos` burns violet (Fun edition human side).
+   */
+  structureDeath(x: number, gy: number, z: number, width: number, alien: boolean, xylos = false, shard = false): void {
+    const size = Math.max(1.5, width * 0.45);
+    const pal = xylos ? XYLOS : TERRAN;
+    const shock: Rgb = shard ? VIOLET : alien ? GOLD : xylos ? pal.halo : [1, 0.85, 0.6];
+    this.spawn(0, x, gy + 1.5, z, 0, 0, 0, 0.2, 2 * size, 5 * size, WHITE, shard ? VEIN_HOT : alien ? GOLD_HOT : pal.hot, 1, 0);
+    this.decal(3, x, gy + 0.4, z, 0.5 * size, 5.5 * size, shock, 0.8, 0.55, 11);
+    this.explosion(x, gy + 1, z, gy, size * 1.4, alien, false, xylos);
+    for (let i = 1; i <= 6; i += 1) {
+      this.later(i * 0.26 + rand(0, 0.12), () => {
+        const ox = rand(-0.5, 0.5) * width;
+        const oz = rand(-0.5, 0.5) * width;
+        this.explosion(x + ox, gy + rand(0.6, 2), z + oz, gy, size * rand(0.7, 1.1), alien, false, xylos);
+      });
+    }
+    // The fireball column climbing out of the middle.
+    this.later(0.35, () => {
+      for (let i = 0; i < 5; i += 1) {
+        this.spawn(0, x + rand(-0.4, 0.4), gy + 1 + i * 0.8, z + rand(-0.4, 0.4), 0, rand(3, 6), 0, rand(0.8, 1.2), size * 0.6, size * 1.5, alien ? GOLD_HOT : pal.hot, alien ? [0.6, 0.25, 0.04] : pal.ember, 0.9, 0, 0.6);
+      }
+      this.debris(x, gy, z, this.optional(10), 0.12 * Math.min(2, size), 9, true, gy + 2);
+    });
+    // The building slumps: a wide skirt of dust rolls out along the ground.
+    this.later(0.7, () => {
+      const puffs = this.optional(10);
+      for (let i = 0; i < puffs; i += 1) {
+        const a = (i / Math.max(1, puffs)) * Math.PI * 2 + rand(-0.2, 0.2);
+        const v = rand(3, 5);
+        this.spawn(1, x + Math.cos(a) * width * 0.4, gy + 0.4, z + Math.sin(a) * width * 0.4, Math.cos(a) * v, 0.5, Math.sin(a) * v, rand(1.8, 2.6), size * 0.6, size * 1.6, DUST, SMOKE_LIGHT, 0.5, 1, 1.2);
+      }
+    });
+  }
+
+  private explosion(x: number, y: number, z: number, gy: number, size: number, alien: boolean, air: boolean, xylos = false): void {
+    const pal = xylos ? XYLOS : TERRAN;
+    const hot = alien ? GOLD_HOT : pal.hot;
+    const outer = alien ? GOLD : pal.fire;
     this.spawn(0, x, y, z, 0, 0, 0, 0.16, 1.2 * size, 2.7 * size, WHITE, hot, 1, 0);
     if (alien) {
       this.goldStar(x, y, z, 2.2 * size, 7);
@@ -806,13 +939,13 @@ export class Effects {
         rand(0.6, 0.9) * size,
         rand(1.6, 2.3) * size,
         hot,
-        alien ? [0.6, 0.25, 0.04] : EMBER,
+        alien ? [0.6, 0.25, 0.04] : pal.ember,
         0.95,
         0,
         0.9,
       );
     }
-    this.sparks(x, y, z, this.optional(Math.round(12 * Math.min(2, size))), alien ? GOLD : [1, 0.7, 0.3], 10 * Math.min(2, size));
+    this.sparks(x, y, z, this.optional(Math.round(12 * Math.min(2, size))), alien ? GOLD : pal.sparkWarm, 10 * Math.min(2, size));
     const smokes = this.optional(Math.round(4 + 2 * size));
     for (let i = 0; i < smokes; i += 1) {
       this.spawn(
@@ -852,7 +985,7 @@ export class Effects {
       this.goldStar(x, gy + 0.6, z, size * 0.7, 5);
       this.sparks(x, gy + 0.5, z, this.optional(10), GOLD, 5);
     } else {
-      this.decal(3, x, gy + 0.15, z, 0.2 * size, 1.4 * size, FIRE, 0.5, 0.6, 10);
+      this.decal(3, x, gy + 0.15, z, 0.2 * size, 1.4 * size, this.palette(false).fire, 0.5, 0.6, 10);
       for (let i = 0; i < this.optional(5); i += 1) {
         this.spawn(1, x + rand(-0.5, 0.5) * size, gy + 0.3, z + rand(-0.5, 0.5) * size, rand(-2, 2), 0.5, rand(-2, 2), rand(1, 1.6), 0.3 * size, 0.8 * size, DUST, DUST, 0.45, 1, 1.5);
       }
@@ -862,8 +995,8 @@ export class Effects {
 
   // ---- fire sources ------------------------------------------------------------------------
   /** Flames for `fireSec`, then smoke until `smokeSec`. Stop it early with `burner.alive = false`. */
-  addBurner(x: number, y: number, z: number, size: number, fireSec: number, smokeSec: number): Burner {
-    const burner: Burner = { x, y, z, size, age: 0, fireSec, smokeSec, alive: true, acc: 0 };
+  addBurner(x: number, y: number, z: number, size: number, fireSec: number, smokeSec: number, xylos = false): Burner {
+    const burner: Burner = { x, y, z, size, age: 0, fireSec, smokeSec, alive: true, acc: 0, xylos };
     this.burners.push(burner);
     if (this.burners.length > MAX_BURNERS) {
       const oldest = this.burners.shift();
@@ -882,16 +1015,17 @@ export class Effects {
     const rate = (burning ? 12 : 0) + 4 * Math.max(0, smokeLeft);
     b.acc += rate * dt * this.detail;
     const s = b.size;
+    const pal = b.xylos ? XYLOS : TERRAN;
     if (burning) {
       // A warm glow under the flames so a burning wreck reads from far away.
       const flicker = 0.8 + Math.random() * 0.4;
-      this.frameSprite(0, b.x, b.y - 0.3 * s, b.z, 2.2 * s * flicker, FIRE, 0.28 * Math.min(1, (b.fireSec - b.age) / 2));
+      this.frameSprite(0, b.x, b.y - 0.3 * s, b.z, 2.2 * s * flicker, pal.fire, 0.45 * Math.min(1, (b.fireSec - b.age) / 2));
     }
     while (b.acc >= 1) {
       b.acc -= 1;
       if (burning && Math.random() < 12 / rate) {
         const fade = b.age > b.fireSec * 0.6 ? 0.6 : 1;
-        this.spawn(0, b.x + rand(-0.45, 0.45) * s, b.y + rand(0, 0.3) * s, b.z + rand(-0.45, 0.45) * s, rand(-0.3, 0.3), rand(1.6, 2.6) * Math.sqrt(s), rand(-0.3, 0.3), rand(0.5, 0.8), rand(0.55, 0.9) * s * fade, 0.2 * s, HOT, [0.9, 0.25, 0.04], 0.95, 0);
+        this.spawn(0, b.x + rand(-0.45, 0.45) * s, b.y + rand(0, 0.3) * s, b.z + rand(-0.45, 0.45) * s, rand(-0.3, 0.3), rand(1.6, 2.6) * Math.sqrt(s), rand(-0.3, 0.3), rand(0.5, 0.8), rand(0.55, 0.9) * s * fade, 0.2 * s, pal.hot, pal.flame, 0.95, 0);
       } else {
         this.spawn(1, b.x + rand(-0.3, 0.3) * s, b.y + 0.6 * s, b.z + rand(-0.3, 0.3) * s, rand(0.2, 0.7), rand(1.4, 2.2), rand(-0.2, 0.3), rand(2.6, 3.6), 0.45 * s, 2.2 * s, SMOKE, SMOKE_LIGHT, 0.5 * Math.max(0.35, smokeLeft), 1, 0.3);
       }
@@ -914,9 +1048,12 @@ export class Effects {
     this.frameSprite(0, x, y, z, size, color, alpha);
   }
 
-  /** A sprite drawn for this frame only (projectile heads and glows). */
+  /**
+   * A sprite drawn for this frame only (projectile heads and glows): exactly one draw at a fixed
+   * alpha, whatever the frame rate (life 0 means "one frame").
+   */
   private frameSprite(layer: Layer, x: number, y: number, z: number, size: number, color: Rgb, alpha: number): void {
-    this.spawn(layer, x, y, z, 0, 0, 0, 0.025, size, size, color, color, alpha, 0);
+    this.spawn(layer, x, y, z, 0, 0, 0, 0, size, size, color, color, alpha * FRAME_SPRITE_ALPHA, 0);
   }
 
   private spawn(
@@ -1052,12 +1189,14 @@ export class Effects {
       if (!p) {
         continue;
       }
-      p.age += dt;
+      // Drawn at its current age, then aged: a new particle shows at full strength on its first
+      // frame at any frame rate, and a one-frame sprite (life 0) is drawn exactly once.
       if (p.age >= p.life && p.drawn) {
         this.spare.push(p);
         continue;
       }
-      const t = Math.min(0.999, p.age / p.life);
+      const t = p.life > 0 ? Math.min(0.999, p.age / p.life) : 0;
+      p.age += dt;
       p.drawn = true;
       this.particles[write] = p;
       write += 1;

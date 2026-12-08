@@ -46,7 +46,10 @@ function scrollAttribute(mesh: THREE.InstancedMesh): THREE.InstancedBufferAttrib
   return attribute instanceof THREE.InstancedBufferAttribute ? attribute : null;
 }
 
-/** Texels per part in the part texture: three rows of the world matrix, then the U offset. */
+/**
+ * Texels per part in the part texture: three rows of the world matrix, then the U offset (x) and
+ * the unit's hit flash (y, 0..1, added to the emissive light so a hit unit blinks hot).
+ */
 const TEXELS_PER_PART = 4;
 const PART_ATTRIBUTE = 'tcPart';
 
@@ -123,7 +126,14 @@ mat4 tcPartMatrix() {
 float tcPartScroll() {
   return texelFetch(tcParts, ivec2(int(${PART_ATTRIBUTE} + 0.5) * ${TEXELS_PER_PART} + 3, gl_InstanceID), 0).x;
 }
+float tcPartFlash() {
+  return texelFetch(tcParts, ivec2(int(${PART_ATTRIBUTE} + 0.5) * ${TEXELS_PER_PART} + 3, gl_InstanceID), 0).y;
+}
+varying float vTcFlash;
 `;
+
+/** Colour of the hit flash at full strength (added to the emissive light). */
+const FLASH_GLSL = 'vec3(1.25, 0.95, 0.7)';
 
 /** Patches a material so each vertex is placed by its part's matrix from the part texture. */
 function partMaterial<T extends THREE.Material>(material: T, uniform: { value: THREE.DataTexture }, key: string): T {
@@ -132,13 +142,16 @@ function partMaterial<T extends THREE.Material>(material: T, uniform: { value: T
     // The part matrix is fetched once per vertex, at the top of main, and reused below.
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${PART_COMMON}`)
-      .replace('void main() {', 'void main() {\n\tmat4 tcM = tcPartMatrix();')
+      .replace('void main() {', 'void main() {\n\tmat4 tcM = tcPartMatrix();\n\tvTcFlash = tcPartFlash();')
       .replace(
         '#include <beginnormal_vertex>',
         `#include <beginnormal_vertex>\nobjectNormal = mat3(tcM) * objectNormal;\n#ifdef USE_TANGENT\nobjectTangent = mat3(tcM) * objectTangent;\n#endif`,
       )
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (tcM * vec4(transformed, 1.0)).xyz;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n\tvMapUv.x += tcPartScroll();\n#endif');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vTcFlash;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += ${FLASH_GLSL} * vTcFlash;`);
   };
   material.customProgramCacheKey = () => key;
   return material;
@@ -201,13 +214,21 @@ export function isInstancedPart(object: THREE.Object3D): boolean {
   return object.userData[INSTANCED] === true;
 }
 
+/** Each unit root's instanced parts, found once (walking the tree every frame was a hot spot). */
+const partLists = new WeakMap<THREE.Object3D, THREE.Mesh[]>();
+
 function instancedParts(root: THREE.Object3D): THREE.Mesh[] {
+  const known = partLists.get(root);
+  if (known) {
+    return known;
+  }
   const parts: THREE.Mesh[] = [];
   root.traverse((object) => {
     if (object instanceof THREE.Mesh && object.userData[INSTANCED] === true) {
       parts.push(object as THREE.Mesh);
     }
   });
+  partLists.set(root, parts);
   return parts;
 }
 
@@ -226,9 +247,10 @@ export class UnitInstances {
   /**
    * Adds one unit (its world matrices must be current). `key` names its model and look. `geometries`
    * swaps in other geometry per instanced part, in traversal order (low-detail models share the
-   * full model's node layout, so the part matrices still fit); give it its own key.
+   * full model's node layout, so the part matrices still fit); give it its own key. `flash` (0..1)
+   * lights the unit up for a moment after a hit.
    */
-  add(key: string, root: THREE.Object3D, geometries?: readonly THREE.BufferGeometry[]): void {
+  add(key: string, root: THREE.Object3D, geometries?: readonly THREE.BufferGeometry[], flash = 0): void {
     const parts = instancedParts(root);
     if (parts.length === 0) {
       return;
@@ -260,10 +282,10 @@ export class UnitInstances {
       }
       const data = group.texture.image.data as Float32Array;
       const width = group.parts.length * TEXELS_PER_PART;
-      group.parts.forEach((partIndex, local) => {
-        const part = parts[partIndex];
+      for (let local = 0; local < group.parts.length; local += 1) {
+        const part = parts[group.parts[local] ?? -1];
         if (!part) {
-          return;
+          continue;
         }
         const e = part.matrixWorld.elements;
         let at = (slot * width + local * TEXELS_PER_PART) * 4;
@@ -276,7 +298,8 @@ export class UnitInstances {
           at += 4;
         }
         data[at] = typeof part.userData[UV_SCROLL] === 'number' ? part.userData[UV_SCROLL] : 0;
-      });
+        data[at + 1] = flash;
+      }
     }
     batch.count += 1;
   }

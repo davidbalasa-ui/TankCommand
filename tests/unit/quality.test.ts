@@ -59,9 +59,9 @@ describe('dynamic quality', () => {
 
   it('[PERF-01] frames between the two thresholds never change quality', () => {
     const controller = new QualityController();
-    // 35 ms is 28 fps: above the 25 ms "headroom" mark and below the 50 ms
+    // 30 ms is 33 fps: above the 25 ms "headroom" mark and below the 34 ms
     // "too slow" mark, so neither hold accumulates.
-    const changes = feed(controller, 600, 35);
+    const changes = feed(controller, 600, 30);
     expect(changes).toEqual([]);
     expect(controller.level).toBe(0);
   });
@@ -131,5 +131,33 @@ describe('dynamic quality', () => {
     }
     expect(slow.level).toBeGreaterThanOrEqual(3);
     expect(changes).toBe(slow.level);
+  });
+
+  it('[PERF-02] a phone holding 22 to 29 fps is slow enough to step down', () => {
+    const controller = new QualityController();
+    const changes = feed(controller, 200, 40);
+    expect(changes.length).toBeGreaterThan(0);
+    expect(controller.level).toBeGreaterThan(0);
+  });
+
+  it('[PERF-02] quality that flip-flops backs off, then stays at the level that holds', () => {
+    const controller = new QualityController();
+    // Fast at level 1 or worse, slow at level 0 (shadows full): it would cycle for ever.
+    const frame = (): number => (controller.level === 0 ? 45 : 12);
+    const changes: Change[] = [];
+    for (let i = 0; i < 20_000; i += 1) {
+      if (controller.sample(frame())) {
+        changes.push({ level: controller.level, atMs: controller.elapsedMs });
+      }
+    }
+    expect(controller.locked).toBe(true);
+    expect(controller.level).toBe(1);
+    // Down, up, down, up (backed off), down, then held: no flip-flop for the rest of the run.
+    expect(changes.length).toBeLessThanOrEqual(5);
+    const last = changes[changes.length - 1];
+    expect(last?.level).toBe(1);
+    expect(controller.elapsedMs - (last?.atMs ?? 0)).toBeGreaterThan(100_000);
+    controller.reset();
+    expect(controller.locked).toBe(false);
   });
 });
