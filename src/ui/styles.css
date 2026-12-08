@@ -2683,17 +2683,38 @@ button.corner-action {
 }
 
 /* Build queue strip, top centre. */
+/* The queue runs in the band between the resource bar (with its idle-workers button and a
+ * five-digit ore count, up to about 390 px) and Pause, centred in it. The band itself lets taps
+ * through to the map; only the tiles take them. */
 .hud-queue {
   position: absolute;
   top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: calc(100% - 640px);
+  left: 396px;
+  right: 64px;
   min-width: 52px;
   display: flex;
   align-items: center;
+  justify-content: safe center;
   gap: 6px;
+  pointer-events: none;
+}
+
+.hud-queue > * {
   pointer-events: auto;
+}
+
+.hud-shell.left-handed .hud-queue {
+  left: 64px;
+  right: 396px;
+}
+
+/* Wide screens have room to keep the queue centred on the screen. */
+@media (min-width: 1100px) {
+  .hud-shell .hud-queue,
+  .hud-shell.left-handed .hud-queue {
+    left: 400px;
+    right: 400px;
+  }
 }
 
 .hud-queue-tiles {
