@@ -918,9 +918,19 @@ function strategic(planner: Planner): void {
     planner.metalReserve = stationTypeEarly.cost.metal;
   }
   const minerType = types.find((t) => isMiner(t));
+  // Miners only fill crates at the deposit: without a Hauler no ore ever reaches the pad. The first
+  // Hauler comes before another miner or a station, or the starting ore can go on a station and a
+  // second miner and the side never earns a coin (missions start the AI with only a few hundred).
+  const tugTypeEarly = types.find((t) => isTug(t));
+  const haulersNow = units.filter((u) => isTug(planner.unitType(u))).length + (tugTypeEarly ? planner.queued(tugTypeEarly.id) : 0);
+  const needHauler =
+    tugTypeEarly !== undefined && haulersNow === 0 && units.some((u) => isMiner(planner.unitType(u)));
+  if (needHauler && !minedOut) {
+    planner.buyUnit(tugTypeEarly, 0);
+  }
   const minersWanted = skirmish ? data.skirmishMiners + Math.max(0, pads.length - 1) * data.minersPerExtraPad : data.minersWanted;
   const miners = units.filter((u) => isMiner(planner.unitType(u))).length + (minerType ? planner.queued(minerType.id) : 0);
-  if (minerType && miners < minersWanted && !minedOut) {
+  if (minerType && miners < minersWanted && !minedOut && !needHauler) {
     planner.buyUnit(minerType, 0);
   }
 
@@ -942,6 +952,7 @@ function strategic(planner: Planner): void {
   if (
     stationType &&
     !minedOut &&
+    !needHauler &&
     stationCount < data.maxStations &&
     !hasKit &&
     planner.queued(stationType.id) === 0 &&
@@ -1176,9 +1187,10 @@ function strategic(planner: Planner): void {
       if (skirmish) {
         state.regroupUntil = world.tick + REGROUP_SEC * 20;
       }
-    } else if (skirmish && alive.every((u) => u.order.kind === 'idle')) {
-      // The group reached its target and found nothing more there: on to the next known building,
-      // or home to regroup when none is known.
+    } else if (skirmish && alive.filter((u) => u.order.kind === 'idle').length * 2 >= alive.length) {
+      // The group (most of it) reached its target and found nothing more there: on to the next known
+      // building, or home to regroup when none is known. Waiting for every last member let one unit
+      // still crawling about keep the rest parked in the open for the rest of the match.
       const next = attackTarget(planner, pad, known, alive);
       if (next.known) {
         orderAttack(planner, alive, next.target);
@@ -1203,7 +1215,11 @@ function strategic(planner: Planner): void {
   }
 
   // Defend, otherwise attack once the army is big enough.
-  const idle = fighters.filter((u) => u.order.kind === 'idle' && !raidIds.includes(u.id));
+  // Idle fighters at home (in skirmish a group member standing idle out in the field is the group's
+  // business, above, not a fresh recruit).
+  const idle = fighters.filter(
+    (u) => u.order.kind === 'idle' && !raidIds.includes(u.id) && !(skirmish && state.groupIds.includes(u.id)),
+  );
   if (threat) {
     const defenders = fighters.filter(
       (u) =>
@@ -1235,12 +1251,18 @@ function strategic(planner: Planner): void {
       return;
     }
     const outside = fighters.filter((u) => state.groupIds.includes(u.id));
-    const pick = groupOut && outside.length > 0 ? { target: centroid(outside), known: true } : attackTarget(planner, pad, known, idle);
+    // Fresh units join the group by heading for its target (not its centre, which once parked a
+    // group that kept walking to its own middle).
+    const goal = state.lastPads[0];
+    const pick =
+      groupOut && outside.length > 0
+        ? { target: goal ? { x: goal.x, z: goal.z } : centroid(outside), known: true }
+        : attackTarget(planner, pad, known, idle);
     orderAttack(planner, idle, pick.target, pick.known && !groupOut);
     if (state.attackScale !== undefined) {
       state.attackScale = drawAttackScale(planner.roll(), state.attackScaleRange);
     }
-    const group = [...outside, ...idle];
+    const group = [...outside, ...idle.filter((u) => !outside.includes(u))];
     state.groupIds = group.map((u) => u.id);
     state.groupStartValue = strength(planner, group);
     return;

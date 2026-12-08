@@ -282,6 +282,389 @@
       ]
     },
     {
+      "id": "press1",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 7200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.landing_pad",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "They are massing for a counter-attack. The longer we wait, the bigger it gets."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 2,
+          "x": 74,
+          "z": -74,
+          "tag": "press1"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press1",
+          "mode": "attack",
+          "x": -90,
+          "z": 90
+        }
+      ]
+    },
+    {
+      "id": "press2",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 8700
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.landing_pad",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 3,
+          "x": 74,
+          "z": -74,
+          "tag": "press2"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press2",
+          "mode": "attack",
+          "x": -90,
+          "z": 90
+        }
+      ]
+    },
+    {
+      "id": "press3",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 10200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.landing_pad",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 4,
+          "x": 74,
+          "z": -74,
+          "tag": "press3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.heavy_tank",
+          "count": 1,
+          "x": 78,
+          "z": -70,
+          "tag": "press3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 70,
+          "z": -78,
+          "tag": "press3"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press3",
+          "mode": "attack",
+          "x": -90,
+          "z": 90
+        }
+      ]
+    },
+    {
+      "id": "press4",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 11700
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.landing_pad",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 5,
+          "x": 74,
+          "z": -74,
+          "tag": "press4"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 70,
+          "z": -78,
+          "tag": "press4"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press4",
+          "mode": "attack",
+          "x": -90,
+          "z": 90
+        }
+      ]
+    },
+    {
+      "id": "press5",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 13200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.landing_pad",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 6,
+          "x": 74,
+          "z": -74,
+          "tag": "press5"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 70,
+          "z": -78,
+          "tag": "press5"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press5",
+          "mode": "attack",
+          "x": -90,
+          "z": 90
+        }
+      ]
+    },
+    {
+      "id": "press6",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 14700
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.landing_pad",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 7,
+          "x": 74,
+          "z": -74,
+          "tag": "press6"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.heavy_tank",
+          "count": 2,
+          "x": 78,
+          "z": -70,
+          "tag": "press6"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 70,
+          "z": -78,
+          "tag": "press6"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press6",
+          "mode": "attack",
+          "x": -90,
+          "z": 90
+        }
+      ]
+    },
+    {
+      "id": "press7",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 16200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.landing_pad",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 8,
+          "x": 74,
+          "z": -74,
+          "tag": "press7"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.heavy_tank",
+          "count": 2,
+          "x": 78,
+          "z": -70,
+          "tag": "press7"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 70,
+          "z": -78,
+          "tag": "press7"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press7",
+          "mode": "attack",
+          "x": -90,
+          "z": 90
+        }
+      ]
+    },
+    {
+      "id": "press8",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 17700
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.landing_pad",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 9,
+          "x": 74,
+          "z": -74,
+          "tag": "press8"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.heavy_tank",
+          "count": 2,
+          "x": 78,
+          "z": -70,
+          "tag": "press8"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 70,
+          "z": -78,
+          "tag": "press8"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press8",
+          "mode": "attack",
+          "x": -90,
+          "z": 90
+        }
+      ]
+    },
+    {
       "id": "rContact",
       "when": {
         "t": "areaEntered",

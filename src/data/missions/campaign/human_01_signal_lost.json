@@ -120,6 +120,215 @@
       ]
     },
     {
+      "id": "press1",
+      "when": {
+        "t": "time",
+        "tick": 4800
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "More machines are crawling out of Halden. We cannot just sit here."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 2,
+          "x": 45,
+          "z": -45,
+          "tag": "press1"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press1",
+          "mode": "attack",
+          "x": -52,
+          "z": 48
+        }
+      ]
+    },
+    {
+      "id": "press2",
+      "when": {
+        "t": "time",
+        "tick": 6000
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 3,
+          "x": 45,
+          "z": -45,
+          "tag": "press2"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press2",
+          "mode": "attack",
+          "x": -52,
+          "z": 48
+        }
+      ]
+    },
+    {
+      "id": "press3",
+      "when": {
+        "t": "time",
+        "tick": 7200
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 4,
+          "x": 45,
+          "z": -45,
+          "tag": "press3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 1,
+          "x": 49,
+          "z": -41,
+          "tag": "press3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 1,
+          "x": 41,
+          "z": -49,
+          "tag": "press3"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press3",
+          "mode": "attack",
+          "x": -52,
+          "z": 48
+        }
+      ]
+    },
+    {
+      "id": "press4",
+      "when": {
+        "t": "time",
+        "tick": 8400
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 5,
+          "x": 45,
+          "z": -45,
+          "tag": "press4"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 1,
+          "x": 41,
+          "z": -49,
+          "tag": "press4"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press4",
+          "mode": "attack",
+          "x": -52,
+          "z": 48
+        }
+      ]
+    },
+    {
+      "id": "press5",
+      "when": {
+        "t": "time",
+        "tick": 9600
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 6,
+          "x": 45,
+          "z": -45,
+          "tag": "press5"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 1,
+          "x": 41,
+          "z": -49,
+          "tag": "press5"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press5",
+          "mode": "attack",
+          "x": -52,
+          "z": 48
+        }
+      ]
+    },
+    {
+      "id": "press6",
+      "when": {
+        "t": "time",
+        "tick": 10800
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 7,
+          "x": 45,
+          "z": -45,
+          "tag": "press6"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 2,
+          "x": 49,
+          "z": -41,
+          "tag": "press6"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 1,
+          "x": 41,
+          "z": -49,
+          "tag": "press6"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press6",
+          "mode": "attack",
+          "x": -52,
+          "z": 48
+        }
+      ]
+    },
+    {
       "id": "r9",
       "when": {
         "t": "time",

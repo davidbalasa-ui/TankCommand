@@ -548,6 +548,38 @@ def pad_lost(f, objective=None, reason='padLost'):
     return T('padLost', {'t': 'allDestroyed', 'side': 1, 'unitType': ROLE[f]['pad']}, *do)
 
 
+PRESSURE_CALL = {
+    'human': ('They are massing for a counter-attack. The longer we wait, the bigger it gets.', 'ops'),
+    'alien': ('The Terrans gather to strike back. Every moment we wait, they grow.', 'ops'),
+}
+
+
+def pressure(f, frm, target, start=300, every=75, waves=8, cond=None, side=2, roles=None, text=None):
+    """Counter-attacks that grow until a player who does nothing is overrun: no hidden clock, just an
+    enemy that keeps coming. Wave i brings 2 + i of the first role, a heavy every third wave and a
+    missile tank from the third wave on. `cond` (for example "their pad still stands") stops the
+    waves once the player has dealt with their source. Each wave drives at `target`."""
+    E = ROLE[OTHER[f]]
+    roles = roles or ('light', 'heavy', 'missile')
+    out = []
+    for i in range(waves):
+        tag = f'press{i + 1}'
+        acts = []
+        if i == 0:
+            line, who = text or PRESSURE_CALL[f]
+            acts.append(msg(line, f, who))
+        x, z = frm
+        acts.append(spawn(side, E[roles[0]], 2 + i, x, z, tag=tag))
+        if i % 3 == 2 or i >= 6:
+            acts.append(spawn(side, E[roles[1]], 1 + i // 4, x + 4, z + 4, tag=tag))
+        if i >= 2 and len(roles) > 2:
+            acts.append(spawn(side, E[roles[2]], 1, x - 4, z - 4, tag=tag))
+        acts.append(attack(tag, *target))
+        when = at(start + i * every)
+        out.append(T(tag, all_of(when, cond) if cond else when, *acts))
+    return out
+
+
 def act1_human():
     f, e = 'human', 'alien'
     R, E = ROLE[f], ROLE[e]
@@ -568,6 +600,8 @@ def act1_human():
             [
                 T('intro', at(0), msg('Halden is north-east. Stay together and keep your eyes open.', f)),
                 hint_at(4, 'Tap All army, then tap the ground to move.'),
+                *pressure(f, OUTPOST, LAND, start=240, every=60, waves=6, roles=('scout', 'light', 'light'),
+                           text=('More machines are crawling out of Halden. We cannot just sit here.', 'field')),
                 say_at(9, 'Still nothing from Halden. Not even a carrier tone.', f, 'ops'),
                 T('reach', area(1, ox, oz, 16), done('reach'),
                   msg('Contact! Machines on the outpost, and they are shooting!', f, 'field')),
@@ -698,6 +732,7 @@ def act1_human():
             [
                 T('intro', at(0), msg('Three posts hide in these hills. Find them before they find our convoys.', f)),
                 hint_at(4, 'Move the Watchman ahead. It spots enemies far beyond your guns.'),
+                *pressure(f, (60, -50), (sx, sz), start=300, cond=built(2, post)),
                 T('post1', standing(2, post, 3), msg('One post off the air. Two left.', f, 'ops')),
                 T('post2', standing(2, post, 2), msg('Second post gone. One left.', f, 'ops')),
                 T('patrol', at(240), msg('Patrol coming down the middle. Two Lumens.', f, 'field'),
@@ -727,6 +762,7 @@ def act1_human():
             [
                 T('intro', at(0), msg('Two Bulwarks for the relay. Get them there in one piece.', f)),
                 hint_at(4, 'Send the Lancers ahead to spring the ambushes before the Bulwarks arrive.'),
+                *pressure(f, (vx, vz - 8), (rx, rz), start=300, text=('They know the Bulwarks are sitting at the start. They are coming to us.', 'ops')),
                 T('amb1', area(1, -30, 30, 18), msg('Ambush in the first gap!', f, 'field'),
                   spawn(2, E['light'], 2, -14, 2, tag='amb1'), spawn(2, E['scout'], 2, -40, 12, tag='amb1'),
                   attack('amb1', -30, 30)),
@@ -803,6 +839,9 @@ def act1_alien():
             [
                 T('intro', at(0), msg('Wake, little one. A Terran camp lies south. Its tower sees us.', f)),
                 hint_at(4, 'Tap All army, then tap the ground to move. Darters are the fast ones.'),
+                *pressure(f, LAND, (nx, nz), start=240, every=60, waves=6, roles=('scout', 'light', 'light'),
+                           cond=built(2, E['tower_radar']),
+                           text=('While that tower stands, their hunters keep coming.', 'cmd')),
                 T('warn', all_of(at(60), built(2, E['tower_radar'])),
                   msg('Their tower is calling the sky. Silence it, quickly.', f)),
                 T('relief', all_of(at(100), built(2, E['tower_radar'])),
@@ -980,6 +1019,8 @@ def act1_alien():
             [
                 T('intro', at(0), msg('Aegis shrug off gunfire. Lead with them; keep the Lumens behind.', f)),
                 hint_at(4, 'Select the two Aegis and move them first. The Lumens follow.'),
+                *pressure(f, (vx - 4, vz - 8), (rx, rz), start=300, cond=built(2, E['tower_radar']),
+                           text=('Their tower calls for help. Break it before help comes for us.', 'cmd')),
                 T('amb1', area(1, -30, 30, 18), msg('Lancers in the gap! An ambush!', f, 'field'),
                   spawn(2, E['light'], 2, -14, 2, tag='amb1'), attack('amb1', -30, 30)),
                 T('amb2', area(1, 10, -10, 18), msg('More of them waiting at the second gap!', f, 'field'),
@@ -1071,6 +1112,7 @@ def act2_human():
             [
                 T('intro', at(0), msg('Metal pays for research. Get a Metal Station on the seam.', f)),
                 hint_at(4, 'Buy a Metal Station; it drives to the metal seam by itself.'),
+                *pressure(f, (66, -66), (hx, hz), start=330),
                 T('station', built(1, R['station']), done('station'),
                   hint('Send the spare Hauler to the station, then tap the locked Mender in Build.')),
                 T('r1', at(60), msg('So much for quiet. Darters heading for the seam!', f, 'field'),
@@ -1115,6 +1157,7 @@ def act2_human():
             [
                 T('intro', at(0), msg('Their guns outrange our tanks. Not our Longbows. Shell that hill.', f)),
                 hint_at(4, 'Keep a tank ahead of the Longbows to spot targets for them.'),
+                *pressure(f, (cx, cz), (hx, hz), start=360, cond=built(2, E['battery'])),
                 T('ca1', at(300), msg('Counter-attack coming off the hill!', f, 'field'),
                   spawn(2, E['light'], 3, gx - 10, gz + 10, tag='ca1'), attack('ca1', hx, hz)),
                 T('ca2', all_of(at(560), built(2, spotter)), msg('Their spotter called it in. More coming off the hill.', f, 'ops'),
@@ -1154,6 +1197,7 @@ def act2_human():
             [
                 T('intro', at(0), msg('Tanks go round by the southern ford. Skimmers go straight across.', f)),
                 hint_at(4, 'Select the Skimmers and tap the far bank.'),
+                *pressure(f, (cx + 6, cz), (hx, hz), start=300, roles=('hover', 'light', 'missile'), cond=built(2, E['lab'])),
                 hint_at(10, 'Hover Drive costs metal. A Metal Station on the seam pays for it.'),
                 T('bank', area(1, cx - 26, cz, 14), done('bank'),
                   msg('Far bank taken. Now the camp.', f, 'field')),
@@ -1241,6 +1285,7 @@ def act2_human():
             [
                 T('intro', at(0), msg('Take all three seams. Whatever we do not hold, they will use.', f)),
                 hint_at(4, 'Our home seams are full, so new stations head east. Tap a marked seam to steer one.'),
+                *pressure(f, (66, -66), (hx, hz), start=420, every=60),
                 T('hover', all_of(at(12), {'t': 'not', 'cond': {'t': 'researchDone', 'side': 1,
                                                                  'node': f'research.{f}.hover_drive'}}),
                   hint('Skimmers still locked? The seams pay for Hover Drive.')),
@@ -1456,6 +1501,7 @@ def act2_alien():
             [
                 T('intro', at(0), msg('Their Lab sends Skimmers over the water. Break it, and they stop.', f)),
                 hint_at(4, 'Gliders ride over water. Select them and tap the far bank.'),
+                *pressure(f, (cx - 6, cz), (hx, hz), start=330, roles=('hover', 'light', 'missile'), cond=built(2, lab)),
                 *raids,
                 T('bank', area(1, cx + 26, cz, 14), done('bank'), msg('The far bank is ours. Now the camp.', f, 'field')),
                 T('labDown', {'t': 'allDestroyed', 'side': 2, 'unitType': lab},
@@ -1542,6 +1588,7 @@ def act2_alien():
             [
                 T('intro', at(0), msg('Terran siphons drink from all three veins. Break them, then drink.', f)),
                 hint_at(4, 'Destroy a Metal Station, then grow a Siphon and steer it to that vein.'),
+                *pressure(f, (-62, 30), (nx, nz), start=420, every=60),
                 T('shard', at(150), msg('Something sings beneath the rift. Crystal grows there, and it is not ours.', f, 'ops')),
                 T('r1', at(200), msg('Outriders, making for the near vein!', f, 'field'),
                   spawn(2, E['scout'], 2, -62, 30, tag='r1'), attack('r1', *sites[0])),
@@ -1709,6 +1756,7 @@ def act3_human():
             [
                 T('intro', at(0), msg('We need the sky. Research Aviation, then put up an Airfield.', f)),
                 hint_at(4, 'Tap the locked Airfield card in Build to research Aviation. It costs metal.'),
+                *pressure(f, (ex - 8, ez + 8), (hx, hz), start=360, cond=built(2, E['air_base'])),
                 T('research', {'t': 'researchDone', 'side': 1, 'node': f'research.{f}.aviation'},
                   msg('Aviation is through. Airfield and Falcons are in Build.', f, 'ops'), done('research')),
                 T('roost', built(1, R['air_base']), done('roost')),
@@ -1746,6 +1794,7 @@ def act3_human():
             [
                 T('intro', at(0), msg('Four Sentinels block the road to the rift. Condors can level them.', f)),
                 hint_at(4, 'Select the Condors and tap a Sentinel. Stay clear of the Coronas.'),
+                *pressure(f, (ex - 8, ez + 8), (hx, hz), start=300, cond=built(2, E['turret'])),
                 T('patrol', all_of(at(200), built(2, E['air_base'])), msg('Enemy fliers scrambled off their Aerie.', f, 'ops'),
                   spawn(2, E['fighter'], 2, ex - 10, ez + 10, tag='patrol', launch=True), attack('patrol', hx, hz)),
                 T('patrol2', all_of(at(420), built(2, E['air_base'])),
@@ -1865,6 +1914,7 @@ def act3_human():
             [
                 T('intro', at(0), msg('Those spires shoot anything that moves. Ours, theirs, it does not matter.', f)),
                 hint_at(4, 'Longbows outrange the spires. Keep the Watchman behind them.'),
+                *pressure(f, (gx - 6, gz + 6), (hx, hz), start=300, roles=('heavy', 'light', 'missile')),
                 T('patrol', at(240), msg('Arcadian patrol coming down from the rift!', f, 'field'),
                   spawn(2, E['light'], 3, gx - 10, gz + 10, tag='patrol'), attack('patrol', hx, hz)),
                 T('spire1', standing(3, SHARD_SPIRE, 5), msg('One spire is down. It just shattered.', f, 'ops')),
@@ -1904,6 +1954,7 @@ def act3_human():
             [
                 T('intro', at(0), msg('Two broods, and they hate each other almost as much as us.', f)),
                 hint_at(4, 'The northern brood is weaker. Take it first, or let them fight.'),
+                *pressure(f, (a_x - 8, a_z + 8), (hx, hz), start=360, cond=built(2, E['pad'])),
                 say_at(240, 'Scouts say the broods are clashing near the rift. Good.', f, 'ops'),
                 contact(f, hx, hz, 40, 'Here they come! Hold at the pad!'),
                 T('a', {'t': 'allDestroyed', 'side': 2, 'unitType': E['pad']},
@@ -1939,6 +1990,7 @@ def act3_human():
             [
                 T('intro', at(0), msg('Five spires anchor the rift. They will throw everything at you.', f)),
                 hint_at(4, 'Longbows outrange the spires. Keep tanks back until they are down.'),
+                *pressure(f, (gx - 8, gz + 8), (hx, hz), start=360, cond=built(2, E['pad'])),
                 contact(f, hx, hz, 40, 'Here they come! Everything they have!'),
                 T('spire1', standing(3, SHARD_SPIRE, 5), msg('First anchor is down. The rift flickered.', f, 'ops')),
                 T('spire3', standing(3, SHARD_SPIRE, 3), msg('Three down. The rift is shrinking!', f, 'ops')),
@@ -1977,6 +2029,7 @@ def act3_human():
             [
                 T('intro', at(0), msg('This is it. Break the Shard, then the hive. Close the rift.', f)),
                 hint_at(4, 'The Shard fires on anything near it. Break its spires with artillery first.'),
+                *pressure(f, (b_x - 8, b_z + 8), (hx, hz), start=420, every=60, cond=built(2, E['pad'])),
                 contact(f, hx, hz, 40, 'The hive is coming out to meet us!'),
                 T('spire1', standing(3, SHARD_SPIRE, 3), msg('One of the Shard\'s spires is down.', f, 'ops')),
                 T('shard', {'t': 'allDestroyed', 'side': 3, 'unitType': SHARD_CORE}, done('shard'),
@@ -2062,6 +2115,7 @@ def act3_alien():
             [
                 T('intro', at(0), msg('Halos rule the sky. Sweep the Falcons away, then burn the batteries.', f)),
                 hint_at(4, 'Launch the Halos first, then send the Sunfalls and Gliders.'),
+                *pressure(f, (ex + 8, ez - 8), (hx, hz), start=300, cond=built(2, E['battery'])),
                 T('patrol', all_of(at(60), built(2, E['air_base'])), msg('Falcons rising from their Airfield!', f, 'field'),
                   spawn(2, E['fighter'], 2, ex - 10, ez + 10, tag='patrol', launch=True), attack('patrol', hx, hz)),
                 T('patrol2', all_of(at(260), built(2, E['air_base'])),
@@ -2234,6 +2288,7 @@ def act3_alien():
             [
                 T('intro', at(0), msg('The Coalition paid hired guns to guard the rift. Break the hired ones first.', f)),
                 hint_at(4, 'The mercenaries are close, to the north. The Coalition lies far to the south-west.'),
+                *pressure(f, (m_x - 8, m_z + 8), (hx, hz), start=360, cond=built(3, E['pad']), side=3),
                 contact(f, hx, hz, 40, 'Hired tanks at the Ring!', side=3),
                 T('mercs', {'t': 'allDestroyed', 'side': 3, 'unitType': E['pad']},
                   msg('The hired ones flee! They will not die for Coalition pay.', f, 'field'),
@@ -2308,6 +2363,7 @@ def act3_alien():
             [
                 T('intro', at(0), msg('Two towers carry the citadel\'s voice. Silence them, then break every pad.', f)),
                 hint_at(4, 'Go round the Shard. It fires on anything near it.'),
+                *pressure(f, (b_x - 8, b_z + 8), (hx, hz), start=420, every=60, cond=built(2, E['pad'])),
                 contact(f, hx, hz, 40, 'Coalition tanks at the Ring!'),
                 T('reserves', standing(2, E['tower_radar'], 2),
                   msg('One tower is silent. The brood reserves hatch at your Ring!', f, 'ops'),
