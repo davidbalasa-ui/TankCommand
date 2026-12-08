@@ -397,8 +397,8 @@ export class Hud implements HudHandle {
     pause.replaceChildren(icon('pause'));
     corner.append(pause);
 
-    // Top-centre: the build queue, and under it one line for mission messages and the current
-    // objective (tap it for the full list).
+    // Top-centre: the build queue. Top right, under Pause: one line for mission messages and the
+    // current objective (tap it for the full list).
     this.queueStrip = new QueueStrip({
       getDropQueue: () => this.ctx.getDropQueue?.() ?? [],
       getKits: () => this.ctx.getKits?.() ?? [],
