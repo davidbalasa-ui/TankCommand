@@ -321,6 +321,10 @@ export class AudioEngine {
     if (!this.unlocked || !context || !effects || this.suspended) {
       return false;
     }
+    if ((event.type === 'selection' || event.type === 'orderAck') && context.state !== 'running') {
+      // A tap: the moment a browser allows audio back after an interruption (a call, another app).
+      this.tryResume();
+    }
     const gain = place ? clampVolume(place.gain) : 1;
     if (gain < MIN_GAIN) {
       return false;
