@@ -10,7 +10,7 @@
       "player": 1,
       "faction": "alien",
       "controller": "human",
-      "ore": 1200,
+      "ore": 1400,
       "metal": 0,
       "available": [
         "unit.alien.light_tank",
@@ -157,6 +157,12 @@
       "structureType": "structure.alien.turret",
       "x": 64,
       "z": -80
+    },
+    {
+      "side": 1,
+      "structureType": "structure.alien.turret",
+      "x": 84,
+      "z": -64
     },
     {
       "side": 3,

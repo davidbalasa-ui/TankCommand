@@ -1763,7 +1763,8 @@ def act3_human():
 
     # 17: Discs. Waves only come while an Aerie stands, and never more than six at once (both Aeries
     # house eight), so no Disc is ever left without a home to fall out of the sky by itself.
-    disc_waves = [T(f's{i}', all_of(at(60 + i * 90), built(2, E['air_base']),
+    # The first pair takes off at once, so there is always a Disc to clear.
+    disc_waves = [T(f's{i}', all_of(at(5 + i * 90), built(2, E['air_base']),
                                     {'t': 'unitsAlive', 'tag': 'saucers', 'op': '<=', 'count': 4}),
                     *([msg('Discs! Two of them, coming straight in!', f, 'field')] if i == 0 else []),
                     spawn(2, E['saucer'], 2, ex - 10, ez + 10, tag='saucers', launch=True), attack('saucers', hx, hz))
@@ -1784,12 +1785,12 @@ def act3_human():
              ('saucers', 'Clear every Disc from the sky', 'primary')],
             [
                 T('intro', at(0), msg('They have grown Discs. Heavy saucers. Meet them with missiles.', f)),
-                hint_at(4, 'Discs must fly right over a target. Javelins and Falcons can hit them.'),
+                hint_at(10, 'Discs must fly right over a target. Javelins and Falcons can hit them.'),
                 *disc_waves,
                 T('roost1', standing(2, E['air_base'], 2), msg('One Aerie down. Their waves are thinning.', f, 'ops')),
                 T('roosts', {'t': 'allDestroyed', 'side': 2, 'unitType': E['air_base']},
                   msg('Both Aeries burning. Nothing left to launch them!', f, 'field'), done('roosts')),
-                T('saucers', all_of(obj_done('roosts'), {'t': 'unitsAlive', 'tag': 'saucers', 'op': '<=', 'count': 0}),
+                T('saucers', all_of(obj_done('roosts'), gone('saucers')),
                   msg('Sky is clear. Not a Disc left.', f), done('saucers')),
                 pad_lost(f),
             ],
@@ -2177,13 +2178,14 @@ def act3_alien():
             'Learn the Shard\'s song and the rift will open wide, but it serves no one. Hold the nest for ten '
             'minutes against the Terrans and the spires both.',
             'map.c_crystal_fields',
-            [player_side(f, 1200, available=avail(f, *units3, 'saucer'), research_done=disc_research),
+            [player_side(f, 1400, available=avail(f, *units3, 'saucer'), research_done=disc_research),
              enemy_side(e), enemy_side('alien', player=3)],
             [U(1, R['heavy'], x, z, 2.356) for x, z in spread(gx - 16, gz + 14, 3)]
             + [U(1, R['artillery'], x, z, 2.356) for x, z in spread(gx - 8, gz + 22, 2)]
             + [U(1, R['light'], x, z, 2.356) for x, z in spread(gx - 24, gz + 4, 3)]
             + [U(1, R['repair'], gx - 4, gz + 10), U(1, R['miner'], gx + 10, gz - 2), U(1, R['tug'], gx + 4, gz - 10)],
-            [S(1, R['pad'], gx, gz), S(1, R['turret'], gx - 18, gz + 2)] + spires,
+            # A second Sentinel: with the two nest spires awake, one lost the nest on a third of seeds.
+            [S(1, R['pad'], gx, gz), S(1, R['turret'], gx - 18, gz + 2), S(1, R['turret'], gx + 2, gz + 18)] + spires,
             [('hold', 'Hold the nest for 10 minutes', 'primary'),
              ('spires', 'Shatter the two spires inside the nest', 'optional')],
             [
@@ -2508,9 +2510,9 @@ lesson(3, 'combat', 'Combat',
        'Arcadian Darters on the range are light scouts, no match for four Lancers.',
        'map.t_drill_yard',
        player_side('human', 0, available=[]),
-       [U(1, H['light'], x, z, 0.0, tag='squad') for x, z in spread(px + 12, pz - 4, 4, 5)]
+       [U(1, H['light'], x, z, 0.0) for x, z in spread(px + 12, pz - 4, 4, 5)]
        + [U(2, A['scout'], x, z, 3.1, tag='targets') for x, z in targets]
-       + [U(2, A['scout'], x, z, 2.3, tag='road') for x, z in road],
+       + [U(2, A['scout'], x, z, 2.3) for x, z in road],
        [S(1, H['pad'], px, pz)],
        [
            ('move', 'Tap a Lancer to select it, then tap inside the ring to move it', ring(-14, 18, 6), []),

@@ -45,6 +45,10 @@ export interface BotPlan {
   armySize?: number;
   /** How far past the pad's exit edge the army gathers at home (default: the rally point). */
   gatherOffEdge?: number;
+  /** For a mission with no time limit: how long the tests let the bot play (default 900 s). */
+  maxSec?: number;
+  /** Give no orders at all (for checking that a mission can be lost). */
+  idle?: boolean;
 }
 
 // Per-mission bot tuning. Mission 20 (two enemy bases) goes better with the army waiting right
@@ -57,7 +61,7 @@ export const CAMPAIGN_PLANS: Record<string, BotPlan> = {
 };
 
 export function botCommands(w: WorldState, plan: BotPlan = {}): Command[] {
-  if (w.tick % THINK_EVERY !== 1 || !w.mission) {
+  if (plan.idle || w.tick % THINK_EVERY !== 1 || !w.mission) {
     return [];
   }
   const me = w.mission.humanSide;

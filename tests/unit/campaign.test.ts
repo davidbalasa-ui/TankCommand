@@ -10,7 +10,8 @@ const campaign = MISSIONS.filter((m) => m.campaign !== 'training' && (!ONLY || m
 describe('[CMP-01] campaign missions', () => {
   for (const row of campaign) {
     it(`[CMP-01] a scripted beginner wins ${row.id}`, async () => {
-      const w = await playMissionAsync(buildMissionWorld(data, row, 1), ((row.timeLimitSec ?? 900) + 5) * SEC, PLANS[row.id] ?? {});
+      const plan = PLANS[row.id] ?? {};
+      const w = await playMissionAsync(buildMissionWorld(data, row, 1), ((row.timeLimitSec ?? plan.maxSec ?? 900) + 5) * SEC, plan);
       const objectives = w.mission?.objectives.map((o) => `${o.id}:${o.status}`).join(' ');
       expect(w.result, `${row.id} ${w.mission?.failReason} t=${Math.round(w.tick / SEC)}s ${objectives}`).toEqual({
         winner: w.mission?.humanSide,

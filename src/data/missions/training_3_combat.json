@@ -28,32 +28,28 @@
       "unitType": "unit.human.light_tank",
       "x": -30.5,
       "z": 25.5,
-      "heading": 0.0,
-      "tag": "squad"
+      "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -25.5,
       "z": 25.5,
-      "heading": 0.0,
-      "tag": "squad"
+      "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -30.5,
       "z": 30.5,
-      "heading": 0.0,
-      "tag": "squad"
+      "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -25.5,
       "z": 30.5,
-      "heading": 0.0,
-      "tag": "squad"
+      "heading": 0.0
     },
     {
       "side": 2,
@@ -76,16 +72,14 @@
       "unitType": "unit.alien.light_skimmer",
       "x": 30,
       "z": -24,
-      "heading": 2.3,
-      "tag": "road"
+      "heading": 2.3
     },
     {
       "side": 2,
       "unitType": "unit.alien.light_skimmer",
       "x": 36,
       "z": -20,
-      "heading": 2.3,
-      "tag": "road"
+      "heading": 2.3
     }
   ],
   "structures": [
