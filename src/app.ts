@@ -17,6 +17,7 @@ import {
   type CampaignProgress,
 } from './platform/progress';
 import { betterMedal, medalFor, parTimeSec, type Medal } from './platform/medals';
+import { padLines } from './ui/padLines';
 import {
   loadRecords,
   recordSkirmish,
@@ -1236,30 +1237,20 @@ export class App {
   dropQueue(): DropQueueView[] {
     const pads = this.world.structures
       .filter((item) => item.owner === 1 && item.hp > 0 && this.world.structureTypes.get(item.typeId)?.kind === 'pad')
-      .map((item) => item.id)
-      .sort((a, b) => a - b);
+      .map((item) => item.id);
+    const orders = this.world.dropQueue.filter((order) => order.owner === 1).sort((a, b) => a.id - b.id);
     // Each pad is its own line: an order behind another on its pad waits for that one to land.
-    const ahead = new Map<number, number>();
-    return this.world.dropQueue
-      .filter((order) => order.owner === 1)
-      .sort((a, b) => a.id - b.id)
-      .map((order) => {
-        const before = ahead.get(order.padId);
-        ahead.set(order.padId, (before ?? 0) + order.remainingSec);
-        const padIndex = pads.indexOf(order.padId);
-        return {
-          id: order.id,
-          itemId: order.itemId,
-          name: this.itemName(order.itemId),
-          remainingSec: order.remainingSec,
-          totalSec: order.totalSec,
-          progress: order.totalSec > 0 ? 1 - order.remainingSec / order.totalSec : 1,
-          padId: order.padId,
-          padNumber: pads.length > 1 && padIndex >= 0 ? padIndex + 1 : undefined,
-          waiting: before !== undefined,
-          etaSec: (before ?? 0) + order.remainingSec,
-        };
-      });
+    const lines = padLines(orders, pads);
+    return orders.map((order, index) => ({
+      id: order.id,
+      itemId: order.itemId,
+      name: this.itemName(order.itemId),
+      remainingSec: order.remainingSec,
+      totalSec: order.totalSec,
+      progress: order.totalSec > 0 ? 1 - order.remainingSec / order.totalSec : 1,
+      padId: order.padId,
+      ...lines[index],
+    }));
   }
 
   dropState(): {
