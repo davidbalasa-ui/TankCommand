@@ -187,7 +187,7 @@ describe('[SAVE-09] continue, quit-save and save slots', () => {
     const imported = await h.services.importSave(text);
     expect(imported.status).toBe('ok');
     // It says where the save went when no manual slot was free.
-    expect(imported.message).toMatch(/autosave.*Continue/);
+    expect(imported.message).toMatch(/slots are full.*Continue/);
     const after = await Promise.all([1, 2, 3, 4, 5].map((index) => h.kv.get(`save:manual-${index}`)));
     expect(after).toEqual(before);
     expect((await h.services.latestAutosave())?.title).toBe('match 999');

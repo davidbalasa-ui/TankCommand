@@ -1,5 +1,4 @@
 import { Capacitor } from '@capacitor/core';
-import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import rawGameplay from '../data/gameplay.json';
 import { parseGameplayConfig } from '../data/gameplaySchema';
 import { AudioEngine, type AudioStatusView, type SoundEvent } from '../audio/audio';
@@ -12,6 +11,7 @@ import {
   type SendResult,
 } from '../platform/bugReportSender';
 import { HapticsService } from '../platform/haptics';
+import { saveFileForPlayer } from '../platform/playerFiles';
 import { createKvStore, StorageFullError, type KvStore } from '../platform/kv';
 import { pushLog, recentLogs } from '../platform/logBuffer';
 import {
@@ -39,6 +39,7 @@ import type {
   SaveSlotSummary,
 } from './api';
 import { GameSpeed } from './speed';
+import { showNotice } from './notice';
 
 export interface GameServicesHost {
   getWorld(): WorldState;
@@ -57,6 +58,8 @@ export interface GameServicesHost {
   applySettings(settings: SettingsState): void;
   /** A short name for what a saved world is playing (a mission's title, or "Skirmish"). */
   describeWorld?(world: WorldState): string;
+  /** False when a save is full-game content and the game is not unlocked (load and import ask). */
+  allowsSave?(world: WorldState, skirmish: unknown): boolean;
 }
 
 export interface GameServicesOptions {
@@ -67,12 +70,19 @@ export interface GameServicesOptions {
   haptics?: HapticsService;
   /** Posts a bug report to the report server (tests pass a fake). */
   sendReport?: (payload: BugReportPayload) => Promise<SendResult>;
+  /** Puts a file where the player can reach it (tests pass a fake). */
+  saveFile?: typeof saveFileForPlayer;
+  /** Shows a short line to the player (a save that failed); tests pass a recorder. */
+  notice?: (text: string) => void;
   mount?: HTMLElement;
   now?: () => number;
 }
 
 const MANUAL_SLOTS = 5;
-const STORAGE_FULL = 'Storage is full; delete a save or free space.';
+const STORAGE_FULL = 'Storage is full. Delete a save or free some space.';
+const LOCKED_SAVE = 'That save is from the full game. Unlock the full game to play it.';
+/** A failing autosave is said at most this often (it is retried every few minutes). */
+const AUTOSAVE_NOTICE_GAP_MS = 120_000;
 
 function newMatchId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -97,23 +107,6 @@ function deviceInfo(): BugReportPayload['device'] {
   };
 }
 
-function downloadText(fileName: string, text: string): void {
-  if (typeof document === 'undefined') {
-    return;
-  }
-  const blob = new Blob([text], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = fileName;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 0);
-}
-
 export class GameServices implements GameApi {
   public readonly api: GameApi = this;
   private readonly host: GameServicesHost;
@@ -123,6 +116,9 @@ export class GameServices implements GameApi {
   private readonly audioEngine: AudioEngine;
   private readonly haptics: HapticsService;
   private readonly sendReport: (payload: BugReportPayload) => Promise<SendResult>;
+  private readonly saveFile: typeof saveFileForPlayer;
+  private readonly notice: (text: string) => void;
+  private lastAutosaveNoticeAt = -Infinity;
   private readonly alertsCenter: AlertCenter;
   private readonly speed = new GameSpeed();
   private readonly autosaveMs: number;
@@ -149,6 +145,8 @@ export class GameServices implements GameApi {
     this.audioEngine = options.audio ?? new AudioEngine();
     this.haptics = options.haptics ?? new HapticsService(this.settingsStore.getValue('haptics'));
     this.sendReport = options.sendReport ?? ((payload) => sendBugReport(payload));
+    this.saveFile = options.saveFile ?? saveFileForPlayer;
+    this.notice = options.notice ?? showNotice;
     this.alertsCenter = new AlertCenter({
       host: options.mount ?? document.body,
       onJump: (x, z) => {
@@ -211,7 +209,7 @@ export class GameServices implements GameApi {
       async () => {
         await this.trackAutosave(this.manager.autosave(this.host.getWorld(), this.extras()));
       },
-      'Saved. Continue on the title screen picks it up.',
+      'Saved. Tap Continue on the title screen to play on.',
     );
     if (result.status === 'ok') {
       this.lastAutoAt = Date.now();
@@ -230,6 +228,11 @@ export class GameServices implements GameApi {
 
   async loadFromSlot(slot: string): Promise<LoadSlotResult> {
     const loaded = await this.manager.load(slot);
+    if (loaded.status === 'ok' && this.host.allowsSave?.(loaded.save.world, loaded.save.meta.skirmish) === false) {
+      const locked: LoadSlotResult = { status: 'locked', message: LOCKED_SAVE };
+      this.lastLoadResult = locked;
+      return locked;
+    }
     const result = this.fromLoadResult(loaded);
     if (result.status === 'ok' && loaded.status === 'ok') {
       this.matchId = loaded.save.meta.matchId ?? newMatchId();
@@ -354,13 +357,40 @@ export class GameServices implements GameApi {
     return this.loadFromSlot(latest.slot);
   }
 
+  /** The running match as save text (with its match id and skirmish setup, so Restart works after import). */
   exportSave(): Promise<string> {
     return Promise.resolve(
       encodeSave(this.host.getWorld(), {
         gameVersion: APP_VERSION,
         savedAtIso: new Date().toISOString(),
+        ...this.extras(),
       }),
     );
+  }
+
+  /**
+   * Writes a save file the player can keep or move to another phone: the match being played, or
+   * from the title screen the game Continue would load. Says where the file went.
+   */
+  async exportSaveFile(): Promise<SaveActionResult> {
+    let text: string;
+    if (this.host.inMatch()) {
+      text = await this.exportSave();
+    } else {
+      const latest = await this.latestAutosave();
+      const loaded = latest ? await this.manager.load(latest.slot) : null;
+      if (!loaded || loaded.status !== 'ok') {
+        return { status: 'error', message: 'There is no game to export yet. Start or continue a game first.' };
+      }
+      text = encodeSave(loaded.save.world, { ...loaded.save.meta, savedAtIso: new Date().toISOString() });
+    }
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
+    const written = await this.saveFile(`tankcommand-save-${stamp}.json`, text);
+    if (!written.ok) {
+      return { status: 'error', message: `Export failed. ${written.message}` };
+    }
+    pushLog('info', `Save exported to ${written.where}`);
+    return { status: 'ok', message: `Save exported: ${written.where}.` };
   }
 
   async importSave(text: string): Promise<ImportSaveResult> {
@@ -375,6 +405,11 @@ export class GameServices implements GameApi {
     }
     if (this.forceStorageFull) {
       const result: ImportSaveResult = { status: 'full', message: STORAGE_FULL };
+      this.lastImportResult = result;
+      return result;
+    }
+    if (this.host.allowsSave?.(decoded.world, decoded.meta.skirmish) === false) {
+      const result: ImportSaveResult = { status: 'locked', message: LOCKED_SAVE };
       this.lastImportResult = result;
       return result;
     }
@@ -409,7 +444,7 @@ export class GameServices implements GameApi {
     // Say where it went: a manual slot, or (all five full) the autosaves that Continue reads.
     const where = slot
       ? ` into slot ${slot.slice('manual-'.length)}`
-      : ' as the latest autosave (all save slots are full); Continue on the title screen picks it up';
+      : '. All five slots are full, so tap Continue on the title screen to play it';
     const result: ImportSaveResult = { status: 'ok', message: `Save imported${where}.` };
     this.lastImportResult = result;
     return result;
@@ -451,11 +486,21 @@ export class GameServices implements GameApi {
     }
   }
 
+  /** Haptics for the moments that matter (see HapticsService). */
+  feel(event: 'ownStructureLost' | 'enemyStructureDestroyed' | 'success'): void {
+    if (event === 'success') {
+      void this.haptics.success();
+    } else {
+      void this.haptics.structureFell(event === 'ownStructureLost');
+    }
+  }
+
   async saveBugReport(input: BugReportInput): Promise<BugReportResult> {
     const save = input.includeSave
       ? encodeSave(this.host.getWorld(), {
           gameVersion: APP_VERSION,
           savedAtIso: new Date().toISOString(),
+          ...this.extras(),
         })
       : null;
     const content = JSON.stringify(
@@ -473,23 +518,14 @@ export class GameServices implements GameApi {
       2,
     );
     const fileName = `bug-report-${Date.now()}.json`;
-    try {
-      if (Capacitor.isNativePlatform()) {
-        await Filesystem.writeFile({
-          path: `bug-reports/${fileName}`,
-          directory: Directory.Data,
-          data: content,
-          encoding: Encoding.UTF8,
-        });
-      } else {
-        downloadText(fileName, content);
-      }
-      this.lastReport = { fileName, content };
-      pushLog('info', `Bug report saved as ${fileName}`);
-      return { status: 'ok', message: 'Saved', fileName, content };
-    } catch (error) {
-      return { status: 'error', message: `Could not save report: ${errorMessage(error)}` };
+    // Somewhere the player can open and share it (Documents on the phone), not the app's own folder.
+    const written = await this.saveFile(fileName, content);
+    if (!written.ok) {
+      return { status: 'error', message: `Could not save the report. ${written.message}` };
     }
+    this.lastReport = { fileName, content };
+    pushLog('info', `Bug report saved to ${written.where}`);
+    return { status: 'ok', message: `Saved to ${written.where}`, fileName: written.where, content };
   }
 
   async sendBugReport(input: BugReportInput): Promise<BugReportResult> {
@@ -506,7 +542,7 @@ export class GameServices implements GameApi {
       lastFreeze: freeze ? `${freeze.channel} stalled for ${Math.round(freeze.stalledMs)} ms` : null,
       logs: recentLogs(200),
       save: input.includeSave
-        ? encodeSave(this.host.getWorld(), { gameVersion: APP_VERSION, savedAtIso: new Date().toISOString() })
+        ? encodeSave(this.host.getWorld(), { gameVersion: APP_VERSION, savedAtIso: new Date().toISOString(), ...this.extras() })
         : null,
     };
     const sent = await this.sendReport(payload);
@@ -531,7 +567,7 @@ export class GameServices implements GameApi {
       saved.status === 'ok'
         ? {
             status: 'notSent',
-            message: `Not sent: ${reason}. Saved on this device instead${saved.fileName ? ` (${saved.fileName})` : ''}.`,
+            message: `Not sent: ${reason}. Saved on this device instead${saved.fileName ? `, in ${saved.fileName}` : ''}.`,
             ...(saved.fileName ? { fileName: saved.fileName } : {}),
             ...(saved.content ? { content: saved.content } : {}),
           }
@@ -643,8 +679,16 @@ export class GameServices implements GameApi {
       await this.trackAutosave(this.manager.autosave(this.host.getWorld(), this.extras()));
       this.lastAutoAt = Date.now();
     } catch (error) {
-      if (error instanceof StorageFullError) {
-        this.lastSaveResult = { status: 'full', message: STORAGE_FULL };
+      this.lastSaveResult =
+        error instanceof StorageFullError
+          ? { status: 'full', message: STORAGE_FULL }
+          : { status: 'error', message: `Autosave failed: ${errorMessage(error)}` };
+      pushLog('error', `Autosave failed: ${errorMessage(error)}`);
+      // Said, not swallowed: the player should know Continue will not have this match.
+      const now = Date.now();
+      if (now - this.lastAutosaveNoticeAt >= AUTOSAVE_NOTICE_GAP_MS) {
+        this.lastAutosaveNoticeAt = now;
+        this.notice(error instanceof StorageFullError ? `Autosave failed. ${STORAGE_FULL}` : 'Autosave failed. Save from the pause menu to be safe.');
       }
     }
   }

@@ -3,20 +3,6 @@ import { button } from './controls';
 import { DEFAULT_SETTINGS, type SettingsState } from '../platform/settings';
 import { openPrivacyPolicy } from '../platform/links';
 
-function downloadText(fileName: string, text: string): void {
-  const blob = new Blob([text], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = fileName;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 0);
-}
-
 /** A phone or tablet without a mouse: edge scrolling and key bindings mean nothing there. */
 function touchOnly(): boolean {
   try {
@@ -165,9 +151,8 @@ export function mountSettings(root: HTMLElement, ctx: ScreenContext): () => void
         status.textContent = 'Saves are unavailable in this environment.';
         return;
       }
-      const text = await api.exportSave();
-      downloadText('tankcommand-save.json', text);
-      status.textContent = 'Save exported.';
+      // Says where the file went (Documents/TankCommand on a phone), or why there was nothing to export.
+      status.textContent = (await api.exportSaveFile()).message;
     })();
   });
 

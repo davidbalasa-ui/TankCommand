@@ -19,7 +19,8 @@ export interface SaveActionResult {
 }
 
 export interface LoadSlotResult {
-  status: 'ok' | 'missing' | 'corrupt' | 'incompatible' | 'full' | 'error';
+  /** locked: full-game content and the game is not unlocked. */
+  status: 'ok' | 'missing' | 'corrupt' | 'incompatible' | 'full' | 'error' | 'locked';
   message: string;
   savedAtIso?: string;
 }
@@ -36,7 +37,8 @@ export interface AutosaveSummary {
 }
 
 export interface ImportSaveResult {
-  status: 'ok' | 'invalid' | 'incompatible' | 'full' | 'error';
+  /** locked: full-game content and the game is not unlocked (nothing was stored). */
+  status: 'ok' | 'invalid' | 'incompatible' | 'full' | 'error' | 'locked';
   message: string;
 }
 
@@ -75,6 +77,12 @@ export interface GameApi {
   latestAutosave(): Promise<AutosaveSummary | null>;
   resumeLastGame(): Promise<LoadSlotResult>;
   exportSave(): Promise<string>;
+  /**
+   * Writes a save file where the player can reach it (Documents/TankCommand on Android, a download
+   * on the web): the running match, or from the title the game Continue would load. The message
+   * says where it went, or why nothing was written.
+   */
+  exportSaveFile(): Promise<SaveActionResult>;
   importSave(text: string): Promise<ImportSaveResult>;
   playSound(event: SoundEvent): void;
   unlockAudio(): void;

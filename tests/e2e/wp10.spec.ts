@@ -449,7 +449,7 @@ test('[BUG-02] Send posts the report and says so; a failed send saves it on the 
   // The server is not configured yet: the report is kept as a local file.
   status = 503;
   await tap(page, 'bugReport.send');
-  await expect(page.locator('[data-bug-status]')).toContainText('Not sent: the report server is not set up yet');
+  await expect(page.locator('[data-bug-status]')).toContainText('Not sent: reports cannot be sent from this version');
   await expect(page.locator('[data-bug-status]')).toContainText('Saved on this device');
   const report = await page.evaluate(() => window.__TC_TEST__?.lastBugReport() ?? null);
   expect(report?.content).toContain('Tank drove through a hill.');
