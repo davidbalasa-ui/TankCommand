@@ -5,6 +5,7 @@ import { UnitInstances, isInstancedPart, markInstanced } from './unitInstances';
 import { Effects } from './effects';
 import { WreckField } from './wrecks';
 import { CanisterField } from './canisters';
+import { mergeStaticMeshes } from './mergeStatic';
 import { detectEdition } from '../assets/edition';
 import { applyUnfold, readUnfold, type UnfoldData, type UnfoldStart } from './unfold';
 import { AssetLoader } from '../assets/loader';
@@ -2671,6 +2672,8 @@ export class RenderView {
   // Structure models are normalised to a 1 x 1 footprint, centred, standing on y = 0.
   // Fold-out towers normalise on their deployed pose without the Carrier (the folded hull).
   private prepareStructureTemplate(model: THREE.Object3D): THREE.Group {
+    // Fewer draw calls: static parts that share a material are drawn as one mesh.
+    mergeStaticMeshes(model);
     model.updateMatrixWorld(true);
     const unfold = readUnfold(model);
     // A model can name the part that fills the footprint (fitFootprint, e.g. a gun tower's
