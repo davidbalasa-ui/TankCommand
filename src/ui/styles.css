@@ -4880,3 +4880,24 @@ body:has(.screen.overlay) .alert-edge-flash {
     max-width: calc(100% - 156px - 142px - 236px - 8px);
   }
 }
+
+/* Queue tiles: a small × says a tap (two, in fact) cancels. */
+.hud-queue-x {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+}
+
+.hud-shell button.hud-queue-tile.confirming {
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+
+.hud-shell button.hud-queue-tile.confirming .hud-queue-cost {
+  color: #ffb4b4;
+}

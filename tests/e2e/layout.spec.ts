@@ -48,6 +48,8 @@ test('[LAY-01] orders show in the top queue strip; tapping one cancels it and Un
   await expect(tile).toBeVisible();
   const box = await tile.boundingBox();
   expect(box?.y ?? 999).toBeLessThan(60);
+  // The first tap asks ("Cancel?"), the second cancels.
+  await page.touchscreen.tap(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await page.touchscreen.tap(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await expect.poll(queued).toBe(false);
   // Undo lasts 3 s; slow software frames can eat that, so it is pressed from the page itself, straight

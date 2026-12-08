@@ -2,17 +2,18 @@
  * Build queue strip (overhaul step 3): a row of tiles along the top of the match screen, one per
  * order on its way down and one per structure kit waiting to be placed.
  *
- * - An order tile shows a picture, a thin progress bar and the cost. Tapping it cancels the order
- *   for a full refund, and an Undo chip stays for 3 seconds in case the tap was a slip.
+ * - An order tile shows a picture, a thin progress bar, the seconds until it lands and a small ×.
+ *   The first tap asks ("Cancel?"), the second cancels for a full refund, and an Undo chip stays
+ *   for 3 seconds in case it was a slip.
  * - A kit tile ("Place") goes straight to the placement ghost.
  * - Research shows here too (overhaul step 4): the running step with its progress, and a step
- *   waiting after it. Tapping either stops the research with a full refund, with the same Undo.
+ *   waiting after it. Two taps stop the research with a full refund, with the same Undo.
  * - The strip is the only place orders show; when one lands its tile simply leaves.
  *
  * Control ids match the old drawer queue (build.cancel.<orderId>, build.place.<kitId>) so tests
  * and the control inventory keep working.
  */
-import { resourceIcon } from './icons';
+import { armConfirm } from './widgets';
 import type { DropQueueView, KitView, ResearchQueueView } from './router';
 
 export interface QueueStripHost {
@@ -51,6 +52,8 @@ export class QueueStrip {
   private readonly tiles: HTMLDivElement;
   private readonly undoButton: HTMLButtonElement;
   private readonly progress = new Map<number, HTMLElement>();
+  /** Each order's "12s" label, updated in place. */
+  private readonly timeLeft = new Map<number, HTMLElement>();
   private readonly thumbs: Array<{ slot: HTMLElement; kind: 'unit' | 'structure'; typeId: string }> = [];
   private signature = '';
   private undo: { itemId: string; name: string; until: number; research: boolean } | null = null;
@@ -113,6 +116,14 @@ export class QueueStrip {
       if (bar) {
         bar.style.width = `${Math.round(Math.min(1, Math.max(0, order.progress)) * 100)}%`;
       }
+      // The price is paid; what matters now is how long until it lands.
+      const left = this.timeLeft.get(order.id);
+      if (left && !left.parentElement?.classList.contains('confirming')) {
+        const text = `${Math.max(0, Math.ceil(order.remainingSec))}s`;
+        if (left.textContent !== text) {
+          left.textContent = text;
+        }
+      }
     }
     for (const entry of this.thumbs) {
       if (entry.slot.dataset.loaded === 'true') {
@@ -143,6 +154,7 @@ export class QueueStrip {
 
   private rebuild(queue: DropQueueView[], kits: KitView[], research: ResearchQueueView[]): void {
     this.progress.clear();
+    this.timeLeft.clear();
     this.researchBars.clear();
     this.thumbs.length = 0;
     this.tiles.replaceChildren();
@@ -173,7 +185,10 @@ export class QueueStrip {
       const track = el('span', 'hud-queue-track');
       track.append(bar);
       this.researchBars.set(step.nodeId, bar);
-      tile.append(picture, track, el('span', 'hud-queue-cost', step.waiting ? 'Next' : step.name));
+      const caption = el('span', 'hud-queue-cost', step.waiting ? 'Next' : step.name);
+      tile.append(picture, track, caption, el('span', 'hud-queue-x', '×'));
+      // A tile is a status first: stopping it takes a second tap.
+      armConfirm(tile, 'Stop?', caption);
       tile.addEventListener('click', () => {
         this.host.cancelResearch();
         if (goal) {
@@ -193,15 +208,11 @@ export class QueueStrip {
       const track = el('span', 'hud-queue-track');
       track.append(bar);
       this.progress.set(order.id, bar);
-      const cost = el('span', 'hud-queue-cost');
-      const price = this.host.itemCost(order.itemId);
-      if (price && price.ore > 0) {
-        cost.append(resourceIcon('ore', 10), String(price.ore));
-      }
-      if (price && price.metal > 0) {
-        cost.append(resourceIcon('metal', 10), String(price.metal));
-      }
-      tile.append(this.thumb(kind, order.itemId), track, cost);
+      const cost = el('span', 'hud-queue-cost', `${Math.max(0, Math.ceil(order.remainingSec))}s`);
+      this.timeLeft.set(order.id, cost);
+      tile.append(this.thumb(kind, order.itemId), track, cost, el('span', 'hud-queue-x', '×'));
+      // A tile is a status first: cancelling takes a second tap.
+      armConfirm(tile, 'Cancel?', cost);
       tile.addEventListener('click', () => {
         this.host.cancelOrder(order.id);
         this.undo = { itemId: order.itemId, name: order.name, until: performance.now() + UNDO_MS, research: false };

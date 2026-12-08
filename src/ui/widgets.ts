@@ -161,9 +161,9 @@ export const CONFIRM_WINDOW_MS = 3000;
  * button into "Sure?" in place, a second tap within a few seconds does it. Works on any button
  * (its own click handler runs only on the confirming tap).
  */
-export function armConfirm(node: HTMLButtonElement, confirmLabel = 'Sure?'): void {
+export function armConfirm(node: HTMLButtonElement, confirmLabel = 'Sure?', labelNode?: HTMLElement): void {
   let timer: number | null = null;
-  const label = (): HTMLElement => node.querySelector<HTMLElement>('.hud-cmd-label') ?? node;
+  const label = (): HTMLElement => labelNode ?? node.querySelector<HTMLElement>('.hud-cmd-label') ?? node;
   let original: string | null = null;
   const disarm = (): void => {
     if (timer !== null) {
