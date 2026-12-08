@@ -152,6 +152,7 @@ export class GameServices implements GameApi {
   /** When a shot was last fired on screen (for the combat music). */
   private lastVisibleShotAt = Number.NEGATIVE_INFINITY;
   private lastKillMomentAt = Number.NEGATIVE_INFINITY;
+  private musicFaction: 'human' | 'alien' = 'human';
 
   constructor(host: GameServicesHost, options: GameServicesOptions = {}) {
     this.host = host;
@@ -603,6 +604,7 @@ export class GameServices implements GameApi {
   observe(world: WorldState): void {
     if (!this.host.inMatch()) {
       this.alertsCenter.setEnabled(false);
+      this.audioEngine.setMusic(this.musicFaction, false);
       return;
     }
     this.alertsCenter.setEnabled(true);
@@ -611,6 +613,7 @@ export class GameServices implements GameApi {
     // flutter between volleys. The theme is the player's own side's.
     const combat = audioClockMs() - this.lastVisibleShotAt < COMBAT_MUSIC_HOLD_MS;
     const faction = world.factions.find((entry) => entry.player === 1)?.faction === 'alien' ? 'alien' : 'human';
+    this.musicFaction = faction;
     this.audioEngine.setMusic(faction, combat);
   }
 
