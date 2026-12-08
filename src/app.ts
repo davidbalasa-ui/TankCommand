@@ -16,7 +16,7 @@ import {
   type CampaignDifficulty,
   type CampaignProgress,
 } from './platform/progress';
-import { betterMedal, medalFor, type Medal } from './platform/medals';
+import { betterMedal, medalFor, parTimeSec, type Medal } from './platform/medals';
 import {
   loadRecords,
   recordSkirmish,
@@ -1234,17 +1234,32 @@ export class App {
   }
 
   dropQueue(): DropQueueView[] {
+    const pads = this.world.structures
+      .filter((item) => item.owner === 1 && item.hp > 0 && this.world.structureTypes.get(item.typeId)?.kind === 'pad')
+      .map((item) => item.id)
+      .sort((a, b) => a - b);
+    // Each pad is its own line: an order behind another on its pad waits for that one to land.
+    const ahead = new Map<number, number>();
     return this.world.dropQueue
       .filter((order) => order.owner === 1)
       .sort((a, b) => a.id - b.id)
-      .map((order) => ({
-        id: order.id,
-        itemId: order.itemId,
-        name: this.itemName(order.itemId),
-        remainingSec: order.remainingSec,
-        totalSec: order.totalSec,
-        progress: order.totalSec > 0 ? 1 - order.remainingSec / order.totalSec : 1,
-      }));
+      .map((order) => {
+        const before = ahead.get(order.padId);
+        ahead.set(order.padId, (before ?? 0) + order.remainingSec);
+        const padIndex = pads.indexOf(order.padId);
+        return {
+          id: order.id,
+          itemId: order.itemId,
+          name: this.itemName(order.itemId),
+          remainingSec: order.remainingSec,
+          totalSec: order.totalSec,
+          progress: order.totalSec > 0 ? 1 - order.remainingSec / order.totalSec : 1,
+          padId: order.padId,
+          padNumber: pads.length > 1 && padIndex >= 0 ? padIndex + 1 : undefined,
+          waiting: before !== undefined,
+          etaSec: (before ?? 0) + order.remainingSec,
+        };
+      });
   }
 
   dropState(): {
@@ -2033,6 +2048,7 @@ export class App {
       difficulty: row?.campaign === 'training' ? undefined : (mission.def.difficulty ?? 'normal'),
       medal: won ? (this.lastMedal?.medal ?? (row ? medalFor(this.progress.completed[row.id], row) : null)) : null,
       newMedal: won && (this.lastMedal?.isNew ?? false),
+      parSec: row ? parTimeSec(row) : undefined,
     };
   }
 

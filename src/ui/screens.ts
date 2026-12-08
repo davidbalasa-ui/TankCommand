@@ -1313,7 +1313,8 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
       // Stars and a stored best, for wins.
       if (won && stats && world) {
         const key = world.mission ? world.mission.def.id : `skirmish.${ctx.getSkirmishConfig?.().mapId ?? 'map'}`;
-        const stars = starsFor(true, stats, parSeconds(world.mission?.def.timeLimitTicks));
+        // A mission's quick-win star uses the same par time as its medal.
+        const stars = starsFor(true, stats, view?.parSec ?? parSeconds(world.mission?.def.timeLimitTicks));
         const before = loadBest(key);
         const better = recordBest(key, { timeSec: stats.timeSec, stars });
         const rating = document.createElement('div');

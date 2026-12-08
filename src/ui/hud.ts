@@ -26,6 +26,12 @@ import type {
   WorkerActions,
 } from './router';
 import { SELECT_HINT_TEXT } from './textLimits';
+import { SIM_TICK_HZ } from '../sim/constants';
+
+/** How long after a hit a unit still reads "Under fire". */
+const UNDER_FIRE_TICKS = 2 * SIM_TICK_HZ;
+/** Veterancy rank names, rank 0 to 3 (rank 0 shows only the kill count). */
+const RANK_NAMES = ['', 'Veteran', 'Elite', 'Hero'];
 
 /** How long a new mission message keeps the objective line open. */
 const MESSAGE_SHOW_MS = 8000;
@@ -282,6 +288,7 @@ export class Hud implements HudHandle {
     cargoFill: HTMLElement;
     cargoText: HTMLElement;
     img: HTMLElement;
+    rank: HTMLElement;
   } | null = null;
   private readonly groupsStrip: HTMLDivElement;
   private readonly commandBar: HTMLDivElement;
@@ -1362,7 +1369,10 @@ export class Hud implements HudHandle {
           ? 'Hauler'
           : (ROLE_TEXT[type?.role ?? ''] ?? 'Unit'));
     const head = el('div', 'selection-head');
-    head.append(el('span', 'selection-name', this.unitLabel(unit.typeId)), el('span', 'selection-role', role));
+    // Veterancy: gold chevrons (one per rank) and the kill count, once the unit has a kill.
+    const rank = el('span', 'selection-rank');
+    rank.hidden = true;
+    head.append(el('span', 'selection-name', this.unitLabel(unit.typeId)), el('span', 'selection-role', role), rank);
     const hp = el('div', 'bar');
     const hpInner = el('i', '');
     hp.append(hpInner);
@@ -1375,7 +1385,7 @@ export class Hud implements HudHandle {
     cargo.append(cargoFill);
     info.append(head, hp, statusRow, cargo);
     this.selectionBody.append(tile, info);
-    this.singleRefs = { hp: hpInner, status, cargo, cargoFill, cargoText, img };
+    this.singleRefs = { hp: hpInner, status, cargo, cargoFill, cargoText, img, rank };
   }
 
   private updateSingle(world: WorldState, unit: WorldState['units'][number]): void {
@@ -1408,8 +1418,21 @@ export class Hud implements HudHandle {
       status = `${unit.air.mode === 'flying' ? 'Flying' : unit.air.mode === 'returning' ? 'Returning' : unit.air.mode === 'rearming' ? 'Rearming' : 'Landed'}`;
       cargo = null;
     }
+    // Hit in the last two seconds (the sim keeps who hit it and when).
+    if (unit.lastHitTick !== undefined && world.tick - unit.lastHitTick <= UNDER_FIRE_TICKS) {
+      status = `Under fire · ${status}`;
+    }
     if (refs.status.textContent !== status) {
       refs.status.textContent = status;
+    }
+    const kills = unit.kills ?? 0;
+    const rankName = RANK_NAMES[Math.min(3, unit.rank ?? 0)] ?? '';
+    const killText = `${kills} ${kills === 1 ? 'kill' : 'kills'}`;
+    const rankText = kills > 0 ? (rankName ? `${rankName} · ${killText}` : killText) : '';
+    refs.rank.hidden = kills === 0;
+    if (refs.rank.textContent !== rankText) {
+      refs.rank.textContent = rankText;
+      refs.rank.dataset.rank = String(Math.min(3, unit.rank ?? 0));
     }
     refs.cargo.hidden = cargo === null;
     refs.cargoText.textContent = cargo ? `${cargo.have}/${cargo.max} ${cargo.noun}` : '';

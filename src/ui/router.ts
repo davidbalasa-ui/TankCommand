@@ -44,6 +44,14 @@ export interface DropQueueView {
   remainingSec: number;
   totalSec: number;
   progress: number;
+  /** The pad this order comes down on (each pad is its own production line). */
+  padId?: number;
+  /** 1-based number of that pad among the player's pads, for the tile badge when there are several. */
+  padNumber?: number;
+  /** Waiting behind another order on the same pad (its own clock has not started). */
+  waiting?: boolean;
+  /** Seconds until it lands, counting the orders ahead of it on its pad. */
+  etaSec?: number;
 }
 
 export interface KitView {
@@ -192,6 +200,8 @@ export interface ResultView {
   skirmishRecord?: SkirmishOutcome | null;
   /** The mission's closing line, shown on a win when it has one. */
   debrief?: string | null;
+  /** The par time of a mission (the same one its medal uses), for the quick-win star. */
+  parSec?: number;
 }
 
 export interface HudSnapshot {
