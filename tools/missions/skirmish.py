@@ -49,10 +49,11 @@ def rotations(x, z, ways):
 
 
 # The home field every start gets: four ore fields and two metal sites behind and beside the pad,
-# 18-26 m out (12 m or more clear of the pad's edge).
+# 18-26 m out (12 m or more clear of the pad's edge). About ten minutes of digging for two or three
+# miners; the contested fields are what a longer match is fought over.
 HOME = [
-    ('ore', -2, -24, 500), ('ore', -2, 24, 500), ('ore', -22, -12, 500), ('ore', -22, 12, 500),
-    ('metal', -26, 0, 250), ('metal', 4, -30, 250),
+    ('ore', -2, -24, 900), ('ore', -2, 24, 900), ('ore', -22, -12, 900), ('ore', -22, 12, 900),
+    ('metal', -26, 0, 350), ('metal', 4, -30, 350),
 ]
 
 
@@ -109,10 +110,12 @@ MAPS.append({
     'id': 'map.wp02_skirmish', 'name': 'Cinder Basin', 'size': 160, 'cellSize': 2,
     'starts': [{'player': 1, 'x': -50, 'z': -50}, {'player': 2, 'x': 50, 'z': 50}],
     'deposits': [{'kind': k, 'x': x, 'z': z, 'amount': a} for k, x, z, a in [
-        ('ore', -66, -36, 500), ('ore', -36, -66, 500), ('ore', -68, -50, 500), ('ore', -50, -68, 500),
-        ('metal', -70, -56, 250), ('metal', -56, -70, 250),
-        ('ore', 66, 36, 500), ('ore', 36, 66, 500), ('ore', 68, 50, 500), ('ore', 50, 68, 500),
-        ('metal', 70, 56, 250), ('metal', 56, 70, 250),
+        ('ore', -66, -36, 900), ('ore', -36, -66, 900), ('ore', -68, -50, 900), ('ore', -50, -68, 900),
+        ('metal', -70, -56, 350), ('metal', -56, -70, 350),
+        ('ore', 66, 36, 900), ('ore', 36, 66, 900), ('ore', 68, 50, 900), ('ore', 50, 68, 900),
+        ('metal', 70, 56, 350), ('metal', 56, 70, 350),
+        # Two rich fields off the ends of the ridge, as far from one base as from the other.
+        ('ore', -40, 40, 1200), ('ore', 40, -40, 1200),
     ]],
     'placeholder': True,
 })
@@ -121,8 +124,10 @@ MAPS.append({
     'id': 'map.wp08_lakeside', 'name': 'Lakeside Crossing', 'size': 160, 'cellSize': 2,
     'starts': [{'player': 1, 'x': -50, 'z': -50}, {'player': 2, 'x': 50, 'z': 50}],
     'deposits': [{'kind': k, 'x': x, 'z': z, 'amount': a} for k, x, z, a in [
-        ('ore', -66, -36, 500), ('ore', -36, -66, 500), ('metal', -70, -56, 250), ('metal', -56, -70, 250),
-        ('ore', 66, 36, 500), ('ore', 36, 66, 500), ('metal', 70, 56, 250), ('metal', 56, 70, 250),
+        ('ore', -66, -36, 1000), ('ore', -36, -66, 1000), ('metal', -70, -56, 350), ('metal', -56, -70, 350),
+        ('ore', 66, 36, 1000), ('ore', 36, 66, 1000), ('metal', 70, 56, 350), ('metal', 56, 70, 350),
+        # A forward field on each bank, out toward the ford.
+        ('ore', -34, -14, 1000), ('ore', 34, 14, 1000),
     ]],
     'features': {
         'waterLevel': -0.5,
@@ -141,7 +146,7 @@ MAPS.append({
 TR = [(-58, 54), (58, -54)]
 MAPS.append(make_map(
     'map.s_twin_ridges', 'Twin Ridges', 180, TR,
-    mirrored('ore', -44, -36, 600) + [('metal', 0, 0, 300)],
+    mirrored('ore', -44, -36, 1000) + [('metal', 0, 0, 400)],
     {
         'seed': 2101, 'roughness': 0.7, 'centreRidge': False, 'symmetric': True,
         # Lines parallel to the x = z diagonal, one each side of the middle.
@@ -157,7 +162,7 @@ MAPS.append(make_map(
 FW = [(-58, 6), (58, -6)]
 MAPS.append(make_map(
     'map.s_fordwater', 'Fordwater', 180, FW,
-    mirrored('ore', -22, -12, 700) + mirrored('ore', -24, 48, 500) + mirrored('metal', -26, -60, 300),
+    mirrored('ore', -22, -12, 1100) + mirrored('ore', -24, 48, 800) + mirrored('metal', -26, -60, 400),
     {
         'seed': 2202, 'roughness': 0.8, 'centreRidge': False, 'symmetric': True,
         'hills': [{'x': -48, 'z': -50, 'radius': 16, 'height': 4}, {'x': 48, 'z': 50, 'radius': 16, 'height': 4}],
@@ -188,7 +193,7 @@ for k in range(4):
                             height=TABLE_H, width=7))
 MAPS.append(make_map(
     'map.s_high_table', 'High Table', 190, HT,
-    mirrored('ore', -12, 12, 800) + mirrored('ore', 12, 12, 800) + mirrored('metal', -56, -40, 300),
+    mirrored('ore', -12, 12, 1200) + mirrored('ore', 12, 12, 1200) + mirrored('metal', -56, -40, 400),
     {
         'seed': 2303, 'roughness': 0.6, 'centreRidge': False, 'symmetric': True,
         'ridges': cliffs,
@@ -210,7 +215,7 @@ def four_way(x, z, kind, amount):
 # ridge has a gap halfway out and the middle is open ground round a low hill with metal on it.
 MAPS.append(make_map(
     'map.s_crossfall', 'Crossfall', 200, FOUR,
-    four_way(-34, -16, 'ore', 600) + four_way(-16, -16, 'metal', 250),
+    four_way(-34, -16, 'ore', 1000) + four_way(-16, -16, 'metal', 300),
     {
         'seed': 2404, 'roughness': 0.6, 'centreRidge': False, 'symmetric': True, 'fourWay': True,
         'ridges': [r for x0, z0, x1, z1 in [(-100, 0, -60, 0), (-44, 0, -22, 0)]
@@ -224,7 +229,7 @@ MAPS.append(make_map(
 # the bases. Every stream has a ford near the lake and one near the edge.
 MAPS.append(make_map(
     'map.s_fourfold_fen', 'Fourfold Fen', 200, FOUR,
-    four_way(-40, -20, 'ore', 600) + four_way(-24, -24, 'metal', 250),
+    four_way(-40, -20, 'ore', 1000) + four_way(-24, -24, 'metal', 300),
     {
         'seed': 2505, 'roughness': 0.6, 'centreRidge': False, 'symmetric': True, 'fourWay': True,
         'flats': flats_for(FOUR),
