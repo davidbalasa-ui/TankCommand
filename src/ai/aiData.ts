@@ -17,6 +17,8 @@ export interface AiDifficultyData {
   airBaseAfterFighters: number;
   // Aircraft launch together once this many are parked and ready.
   airStrikeSize: number;
+  /** The air-base threshold in missions (they were scripted round these, so they keep them). */
+  missionAirBaseAfterFighters: number;
   // The rest only applies in skirmish: missions are scripted round the plain behaviour above.
   /** Research starts once the army has this many fighting units (ore is saved up for it). */
   researchAfterFighters: number;
@@ -66,6 +68,7 @@ export const AI_DATA: Record<AiDifficulty, AiDifficultyData> = {
     defends: false,
     airBaseAfterFighters: 0,
     airStrikeSize: 2,
+    missionAirBaseAfterFighters: 0,
     researchAfterFighters: 6,
     researchOrder: ['hover_drive', 'missiles', 'heavy_armor'],
     counterWeight: 0,
@@ -93,10 +96,11 @@ export const AI_DATA: Record<AiDifficulty, AiDifficultyData> = {
     research: true,
     maxStations: 2,
     defends: true,
-    airBaseAfterFighters: 8,
+    airBaseAfterFighters: 5,
     airStrikeSize: 2,
+    missionAirBaseAfterFighters: 8,
     researchAfterFighters: 4,
-    researchOrder: ['hover_drive', 'missiles', 'heavy_armor', 'fortifications', 'heavy_ordnance', 'field_repair', 'sensors', 'aviation'],
+    researchOrder: ['hover_drive', 'missiles', 'heavy_armor', 'sensors', 'aviation', 'heavy_ordnance', 'field_repair', 'fortifications'],
     counterWeight: 0.6,
     raidSize: 1,
     raidEverySec: 90,
@@ -126,10 +130,11 @@ export const AI_DATA: Record<AiDifficulty, AiDifficultyData> = {
     research: true,
     maxStations: 2,
     defends: true,
-    airBaseAfterFighters: 6,
+    airBaseAfterFighters: 4,
     airStrikeSize: 2,
+    missionAirBaseAfterFighters: 6,
     researchAfterFighters: 3,
-    researchOrder: ['missiles', 'hover_drive', 'heavy_armor', 'field_repair', 'heavy_ordnance', 'fortifications', 'sensors', 'aviation'],
+    researchOrder: ['missiles', 'heavy_armor', 'heavy_ordnance', 'sensors', 'aviation', 'hover_drive', 'field_repair', 'fortifications'],
     counterWeight: 1,
     raidSize: 3,
     raidEverySec: 60,
@@ -152,8 +157,13 @@ export const BASE_MIX: Readonly<Record<string, number>> = {
   hover: 1.5,
   missile: 1,
   heavy: 1.5,
-  artillery: 0.6,
+  artillery: 0.8,
 };
+
+/** How much of the mix is aircraft once an airfield has room (before counters). */
+export const AIR_MIX = 1.5;
+/** Artillery joins the mix once the army has this many fighting units in front of it. */
+export const ARTILLERY_AFTER_FIGHTERS = 4;
 
 /** Skirmish waves grow by this fraction of their first size per minute of match time... */
 export const SKIRMISH_WAVE_GROWTH = 0.12;

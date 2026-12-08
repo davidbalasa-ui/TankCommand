@@ -27,6 +27,8 @@ import {
   AI_DATA,
   AI_RESEARCH_ORDER,
   AI_VARIETY,
+  AIR_MIX,
+  ARTILLERY_AFTER_FIGHTERS,
   ARTILLERY_STANDOFF,
   BASE_MIX,
   DEFEND_RADIUS,
@@ -538,16 +540,18 @@ function airOps(
 ): void {
   const { world, state } = planner;
   const data = AI_DATA[state.difficulty];
-  if (data.airBaseAfterFighters <= 0) {
+  const baseAfter = world.mission === null ? data.airBaseAfterFighters : data.missionAirBaseAfterFighters;
+  if (baseAfter <= 0) {
     return;
   }
   const baseType = planner.myStructureTypes().find((t) => t.kind === 'airBase');
   const bases = planner.ownStructures().filter((s) => planner.structureKind(s) === 'airBase');
   if (
+    world.mission !== null &&
     baseType &&
     bases.length === 0 &&
     !hasKit &&
-    fighterCount >= data.airBaseAfterFighters &&
+    fighterCount >= baseAfter &&
     planner.queued(baseType.id) === 0 &&
     isItemUnlocked(world, planner.player, baseType.id)
   ) {
@@ -566,7 +570,8 @@ function airOps(
     .filter((t) => isAircraft(t) && t.weapon !== null && isItemUnlocked(world, planner.player, t.id))
     .sort((a, b) => a.id.localeCompare(b.id));
   const queuedAir = airTypes.reduce((sum, t) => sum + planner.queued(t.id), 0);
-  if (airTypes.length > 0 && queuedAir === 0 && hasFreeAirSlot(world, planner.player)) {
+  // Skirmish buys its aircraft in the army mix (strategic); missions buy them here.
+  if (world.mission !== null && airTypes.length > 0 && queuedAir === 0 && hasFreeAirSlot(world, planner.player)) {
     const owned = planner.ownUnits();
     const pick =
       (enemyAir.length > 0 ? airTypes.find((t) => hitsAir(t)) : undefined) ??
@@ -691,7 +696,7 @@ function updateIntel(planner: Planner): number[] {
 
 // How much this side wants of each class: an even base mix, plus answers to what it has seen
 // (missile tanks for aircraft, heavies for a tank swarm, raiders for artillery, guns for towers).
-function mixWanted(planner: Planner, intel: readonly number[], counter: number): Record<UnitClass, number> {
+function mixWanted(planner: Planner, intel: readonly number[], counter: number, airRoom: boolean): Record<UnitClass, number> {
   const seen = (cls: UnitClass): number => intel[INTEL_CLASSES.indexOf(cls)] ?? 0;
   const towers = intel[INTEL_TOWERS] ?? 0;
   const enemy = Math.max(1, INTEL_CLASSES.reduce((sum, cls) => sum + seen(cls), 0));
@@ -710,8 +715,13 @@ function mixWanted(planner: Planner, intel: readonly number[], counter: number):
   want.hover += counter * (4 * share('artillery') + 3 * share('missile'));
   want.light += counter * (2 * share('heavy'));
   want.artillery += counter * (Math.min(3, towers) * 0.8 + 1.5 * share('heavy'));
-  // Artillery only pays once there is an army to stand behind.
-  if (planner.ownUnits().filter((u) => isFighter(planner.unitType(u))).length < 6) {
+  // Aircraft once there is an airfield with room: strikes on artillery and towers, which they fly
+  // over, and on workers.
+  if (airRoom) {
+    want.air = AIR_MIX + counter * (2 * share('artillery') + 0.4 * Math.min(3, towers) + 3 * share('air'));
+  }
+  // Artillery only pays once there is a line of tanks to stand behind.
+  if (planner.ownUnits().filter((u) => isFighter(planner.unitType(u))).length < ARTILLERY_AFTER_FIGHTERS) {
     want.artillery = 0;
   }
   return want;
@@ -997,6 +1007,10 @@ function strategic(planner: Planner): void {
   const stalled = skirmish && world.tick - (state.incomeTick ?? world.tick) > STALLED_INCOME_SEC * 20;
   const broke =
     (minedOut || stalled) && (!cheapest || !planner.canAfford(cheapest.oreCost, cheapest.metalCost, 0, false));
+  // Skirmish: with no income left (mined out, or stalled) there is nothing to wait for: everything
+  // that can fight goes in and stays in. Waiting until even the cheapest unit was out of reach let
+  // two sides with a few coins each sit on their armies for the rest of the match.
+  const allIn = broke || (skirmish && (minedOut || stalled));
   let armyReserve = minedOut ? 0 : data.reserveOre;
   const desperate = minedOut || (!metalLeft && planner.canAfford(0, cheapestTankMetal, 0, false) === false);
   const fighters = units.filter((u) => isFighter(planner.unitType(u), desperate));
@@ -1118,6 +1132,24 @@ function strategic(planner: Planner): void {
     }
   }
 
+  // Skirmish: an airfield once Aviation is done and the army is big enough, saved up for like a pad.
+  const airBaseType = planner.myStructureTypes().find((t) => t.kind === 'airBase');
+  if (
+    skirmish &&
+    airBaseType &&
+    data.airBaseAfterFighters > 0 &&
+    !threat &&
+    !minedOut &&
+    !hasKit &&
+    fighters.length >= data.airBaseAfterFighters &&
+    !structures.some((st) => planner.structureKind(st) === 'airBase') &&
+    planner.queued(airBaseType.id) === 0 &&
+    isItemUnlocked(world, planner.player, airBaseType.id) &&
+    !planner.buyStructure(airBaseType, data.reserveOre)
+  ) {
+    armyReserve = Math.max(armyReserve, airBaseType.cost.ore + data.reserveOre);
+  }
+
   // Repair units ride with the army once Field Repair is done.
   const repairType = types.find((t) => t.repair !== null && t.repair !== undefined && isItemUnlocked(world, planner.player, t.id));
   const repairers = units.filter((u) => planner.unitType(u)?.repair);
@@ -1130,13 +1162,22 @@ function strategic(planner: Planner): void {
     planner.buyUnit(repairType, armyReserve);
   }
 
+  // In skirmish aircraft are bought in the same mix as tanks (one at a time, while the airfields
+  // have room); missions keep the plain behaviour, where airOps buys them.
+  const queuedAir = types.filter((t) => isAircraft(t)).reduce((sum, t) => sum + planner.queued(t.id), 0);
+  const airRoom = skirmish && data.airBaseAfterFighters > 0 && queuedAir === 0 && hasFreeAirSlot(world, planner.player);
   const combat = types
-    .filter((t) => isFighter(t, desperate) && (!skirmish || isItemUnlocked(world, planner.player, t.id)))
+    .filter(
+      (t) =>
+        (isFighter(t, desperate) ||
+          (airRoom && isAircraft(t) && (hitsGround(t) || (intel !== null && (intel[INTEL_CLASSES.indexOf('air')] ?? 0) > 0)))) &&
+        (!skirmish || isItemUnlocked(world, planner.player, t.id)),
+    )
     .sort((a, b) => a.id.localeCompare(b.id));
   if (combat.length > 0) {
     // Fewest of first (against what this side wants of each class in skirmish), each count scaled
     // by this side's liking for the type.
-    const want = skirmish && intel ? mixWanted(planner, intel, data.counterWeight) : null;
+    const want = skirmish && intel ? mixWanted(planner, intel, data.counterWeight, airRoom) : null;
     const weight = (t: SimUnitType): number => {
       if (!want) {
         return 1;
@@ -1175,12 +1216,12 @@ function strategic(planner: Planner): void {
     const alive = skirmish ? members : members.filter((u) => u.order.kind !== 'idle');
     const value = strength(planner, alive);
     const outmatched =
-      skirmish && data.smartRetreat && alive.length > 0 && !broke &&
+      skirmish && data.smartRetreat && alive.length > 0 && !allIn &&
       enemyStrengthNear(planner, centroid(alive), 26) > value * OUTMATCHED_RATIO;
     if (alive.length === 0) {
       state.groupIds = [];
       state.groupStartValue = 0;
-    } else if ((!broke && value < state.groupStartValue * (1 - data.retreatLossFraction)) || outmatched) {
+    } else if ((!allIn && value < state.groupStartValue * (1 - data.retreatLossFraction)) || outmatched) {
       planner.commands.push({ kind: 'move', unitIds: alive.map((u) => u.id), ...homeSpot(world, pad) });
       state.groupIds = [];
       state.groupStartValue = 0;
@@ -1235,11 +1276,11 @@ function strategic(planner: Planner): void {
   const threshold = broke ? 0 : data.attackThresholdValue * decay * (state.attackScale ?? 1);
   const idleValue = idle.reduce((sum, u) => sum + valueOf(planner.unitType(u)), 0);
   if (skirmish) {
-    if (idle.length === 0 || world.tick < (state.regroupUntil ?? 0) || (world.tick < data.firstAttackSec * 20 && !broke)) {
+    if (idle.length === 0 || world.tick < (state.regroupUntil ?? 0) || (world.tick < data.firstAttackSec * 20 && !allIn)) {
       return;
     }
     const minutes = world.tick / 1200;
-    const wave = broke
+    const wave = allIn
       ? 0
       : data.skirmishAttackValue * Math.min(SKIRMISH_WAVE_MAX, 1 + SKIRMISH_WAVE_GROWTH * minutes) * (state.attackScale ?? 1);
     // A sharp side also waits until it is about as strong as the army it has seen.

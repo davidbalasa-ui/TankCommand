@@ -482,8 +482,8 @@
     "kind": "turret",
     "id": "structure.alien.shard_spire",
     "name": "Shard Spire",
-    "hp": 1000,
-    "armor": 6,
+    "hp": 1600,
+    "armor": 8,
     "footprint": {
       "cellsX": 2,
       "cellsZ": 2
@@ -492,8 +492,8 @@
     "modelId": "structure.shard.spire",
     "weapon": {
       "kind": "shard",
-      "damage": 30,
-      "range": 18,
+      "damage": 40,
+      "range": 20,
       "reloadSec": 2,
       "projectileSpeed": 50,
       "accuracy": 0.85,

@@ -57,6 +57,12 @@ HOME = [
 ]
 
 
+# Four-start maps are mostly played one against one, so two empty starts' home fields lie free
+# to expand onto: smaller home fields there keep those matches near a quarter of an hour (with the
+# full ones, two Normal AIs on Crossfall were still trading at 30 minutes).
+FOUR_HOME = [(k, x, z, 650 if k == 'ore' else a) for k, x, z, a in HOME]
+
+
 def make_map(map_id, name, size, starts, contested, terrain, water=None, home=HOME):
     """starts in player order; contested: list of (kind, x, z, amount) already mirrored."""
     deposits = []
@@ -215,7 +221,7 @@ def four_way(x, z, kind, amount):
 # ridge has a gap halfway out and the middle is open ground round a low hill with metal on it.
 MAPS.append(make_map(
     'map.s_crossfall', 'Crossfall', 200, FOUR,
-    four_way(-34, -16, 'ore', 1000) + four_way(-16, -16, 'metal', 300),
+    four_way(-34, -16, 'ore', 800) + four_way(-16, -16, 'metal', 300),
     {
         'seed': 2404, 'roughness': 0.6, 'centreRidge': False, 'symmetric': True, 'fourWay': True,
         'ridges': [r for x0, z0, x1, z1 in [(-100, 0, -60, 0), (-44, 0, -22, 0)]
@@ -223,13 +229,14 @@ MAPS.append(make_map(
         'hills': [{'x': 0, 'z': 0, 'radius': 18, 'height': 3}],
         'flats': flats_for(FOUR) + [{'x': 0, 'z': 0, 'radius': 6, 'height': 3}],
     },
+    home=FOUR_HOME,
 ))
 
 # Fourfold Fen: a lake in the middle feeds four streams that run out to the map edges between
 # the bases. Every stream has a ford near the lake and one near the edge.
 MAPS.append(make_map(
     'map.s_fourfold_fen', 'Fourfold Fen', 200, FOUR,
-    four_way(-40, -20, 'ore', 1000) + four_way(-24, -24, 'metal', 300),
+    four_way(-40, -20, 'ore', 800) + four_way(-24, -24, 'metal', 300),
     {
         'seed': 2505, 'roughness': 0.6, 'centreRidge': False, 'symmetric': True, 'fourWay': True,
         'flats': flats_for(FOUR),
@@ -243,6 +250,7 @@ MAPS.append(make_map(
             for (px, pz), (qx, qz) in zip(rotations(-12, 0, 4), rotations(-100, 0, 4))
         ],
     },
+    home=FOUR_HOME,
 ))
 
 

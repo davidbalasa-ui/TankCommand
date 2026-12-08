@@ -630,6 +630,7 @@ def act1_human():
             [
                 T('intro', at(0), msg('Every fight costs ore. Get the Prospectors digging and guard the fields.', f)),
                 hint_at(4, 'Tap the Prospector, then an ore field. Haulers carry the ore home by themselves.'),
+                *pressure(f, OUTPOST, LAND, start=360, roles=('scout', 'light', 'light')),
                 T('crews', all_of(owns(R['miner'], 2), owns(R['tug'], 2)), done('crews'),
                   msg('Both crews digging. Ore is coming in.', f, 'ops')),
                 T('r1', at(70), msg('Darters inbound, going for the miners!', f, 'field'),
@@ -2010,7 +2011,8 @@ def act3_human():
                   msg('Last spire is gone! Look at the sky!', f, 'field'), done('anchors')),
                 pad_lost(f),
             ],
-            relations=at_war(2, 3),
+            # The brood wants the rift open: it leaves the anchors alone (at war with them, it shattered
+            # all five for a player who never moved).
             first_loss=('Lancer down! Stay out of spire range!', 'field'),
             debrief='The anchors are shattered and the rift is failing. One last push: the Shard itself, and the '
                     'hive feeding on it.')
