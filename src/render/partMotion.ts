@@ -111,6 +111,9 @@ export interface PartMotion {
   offsets: number[];
   /** A firing part still moving (false once it has settled back at rest). */
   live: boolean;
+  /** Scroll parts: the node's world scale and meshes, found on first use. */
+  worldScaleX?: number;
+  scrollMeshes?: THREE.Mesh[];
 }
 
 /** What the owning unit or structure is doing this frame. */
@@ -509,7 +512,11 @@ function poseFiringPart(part: PartMotion, fire: PartFireSpec, now: number): bool
     const hit = partHit(part, fire, now);
     node.position.copy(part.restPos).addScaledVector(part.dir, -fire.snap * hit);
     // Settled once every hit is past its attack and back to 0.
-    const last = Math.max(...part.offsets) + fire.attack;
+    let latest = Number.NEGATIVE_INFINITY;
+    for (const offset of part.offsets) {
+      latest = Math.max(latest, offset);
+    }
+    const last = latest + fire.attack;
     return hit > 0 || now - part.shotAt < last;
   }
   // launch
@@ -560,8 +567,12 @@ export function updatePartMotions(parts: readonly PartMotion[], state: PartMotio
       if (part.tilesPerMetre !== null && state.travel !== undefined) {
         // The top run moves forward (+X) at ground speed relative to the hull. Sampling at
         // u + offset moves the pattern toward lower U, hence the minus sign.
-        part.node.getWorldScale(worldScale);
-        const metres = on ? state.travel / (worldScale.x || 1) : 0;
+        // A unit's size never changes: its world scale is read once (a matrix decompose).
+        if (part.worldScaleX === undefined) {
+          part.node.getWorldScale(worldScale);
+          part.worldScaleX = worldScale.x || 1;
+        }
+        const metres = on ? state.travel / part.worldScaleX : 0;
         rate = -part.tilesPerMetre * metres;
       } else {
         rate = speed * part.blend * (state.pace ?? 1);
@@ -569,11 +580,18 @@ export function updatePartMotions(parts: readonly PartMotion[], state: PartMotio
       // Wraps to stay precise.
       part.phase = (part.phase + rate * step) % 1;
       const offset = part.phase;
-      part.node.traverse((child) => {
-        if (child instanceof THREE.Mesh) {
-          child.userData[UV_SCROLL] = offset;
-        }
-      });
+      if (!part.scrollMeshes) {
+        const meshes: THREE.Mesh[] = [];
+        part.node.traverse((child) => {
+          if (child instanceof THREE.Mesh) {
+            meshes.push(child as THREE.Mesh);
+          }
+        });
+        part.scrollMeshes = meshes;
+      }
+      for (const mesh of part.scrollMeshes) {
+        mesh.userData[UV_SCROLL] = offset;
+      }
       continue;
     }
     // A snap (lids kicking open, a pod nodding) on top of the idle motion; skipped on low quality.

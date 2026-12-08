@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import rawGameplay from '../data/gameplay.json';
 import { parseGameplayConfig } from '../data/gameplaySchema';
 import { AudioEngine, type AudioStatusView, type SoundEvent } from '../audio/audio';
+import type { RenderFeedback } from '../render/feedback';
 import { APP_VERSION } from '../platform/appInfo';
 import {
   SEND_FAILURE_TEXT,
@@ -83,6 +84,14 @@ const STORAGE_FULL = 'Storage is full. Delete a save or free some space.';
 const LOCKED_SAVE = 'That save is from the full game. Unlock the full game to play it.';
 /** A failing autosave is said at most this often (it is retried every few minutes). */
 const AUTOSAVE_NOTICE_GAP_MS = 120_000;
+/** The combat music holds this long after the last shot seen on screen. */
+const COMBAT_MUSIC_HOLD_MS = 8000;
+/** Kill moments (buzz and sim hold) at most this often. */
+const KILL_MOMENT_GAP_MS = 1000;
+
+function audioClockMs(): number {
+  return typeof performance !== 'undefined' ? performance.now() : Date.now();
+}
 
 function newMatchId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -136,6 +145,10 @@ export class GameServices implements GameApi {
   private loadedAutoSlot: string | null = null;
   /** Autosave writes still in flight; clearing a match's autosaves waits for them. */
   private readonly autoWrites = new Set<Promise<unknown>>();
+  /** When a shot was last fired on screen (for the combat music). */
+  private lastVisibleShotAt = Number.NEGATIVE_INFINITY;
+  private lastKillMomentAt = Number.NEGATIVE_INFINITY;
+  private musicFaction: 'human' | 'alien' = 'human';
 
   constructor(host: GameServicesHost, options: GameServicesOptions = {}) {
     this.host = host;
@@ -474,6 +487,36 @@ export class GameServices implements GameApi {
     this.audioEngine.setMusic(faction, combat);
   }
 
+  /** The app went to the background (true) or came back (false): audio stops and starts with it. */
+  setAudioSuspended(suspended: boolean): void {
+    this.audioEngine.setSuspended(suspended);
+  }
+
+  /**
+   * What the battlefield view calls as it draws: sounds where they happen, fights on screen (for
+   * the combat music) and the kill moment for big kills (a sound is already playing; this adds a
+   * buzz and a brief hold of the sim through `freeze`, at most once a second).
+   */
+  renderFeedback(freeze: (ms: number) => void): RenderFeedback {
+    return {
+      sound: (event, place) => {
+        this.audioEngine.play(event, place);
+      },
+      combatSeen: () => {
+        this.lastVisibleShotAt = audioClockMs();
+      },
+      bigKill: (weight) => {
+        const now = audioClockMs();
+        if (now - this.lastKillMomentAt < KILL_MOMENT_GAP_MS) {
+          return;
+        }
+        this.lastKillMomentAt = now;
+        void this.haptics.order();
+        freeze(weight >= 2 ? 60 : 40);
+      },
+    };
+  }
+
   raiseAlert(kind: AlertKind, x: number, z: number, message?: string): void {
     this.alertsCenter.raiseAlert(kind, x, z, message);
   }
@@ -602,12 +645,17 @@ export class GameServices implements GameApi {
   observe(world: WorldState): void {
     if (!this.host.inMatch()) {
       this.alertsCenter.setEnabled(false);
+      this.audioEngine.setMusic(this.musicFaction, false);
       return;
     }
     this.alertsCenter.setEnabled(true);
     this.alertsCenter.update(world);
-    const combat = world.projectiles.length > 0;
-    this.audioEngine.setMusic('human', combat);
+    // Combat music only for a fight on screen, held a while after the last shot seen so it does not
+    // flutter between volleys. The theme is the player's own side's.
+    const combat = audioClockMs() - this.lastVisibleShotAt < COMBAT_MUSIC_HOLD_MS;
+    const faction = world.factions.find((entry) => entry.player === 1)?.faction === 'alien' ? 'alien' : 'human';
+    this.musicFaction = faction;
+    this.audioEngine.setMusic(faction, combat);
   }
 
   resetAlerts(world?: WorldState): void {

@@ -53,7 +53,13 @@ export class AssetLoader<M = unknown, T = unknown, A = unknown> {
   }
 
   load(id: string): Promise<DecodedAsset<M, T, A>> {
-    const entry = this.options.registry.get(id);
+    // An unknown id fails this load only (a rejected promise), never the caller's whole batch.
+    let entry: ReturnType<AssetRegistry['get']>;
+    try {
+      entry = this.options.registry.get(id);
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
     const existing = this.cache.get(id);
     if (existing) {
       existing.refCount += 1;

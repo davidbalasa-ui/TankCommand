@@ -75,7 +75,7 @@ export function qualityViewFor(level: number, basePixelRatio: number): QualityVi
 }
 
 export interface QualityControllerOptions {
-  /** Rolling average above this means "too slow" (default 50 ms, i.e. 20 fps). */
+  /** Rolling average above this means "too slow" (default 34 ms, i.e. under 30 fps). */
   slowFrameMs?: number;
   /** Rolling average below this means "has headroom" (default 25 ms, i.e. 40 fps). */
   fastFrameMs?: number;
@@ -93,16 +93,24 @@ export interface QualityControllerOptions {
    * device that needs over this per frame at the current settings must still step down.
    */
   maxSampleMs?: number;
+  /**
+   * A step up that is undone by a step down within this long (default 10 s) failed: the next try
+   * waits twice as long, and after `maxFailedUps` (default 2) the level is kept for good.
+   */
+  failedUpWindowMs?: number;
+  maxFailedUps?: number;
 }
 
 const DEFAULTS = {
-  slowFrameMs: 50,
+  slowFrameMs: 34,
   fastFrameMs: 25,
   slowHoldMs: 1000,
   fastHoldMs: 3000,
   minChangeIntervalMs: 1000,
   windowMs: 1000,
   maxSampleMs: 2000,
+  failedUpWindowMs: 10_000,
+  maxFailedUps: 2,
 } as const;
 
 export class QualityController {
@@ -123,6 +131,15 @@ export class QualityController {
   private fastAccum = 0;
   private lastChangeAt = Number.NEGATIVE_INFINITY;
   private currentLevel = 0;
+  private readonly failedUpWindowMs: number;
+  private readonly maxFailedUps: number;
+  /** When the last step up happened (elapsed ms), to spot one that is undone soon after. */
+  private lastUpAt = Number.NEGATIVE_INFINITY;
+  private failedUps = 0;
+  /** Steps up wait this many times `fastHoldMs` (doubles after each failed step up). */
+  private upBackoff = 1;
+  /** Once flip-flopping, the best level the controller will go back up to. */
+  private floorLevel = 0;
 
   constructor(options: QualityControllerOptions = {}) {
     this.slowFrameMs = options.slowFrameMs ?? DEFAULTS.slowFrameMs;
@@ -132,6 +149,13 @@ export class QualityController {
     this.minChangeIntervalMs = options.minChangeIntervalMs ?? DEFAULTS.minChangeIntervalMs;
     this.windowMs = options.windowMs ?? DEFAULTS.windowMs;
     this.maxSampleMs = options.maxSampleMs ?? DEFAULTS.maxSampleMs;
+    this.failedUpWindowMs = options.failedUpWindowMs ?? DEFAULTS.failedUpWindowMs;
+    this.maxFailedUps = options.maxFailedUps ?? DEFAULTS.maxFailedUps;
+  }
+
+  /** True once the level has flip-flopped enough that it no longer steps back up past it. */
+  get locked(): boolean {
+    return this.failedUps >= this.maxFailedUps;
   }
 
   /** Current quality level; 0 is full quality, `QUALITY_LADDER.length - 1` the floor. */
@@ -153,6 +177,10 @@ export class QualityController {
     this.lastChangeAt = Number.NEGATIVE_INFINITY;
     this.currentLevel = 0;
     this.lastWasLong = false;
+    this.lastUpAt = Number.NEGATIVE_INFINITY;
+    this.failedUps = 0;
+    this.upBackoff = 1;
+    this.floorLevel = 0;
   }
 
   /**
@@ -204,12 +232,23 @@ export class QualityController {
     }
 
     if (this.slowAccum >= this.slowHoldMs && this.currentLevel < QUALITY_LADDER.length - 1) {
+      if (this.elapsedTotal - this.lastUpAt < this.failedUpWindowMs) {
+        // The last step up could not hold: back off before trying again, and after a couple of
+        // flip-flops stay at this level (each shadow toggle recompiles every shader, a hitch).
+        this.failedUps += 1;
+        this.upBackoff *= 2;
+        if (this.failedUps >= this.maxFailedUps) {
+          this.floorLevel = Math.max(this.floorLevel, this.currentLevel + 1);
+        }
+      }
+      this.lastUpAt = Number.NEGATIVE_INFINITY;
       this.currentLevel += 1;
       this.commit();
       return true;
     }
-    if (this.fastAccum >= this.fastHoldMs && this.currentLevel > 0) {
+    if (this.fastAccum >= this.fastHoldMs * this.upBackoff && this.currentLevel > this.floorLevel) {
       this.currentLevel -= 1;
+      this.lastUpAt = this.elapsedTotal;
       this.commit();
       return true;
     }
