@@ -17,6 +17,39 @@ export interface AiDifficultyData {
   airBaseAfterFighters: number;
   // Aircraft launch together once this many are parked and ready.
   airStrikeSize: number;
+  // The rest only applies in skirmish: missions are scripted round the plain behaviour above.
+  /** Research starts once the army has this many fighting units (ore is saved up for it). */
+  researchAfterFighters: number;
+  /** The research nodes this level ever takes, in its default order (names without the faction). */
+  researchOrder: readonly string[];
+  /** 0 = buys an even mix whatever it sees; 1 = fully answers the enemy units it has seen. */
+  counterWeight: number;
+  /** Units in the miner-raiding squad (the scout, then hover tanks); 0 = never raids. */
+  raidSize: number;
+  /** Seconds between raids. */
+  raidEverySec: number;
+  /** No main attack before this match time, s (gives the player room to set up). */
+  firstAttackSec: number;
+  /**
+   * Skirmish attack threshold (army value) at the start; it grows with match time
+   * (SKIRMISH_WAVE_GROWTH), so early waves are probes and later ones real pushes.
+   */
+  skirmishAttackValue: number;
+  /** Earliest match time for a second landing pad by a far ore field, s (0 = never expands). */
+  expandAfterSec: number;
+  maxPads: number;
+  /** Miners wanted in skirmish (the fields there are bigger than most missions'). */
+  skirmishMiners: number;
+  /** Extra miners wanted for each pad past the first. */
+  minersPerExtraPad: number;
+  /** Buys fire-rate and armour upgrades with spare metal. */
+  upgrades: boolean;
+  /** Pulls an attack back when it meets a clearly stronger force, not only after heavy losses. */
+  smartRetreat: boolean;
+  /** Sends badly damaged units home (to a repair unit when it has one). */
+  woundedRetreat: boolean;
+  /** Repair units kept with the army once Field Repair is done. */
+  repairers: number;
 }
 
 export const AI_DATA: Record<AiDifficulty, AiDifficultyData> = {
@@ -33,6 +66,21 @@ export const AI_DATA: Record<AiDifficulty, AiDifficultyData> = {
     defends: false,
     airBaseAfterFighters: 0,
     airStrikeSize: 2,
+    researchAfterFighters: 6,
+    researchOrder: ['hover_drive', 'missiles', 'heavy_armor'],
+    counterWeight: 0,
+    raidSize: 0,
+    raidEverySec: 0,
+    firstAttackSec: 270,
+    skirmishAttackValue: 450,
+    expandAfterSec: 0,
+    maxPads: 1,
+    skirmishMiners: 2,
+    minersPerExtraPad: 0,
+    upgrades: false,
+    smartRetreat: false,
+    woundedRetreat: false,
+    repairers: 0,
   },
   normal: {
     strategicEveryTicks: 40,
@@ -45,8 +93,23 @@ export const AI_DATA: Record<AiDifficulty, AiDifficultyData> = {
     research: true,
     maxStations: 2,
     defends: true,
-    airBaseAfterFighters: 5,
+    airBaseAfterFighters: 8,
     airStrikeSize: 2,
+    researchAfterFighters: 4,
+    researchOrder: ['hover_drive', 'missiles', 'heavy_armor', 'fortifications', 'heavy_ordnance', 'field_repair', 'sensors', 'aviation'],
+    counterWeight: 0.6,
+    raidSize: 1,
+    raidEverySec: 90,
+    firstAttackSec: 120,
+    skirmishAttackValue: 650,
+    expandAfterSec: 420,
+    maxPads: 2,
+    skirmishMiners: 3,
+    minersPerExtraPad: 1,
+    upgrades: false,
+    smartRetreat: true,
+    woundedRetreat: true,
+    repairers: 1,
   },
   hard: {
     strategicEveryTicks: 30,
@@ -63,10 +126,51 @@ export const AI_DATA: Record<AiDifficulty, AiDifficultyData> = {
     research: true,
     maxStations: 2,
     defends: true,
-    airBaseAfterFighters: 4,
+    airBaseAfterFighters: 6,
     airStrikeSize: 2,
+    researchAfterFighters: 3,
+    researchOrder: ['missiles', 'hover_drive', 'heavy_armor', 'field_repair', 'heavy_ordnance', 'fortifications', 'sensors', 'aviation'],
+    counterWeight: 1,
+    raidSize: 3,
+    raidEverySec: 60,
+    firstAttackSec: 100,
+    skirmishAttackValue: 700,
+    expandAfterSec: 300,
+    maxPads: 3,
+    skirmishMiners: 4,
+    minersPerExtraPad: 2,
+    upgrades: true,
+    smartRetreat: true,
+    woundedRetreat: true,
+    repairers: 2,
   },
 };
+
+/** How much of each kind of unit an army wants before it has seen anything (index: UnitClass). */
+export const BASE_MIX: Readonly<Record<string, number>> = {
+  light: 3,
+  hover: 1.5,
+  missile: 1,
+  heavy: 1.5,
+  artillery: 0.6,
+};
+
+/** Skirmish waves grow by this fraction of their first size per minute of match time... */
+export const SKIRMISH_WAVE_GROWTH = 0.12;
+/** ...up to this multiple of it. */
+export const SKIRMISH_WAVE_MAX = 2.5;
+
+/** A skirmish side whose ore income has stopped this long throws its army in (no stalemates), s. */
+export const STALLED_INCOME_SEC = 75;
+
+/** How long a retreated army waits at home before it attacks again, s. */
+export const REGROUP_SEC = 25;
+/** Enemy strength near an attack, as a multiple of its own, that makes it pull back (smart retreat). */
+export const OUTMATCHED_RATIO = 1.4;
+/** Raiders head home below this fraction of their hit points. */
+export const RAID_RETREAT_HP = 0.45;
+/** Artillery stops this far short of the target, m. */
+export const ARTILLERY_STANDOFF = 16;
 
 // The order the computer researches in (node names without the faction): the units it fights with
 // first, then towers, sensors and air.

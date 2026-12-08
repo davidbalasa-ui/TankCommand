@@ -10,6 +10,7 @@ import { createSkirmishWorld } from '../../src/data/simData';
 import { decodeSave, encodeSave } from '../../src/platform/saves';
 import { perceivedUnits } from '../../src/sim/vision';
 import { createWorld } from '../../src/sim/world';
+import { SKIRMISH_METAL, SKIRMISH_ORE } from '../../src/sim/tuning';
 import type { WorldState } from '../../src/sim/types';
 
 interface Played {
@@ -70,7 +71,7 @@ describe('enemy AI', () => {
     for (const match of played) {
       for (const state of match.world.aiStates) {
         const stats = match.world.resources.find((r) => r.player === state.player);
-        const income = (stats?.oreGathered ?? 0) + (stats?.metalGathered ?? 0) + 600;
+        const income = (stats?.oreGathered ?? 0) + (stats?.metalGathered ?? 0) + SKIRMISH_ORE + SKIRMISH_METAL;
         expect(state.spent, `seed ${match.seed} side ${state.player}`).toBeLessThanOrEqual(income);
         expect(stats?.ore ?? 0).toBeGreaterThanOrEqual(0);
         expect(stats?.metal ?? 0).toBeGreaterThanOrEqual(0);
