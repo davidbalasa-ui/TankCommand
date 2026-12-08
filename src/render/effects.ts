@@ -232,6 +232,9 @@ export class Effects {
   private readonly particles: Particle[] = [];
   private readonly spare: Particle[] = [];
   private readonly ribbonList: Ribbon[] = [];
+  private readonly spareRibbons: Ribbon[] = [];
+  /** The particle pools by layer (glow, smoke, scorch, ground glow, halo). */
+  private readonly pools: QuadPool[];
   private readonly chunks: Chunk[] = [];
   private readonly burners: Burner[] = [];
   private readonly delayed: Array<{ at: number; run: () => void }> = [];
@@ -264,6 +267,7 @@ export class Effects {
     this.ribbons = new RibbonPool(scene, 2400);
     this.halo = haloPool(scene, 900);
     this.tongues = tonguePool(scene, 900);
+    this.pools = [this.glow, this.smoke, this.scorch, this.groundGlow, this.halo];
     this.chunkMesh = new THREE.InstancedMesh(this.chunkGeometry, this.chunkMaterial, 260);
     this.chunkMesh.count = 0;
     this.chunkMesh.frustumCulled = false;
@@ -394,22 +398,28 @@ export class Effects {
     this.flash(p.x, p.y, p.z, 0.3 * s, pal.hot, 0.9);
   }
 
+  /** Queues one ribbon segment, reusing a spent one (no allocation per tracer per frame). */
+  private addRibbon(ax: number, ay: number, az: number, bx: number, by: number, bz: number, c: Rgb, alpha: number, width: number, life: number, soft = false): void {
+    const q = this.spareRibbons.pop() ?? ({} as Ribbon);
+    q.ax = ax;
+    q.ay = ay;
+    q.az = az;
+    q.bx = bx;
+    q.by = by;
+    q.bz = bz;
+    q.c = c;
+    q.alpha = alpha;
+    q.width = width;
+    q.age = 0;
+    q.life = life;
+    q.drawn = false;
+    q.soft = soft;
+    this.ribbonList.push(q);
+  }
+
   /** A tracer ribbon behind a point along its direction of travel, for this frame only. */
   private streak(p: THREE.Vector3, forward: THREE.Vector3, length: number, color: Rgb, width: number, alpha: number): void {
-    this.ribbonList.push({
-      ax: p.x - forward.x * length,
-      ay: p.y - forward.y * length,
-      az: p.z - forward.z * length,
-      bx: p.x,
-      by: p.y,
-      bz: p.z,
-      c: color,
-      alpha,
-      width,
-      age: 0,
-      life: 0.025,
-      drawn: false,
-    });
+    this.addRibbon(p.x - forward.x * length, p.y - forward.y * length, p.z - forward.z * length, p.x, p.y, p.z, color, alpha, width, 0.025);
   }
 
   // ---- arcs, beams, lances -------------------------------------------------------------
@@ -451,7 +461,7 @@ export class Effects {
         nz += sz * k;
         ny += (Math.random() * 2 - 1) * amount * 0.7;
       }
-      this.ribbonList.push({ ax: px, ay: py, az: pz, bx: nx, by: ny, bz: nz, c: color, alpha: 1, width, age: 0, life: ttl, drawn: false });
+      this.addRibbon(px, py, pz, nx, ny, nz, color, 1, width, ttl);
       px = nx;
       py = ny;
       pz = nz;
@@ -508,7 +518,7 @@ export class Effects {
         ny += kink * 0.25;
       }
       const color: Rgb = strength >= 1 ? [0.75, 0.6, 1] : VIOLET;
-      this.ribbonList.push({ ax: px, ay: py, az: pz, bx: nx, by: ny, bz: nz, c: color, alpha: Math.min(1, strength), width: strength >= 1 ? 0.2 : 0.14, age: 0, life: ttl, drawn: false });
+      this.addRibbon(px, py, pz, nx, ny, nz, color, Math.min(1, strength), strength >= 1 ? 0.2 : 0.14, ttl);
       px = nx;
       py = ny;
       pz = nz;
@@ -518,8 +528,8 @@ export class Effects {
   /** A straight beam from a to b (the Disc's ground beam) with a white core and a gold sheath. */
   beam(a: THREE.Vector3, b: THREE.Vector3, width: number, ttl = 0.05): void {
     const flicker = 0.85 + Math.random() * 0.3;
-    this.ribbonList.push({ ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z, c: GOLD, alpha: 0.8, width: width * flicker, age: 0, life: ttl, drawn: false });
-    this.ribbonList.push({ ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z, c: GOLD_HOT, alpha: 1, width: width * 0.4 * flicker, age: 0, life: ttl, drawn: false });
+    this.addRibbon(a.x, a.y, a.z, b.x, b.y, b.z, GOLD, 0.8, width * flicker, ttl);
+    this.addRibbon(a.x, a.y, a.z, b.x, b.y, b.z, GOLD_HOT, 1, width * 0.4 * flicker, ttl);
     if (Math.random() < 0.5) {
       this.arc(a.x, a.y, a.z, b.x, b.y, b.z, GOLD_HOT, 0.05, 6, width * 1.2, 0.08);
     }
@@ -622,16 +632,16 @@ export class Effects {
     const reach = S * (missile ? 1.6 : 3 + 0.8 * Math.random() + 0.8 * H) * P;
     const [bx, by, bz] = at(-0.2 * S);
     const [tx, ty, tz] = at(-0.2 * S + reach);
-    this.ribbonList.push({ ax: bx, ay: by, az: bz, bx: tx, by: ty, bz: tz, c: HALO, alpha: 0.8, width: S * (1.3 + 0.3 * H) * P, age: 0, life: 0.1 * T, drawn: false, soft: true });
+    this.addRibbon(bx, by, bz, tx, ty, tz, HALO, 0.8, S * (1.3 + 0.3 * H) * P, 0.1 * T, true);
     const [ix, iy, iz] = at(-0.2 * S + reach * 0.7);
-    this.ribbonList.push({ ax: bx, ay: by, az: bz, bx: ix, by: iy, bz: iz, c: WHITE_HOT, alpha: 0.95, width: S * 0.55 * P, age: 0, life: 0.1 * T, drawn: false, soft: true });
+    this.addRibbon(bx, by, bz, ix, iy, iz, WHITE_HOT, 0.95, S * 0.55 * P, 0.1 * T, true);
 
     // Telescoping barrels snap back as they fire: for a few frames plasma keeps pouring out of the
     // retracting tip, so the bloom never floats ahead of a collapsed barrel.
     if (!missile && !quick) {
       const [rx, ry, rz] = at(-reach0 * 0.55);
-      this.ribbonList.push({ ax: rx, ay: ry - 0.1, az: rz, bx: cx, by: cy, bz: cz, c: HALO, alpha: 0.7, width: S * 0.6 * P, age: 0, life: 0.09, drawn: false, soft: true });
-      this.ribbonList.push({ ax: rx, ay: ry - 0.1, az: rz, bx: cx, by: cy, bz: cz, c: WHITE_HOT, alpha: 0.8, width: S * 0.25 * P, age: 0, life: 0.07, drawn: false, soft: true });
+      this.addRibbon(rx, ry - 0.1, rz, cx, cy, cz, HALO, 0.7, S * 0.6 * P, 0.09, true);
+      this.addRibbon(rx, ry - 0.1, rz, cx, cy, cz, WHITE_HOT, 0.8, S * 0.25 * P, 0.07, true);
     }
 
     // Muzzle-brake side jets.
@@ -655,11 +665,7 @@ export class Effects {
       const lift = (Math.random() - 0.3) * 1.2;
       const d0 = S * rand(0.8, 2);
       const d1 = d0 + S * rand(1.2, 2.6) * (1 + 0.5 * H);
-      this.ribbonList.push({
-        ax: x + (dx / n) * d0, ay: y + lift * d0 * 0.5, az: z + (dz / n) * d0,
-        bx: x + (dx / n) * d1, by: y + lift * d1 * 0.5 - 0.1, bz: z + (dz / n) * d1,
-        c: i % 3 === 0 ? SPARK : BLAST_ORANGE, alpha: 1, width: 0.13 * S, age: 0, life: rand(0.12, 0.24), drawn: false, soft: true,
-      });
+      this.addRibbon(x + (dx / n) * d0, y + lift * d0 * 0.5, z + (dz / n) * d0, x + (dx / n) * d1, y + lift * d1 * 0.5 - 0.1, z + (dz / n) * d1, i % 3 === 0 ? SPARK : BLAST_ORANGE, 1, 0.13 * S, rand(0.12, 0.24), true);
     }
 
     // The muzzle stays orange-hot for a moment.
@@ -714,20 +720,7 @@ export class Effects {
       this.spawn(0, x, y, z, 0, 0, 0, 0.18, 0.6, 1.4, WHITE, VIOLET, 1, 0);
       for (let i = 0; i < 6; i += 1) {
         const angle = (i / 6) * Math.PI * 2;
-        this.ribbonList.push({
-          ax: x,
-          ay: y,
-          az: z,
-          bx: x + Math.cos(angle) * 0.9,
-          by: y + 0.35 * ((i % 2) * 2 - 1),
-          bz: z + Math.sin(angle) * 0.9,
-          c: i % 2 ? WHITE : VIOLET,
-          alpha: 0.9,
-          width: 0.08,
-          age: 0,
-          life: 0.16,
-          drawn: false,
-        });
+        this.addRibbon(x, y, z, x + Math.cos(angle) * 0.9, y + 0.35 * ((i % 2) * 2 - 1), z + Math.sin(angle) * 0.9, i % 2 ? WHITE : VIOLET, 0.9, 0.08, 0.16);
       }
       return;
     }
@@ -1187,7 +1180,7 @@ export class Effects {
       this.updateBurner(b, dt);
     }
 
-    const pools = [this.glow, this.smoke, this.scorch, this.groundGlow, this.halo];
+    const pools = this.pools;
     let write = 0;
     for (let i = 0; i < this.particles.length; i += 1) {
       const p = this.particles[i];
@@ -1240,6 +1233,7 @@ export class Effects {
         continue;
       }
       if (q.drawn && q.age > q.life) {
+        this.spareRibbons.push(q);
         continue;
       }
       this.ribbonList[keep] = q;
