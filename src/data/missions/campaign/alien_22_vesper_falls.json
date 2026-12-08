@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 22,
   "title": "Vesper Falls",
-  "briefing": "The citadel's walls are down. Destroy its two Radar Towers, which carry its commands, and every Landing Pad, and Vesper belongs to the swarm. Keep clear of the Shard: it burns us still.",
+  "briefing": "The citadel's walls are down. Destroy its two Radar Towers, which carry its commands, and every Landing Pad, and Vesper belongs to the swarm. Keep clear of the Shard: it burns us still, and the swarm needs it whole.",
   "mapId": "map.c_rift",
   "sides": [
     {
@@ -65,77 +65,88 @@
       "unitType": "unit.alien.light_tank",
       "x": -86.0,
       "z": 84.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": -82.0,
       "z": 84.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": -86.0,
       "z": 88.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": -82.0,
       "z": 88.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
       "x": -76.0,
       "z": 94.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
       "x": -72.0,
       "z": 94.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
       "x": -76.0,
       "z": 98.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
       "x": -72.0,
       "z": 98.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.artillery",
       "x": -92.0,
       "z": 74.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.artillery",
       "x": -88.0,
       "z": 74.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.artillery",
       "x": -92.0,
       "z": 78.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -293,6 +304,11 @@
       "id": "pads",
       "text": "Destroy every Landing Pad",
       "kind": "primary"
+    },
+    {
+      "id": "shard",
+      "text": "Leave the Shard standing",
+      "kind": "optional"
     }
   ],
   "triggers": [
@@ -306,21 +322,57 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "The Shard fires on anything near it. Go round it; the swarm needs it whole."
+          "text": "Two towers carry the citadel's voice. Silence them, then break every pad."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Go round the Shard. It fires on anything near it."
+        }
+      ]
+    },
+    {
+      "id": "rContact",
+      "when": {
+        "t": "areaEntered",
+        "side": 2,
+        "x": -100,
+        "z": 100,
+        "radius": 40
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Coalition tanks at the Ring!"
         }
       ]
     },
     {
       "id": "reserves",
       "when": {
-        "t": "time",
-        "tick": 12000
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.human.radar",
+          "count": 2
+        }
       },
       "do": [
         {
           "t": "message",
-          "speaker": "Matriarch",
-          "text": "The brood reserves have hatched. They are landing at your Landing Ring."
+          "speaker": "Hive",
+          "text": "One tower is silent. The brood reserves hatch at your Ring!"
         },
         {
           "t": "spawn",
@@ -351,6 +403,11 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Both towers dark! The citadel is deaf!"
+        },
+        {
           "t": "setObjective",
           "id": "towers",
           "status": "done"
@@ -373,6 +430,54 @@
       ]
     },
     {
+      "id": "shardBroken",
+      "when": {
+        "t": "allDestroyed",
+        "side": 3,
+        "unitType": "structure.alien.shard_core"
+      },
+      "do": [
+        {
+          "t": "setObjective",
+          "id": "shard",
+          "status": "failed"
+        },
+        {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "You broke the Shard? Foolish child. The rift weakens."
+        }
+      ]
+    },
+    {
+      "id": "fallen",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "towers"
+          },
+          {
+            "t": "objectiveDone",
+            "id": "pads"
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "Vesper is ours. Let the swarm descend."
+        },
+        {
+          "t": "setObjective",
+          "id": "shard",
+          "status": "done"
+        }
+      ]
+    },
+    {
       "id": "padLost",
       "when": {
         "t": "allDestroyed",
@@ -385,11 +490,27 @@
           "reason": "padLost"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 10
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Lumen falls. Keep pushing!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 3600,
   "epilogue": "The citadel's last tower fell silent, and the Coalition's hold on Vesper broke with it. Above the plains the rift opened wide, and the rest of the swarm began its descent. Vesper is ours.",
+  "debrief": "Vesper is ours, and the swarm descends through the open rift. You have grown well, brood-mind.",
   "relations": [
     {
       "a": 1,

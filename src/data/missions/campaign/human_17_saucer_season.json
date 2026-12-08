@@ -2,8 +2,8 @@
   "id": "mission.human.17_saucer_season",
   "campaign": "human",
   "order": 17,
-  "title": "Saucer Season",
-  "briefing": "The Arcadians have grown Discs: heavy saucers that burn whatever is under them. Waves of them will come at the colony. Shoot down six, then destroy the two Aeries they fly from. Falcons and Javelins can reach them.",
+  "title": "Discs Overhead",
+  "briefing": "The Arcadians have grown Discs: heavy saucers that burn whatever is under them. They will keep coming at the colony while their two Aeries stand. Destroy both Aeries and clear every Disc from the sky. Falcons and Javelins can reach them.",
   "mapId": "map.c_highwater",
   "sides": [
     {
@@ -18,10 +18,10 @@
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar",
         "unit.human.heavy_tank",
+        "structure.human.metal_station",
         "unit.human.missile_tank",
         "unit.human.repair",
         "unit.human.artillery",
@@ -56,49 +56,56 @@
       "unitType": "unit.human.missile_tank",
       "x": -62.0,
       "z": 60.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.missile_tank",
       "x": -58.0,
       "z": 60.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.missile_tank",
       "x": -62.0,
       "z": 64.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.fighter",
       "x": -68,
       "z": 68,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.fighter",
       "x": -66,
       "z": 72,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -56.0,
       "z": 70.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -52.0,
       "z": 70.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -143,13 +150,13 @@
   ],
   "objectives": [
     {
-      "id": "saucers",
-      "text": "Shoot down six Discs",
+      "id": "roosts",
+      "text": "Destroy both Aeries the Discs fly from",
       "kind": "primary"
     },
     {
-      "id": "roosts",
-      "text": "Destroy both Aeries",
+      "id": "saucers",
+      "text": "Clear every Disc from the sky",
       "kind": "primary"
     }
   ],
@@ -164,17 +171,53 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Discs must fly right over a target to hit it. Meet them with missiles."
+          "text": "They have grown Discs. Heavy saucers. Meet them with missiles."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Discs must fly right over a target. Javelins and Falcons can hit them."
         }
       ]
     },
     {
       "id": "s0",
       "when": {
-        "t": "time",
-        "tick": 1200
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 1200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.air_base",
+            "count": 1
+          },
+          {
+            "t": "unitsAlive",
+            "tag": "saucers",
+            "op": "<=",
+            "count": 4
+          }
+        ]
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Discs! Two of them, coming straight in!"
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -197,8 +240,25 @@
     {
       "id": "s1",
       "when": {
-        "t": "time",
-        "tick": 3000
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 3000
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.air_base",
+            "count": 1
+          },
+          {
+            "t": "unitsAlive",
+            "tag": "saucers",
+            "op": "<=",
+            "count": 4
+          }
+        ]
       },
       "do": [
         {
@@ -223,8 +283,25 @@
     {
       "id": "s2",
       "when": {
-        "t": "time",
-        "tick": 4800
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 4800
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.air_base",
+            "count": 1
+          },
+          {
+            "t": "unitsAlive",
+            "tag": "saucers",
+            "op": "<=",
+            "count": 4
+          }
+        ]
       },
       "do": [
         {
@@ -249,8 +326,25 @@
     {
       "id": "s3",
       "when": {
-        "t": "time",
-        "tick": 6600
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 6600
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.air_base",
+            "count": 1
+          },
+          {
+            "t": "unitsAlive",
+            "tag": "saucers",
+            "op": "<=",
+            "count": 4
+          }
+        ]
       },
       "do": [
         {
@@ -273,27 +367,193 @@
       ]
     },
     {
-      "id": "saucers",
+      "id": "s4",
       "when": {
         "t": "and",
         "conds": [
           {
             "t": "time",
-            "tick": 6620
+            "tick": 8400
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.air_base",
+            "count": 1
           },
           {
             "t": "unitsAlive",
             "tag": "saucers",
             "op": "<=",
-            "count": 2
+            "count": 4
           }
         ]
       },
       "do": [
         {
-          "t": "setObjective",
-          "id": "saucers",
-          "status": "done"
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.saucer",
+          "count": 2,
+          "x": 58,
+          "z": -58,
+          "tag": "saucers",
+          "launch": true
+        },
+        {
+          "t": "aiOrder",
+          "tag": "saucers",
+          "mode": "attack",
+          "x": -74,
+          "z": 74
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 10200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.air_base",
+            "count": 1
+          },
+          {
+            "t": "unitsAlive",
+            "tag": "saucers",
+            "op": "<=",
+            "count": 4
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.saucer",
+          "count": 2,
+          "x": 58,
+          "z": -58,
+          "tag": "saucers",
+          "launch": true
+        },
+        {
+          "t": "aiOrder",
+          "tag": "saucers",
+          "mode": "attack",
+          "x": -74,
+          "z": 74
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 12000
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.air_base",
+            "count": 1
+          },
+          {
+            "t": "unitsAlive",
+            "tag": "saucers",
+            "op": "<=",
+            "count": 4
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.saucer",
+          "count": 2,
+          "x": 58,
+          "z": -58,
+          "tag": "saucers",
+          "launch": true
+        },
+        {
+          "t": "aiOrder",
+          "tag": "saucers",
+          "mode": "attack",
+          "x": -74,
+          "z": 74
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 13800
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.air_base",
+            "count": 1
+          },
+          {
+            "t": "unitsAlive",
+            "tag": "saucers",
+            "op": "<=",
+            "count": 4
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.saucer",
+          "count": 2,
+          "x": 58,
+          "z": -58,
+          "tag": "saucers",
+          "launch": true
+        },
+        {
+          "t": "aiOrder",
+          "tag": "saucers",
+          "mode": "attack",
+          "x": -74,
+          "z": 74
+        }
+      ]
+    },
+    {
+      "id": "roost1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.alien.air_base",
+          "count": 2
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "One Aerie down. Their waves are thinning."
         }
       ]
     },
@@ -306,8 +566,43 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Both Aeries burning. Nothing left to launch them!"
+        },
+        {
           "t": "setObjective",
           "id": "roosts",
+          "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "saucers",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "roosts"
+          },
+          {
+            "t": "unitsAlive",
+            "tag": "saucers",
+            "op": "<=",
+            "count": 0
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Col. Daska",
+          "text": "Sky is clear. Not a Disc left."
+        },
+        {
+          "t": "setObjective",
+          "id": "saucers",
           "status": "done"
         }
       ]
@@ -325,10 +620,26 @@
           "reason": "padLost"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 6
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Javelin down! Spread out under the Discs!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1200,
+  "debrief": "No more Discs over the colony. But the swarm is pushing for Ashby and Corran at once.",
   "relations": [
     {
       "a": 1,

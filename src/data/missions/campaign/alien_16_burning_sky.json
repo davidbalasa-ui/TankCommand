@@ -56,56 +56,64 @@
       "unitType": "unit.alien.fighter",
       "x": -68,
       "z": 68,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.fighter",
       "x": -66,
       "z": 72,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.fighter",
       "x": -70,
       "z": 64,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.artillery",
       "x": -64.0,
       "z": 52.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.artillery",
       "x": -60.0,
       "z": 52.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.glider",
       "x": -58.0,
       "z": 60.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.glider",
       "x": -54.0,
       "z": 60.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.glider",
       "x": -58.0,
       "z": 64.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -185,6 +193,11 @@
       "id": "towers",
       "text": "Destroy the four Harpoon Batteries",
       "kind": "primary"
+    },
+    {
+      "id": "field",
+      "text": "Destroy the Airfield their Falcons fly from",
+      "kind": "optional"
     }
   ],
   "triggers": [
@@ -198,24 +211,54 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "Launch the Halos to clear the sky, then send the ground brood in."
+          "text": "Halos rule the sky. Sweep the Falcons away, then burn the batteries."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Launch the Halos first, then send the Sunfalls and Gliders."
         }
       ]
     },
     {
       "id": "patrol",
       "when": {
-        "t": "time",
-        "tick": 1200
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 1200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.air_base",
+            "count": 1
+          }
+        ]
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Falcons rising from their Airfield!"
+        },
         {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.human.fighter",
           "count": 2,
-          "x": 68,
-          "z": -68,
+          "x": 58,
+          "z": -58,
           "tag": "patrol",
           "launch": true
         },
@@ -231,17 +274,33 @@
     {
       "id": "patrol2",
       "when": {
-        "t": "time",
-        "tick": 5200
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 5200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.air_base",
+            "count": 1
+          }
+        ]
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "More Falcons. Their Airfield keeps sending them."
+        },
         {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.human.fighter",
           "count": 2,
-          "x": 68,
-          "z": -68,
+          "x": 58,
+          "z": -58,
           "tag": "patrol2",
           "launch": true
         },
@@ -255,6 +314,25 @@
       ]
     },
     {
+      "id": "battery1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.human.missile_battery",
+          "count": 4
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "One battery burns!"
+        }
+      ]
+    },
+    {
       "id": "towers",
       "when": {
         "t": "allDestroyed",
@@ -263,8 +341,28 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "The last battery is ash. The plain is open."
+        },
+        {
           "t": "setObjective",
           "id": "towers",
+          "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "field",
+      "when": {
+        "t": "allDestroyed",
+        "side": 2,
+        "unitType": "structure.human.air_base"
+      },
+      "do": [
+        {
+          "t": "setObjective",
+          "id": "field",
           "status": "done"
         }
       ]
@@ -282,10 +380,26 @@
           "reason": "padLost"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 7
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "We lost one! Stay clear of the batteries!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1500,
+  "debrief": "The plain burns and the way east is open. The brood has grown its first Discs; let the Terrans see them.",
   "relations": [
     {
       "a": 1,

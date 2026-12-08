@@ -3,14 +3,14 @@
   "campaign": "alien",
   "order": 2,
   "title": "Feeding Ground",
-  "briefing": "The swarm is hungry, and Vesper is rich. Set the Sifter on the ore and gather 400. Terran scouts will come sniffing.",
+  "briefing": "The swarm is hungry, and Vesper is rich. A Terran mining crew is eating the middle field: kill it, and grow the brood to twelve before their raiders come.",
   "mapId": "map.c_halden",
   "sides": [
     {
       "player": 1,
       "faction": "alien",
       "controller": "human",
-      "ore": 100,
+      "ore": 150,
       "metal": 0,
       "available": [
         "unit.alien.light_tank",
@@ -33,14 +33,32 @@
       "unitType": "unit.alien.light_tank",
       "x": -46,
       "z": 44,
-      "heading": -0.764
+      "heading": -0.764,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": -50,
       "z": 40,
-      "heading": -0.764
+      "heading": -0.764,
+      "tag": "army"
+    },
+    {
+      "side": 1,
+      "unitType": "unit.alien.light_skimmer",
+      "x": -42,
+      "z": 48,
+      "heading": -0.764,
+      "tag": "army"
+    },
+    {
+      "side": 1,
+      "unitType": "unit.alien.light_skimmer",
+      "x": -42,
+      "z": 40,
+      "heading": -0.764,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -55,6 +73,36 @@
       "x": -56,
       "z": 52,
       "heading": -0.764
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.ore_miner",
+      "x": 0,
+      "z": 4,
+      "heading": 0.0,
+      "tag": "crew"
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.tug",
+      "x": -2,
+      "z": 12,
+      "heading": 0.0,
+      "tag": "crew"
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": -6,
+      "z": 6,
+      "heading": 0.0
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.scout",
+      "x": 2,
+      "z": -2,
+      "heading": 0.0
     }
   ],
   "structures": [
@@ -67,12 +115,17 @@
   ],
   "objectives": [
     {
-      "id": "ore",
-      "text": "Bank 400 ore",
+      "id": "crew",
+      "text": "Destroy the Terran mining crew in the middle field",
       "kind": "primary"
     },
     {
-      "id": "pad",
+      "id": "brood",
+      "text": "Grow the brood to twelve units",
+      "kind": "primary"
+    },
+    {
+      "id": "ring",
       "text": "Keep your Landing Ring",
       "kind": "primary"
     }
@@ -88,21 +141,35 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "Select the Sifter, then tap an ore field. The Ferrier carries the ore home by itself."
+          "text": "Feed, little one. The Terrans dig in the middle field. That ore is ours."
         }
       ]
     },
     {
-      "id": "raid",
+      "id": "hint4",
       "when": {
         "t": "time",
-        "tick": 3000
+        "tick": 80
       },
       "do": [
         {
           "t": "message",
-          "speaker": "Matriarch",
-          "text": "Terran raiders, from the north-east. Feed them to the brood."
+          "speaker": "Hint",
+          "text": "Tap a Sifter, then an ore field. Ferriers carry the ore home."
+        }
+      ]
+    },
+    {
+      "id": "raid1",
+      "when": {
+        "t": "time",
+        "tick": 2400
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Terran scouts from the north-east!"
         },
         {
           "t": "spawn",
@@ -111,11 +178,11 @@
           "count": 2,
           "x": 35,
           "z": -35,
-          "tag": "raid"
+          "tag": "raid1"
         },
         {
           "t": "aiOrder",
-          "tag": "raid",
+          "tag": "raid1",
           "mode": "attack",
           "x": -52,
           "z": 48
@@ -123,16 +190,80 @@
       ]
     },
     {
-      "id": "ore",
+      "id": "raid2",
       "when": {
-        "t": "resourceReached",
-        "side": 1,
-        "ore": 400
+        "t": "time",
+        "tick": 5200
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "More come down the lane. Lancers this time."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 2,
+          "x": 35,
+          "z": -35,
+          "tag": "raid2"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.scout",
+          "count": 1,
+          "x": 41,
+          "z": -31,
+          "tag": "raid2"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "raid2",
+          "mode": "attack",
+          "x": -52,
+          "z": 48
+        }
+      ]
+    },
+    {
+      "id": "crew",
+      "when": {
+        "t": "unitDestroyed",
+        "tag": "crew"
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Their diggers are scrap. The middle field is ours."
+        },
+        {
           "t": "setObjective",
-          "id": "ore",
+          "id": "crew",
+          "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "brood",
+      "when": {
+        "t": "unitsAlive",
+        "side": 1,
+        "op": ">=",
+        "count": 12
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Twelve strong. The brood feels itself growing."
+        },
+        {
+          "t": "setObjective",
+          "id": "brood",
           "status": "done"
         }
       ]
@@ -147,7 +278,7 @@
       "do": [
         {
           "t": "setObjective",
-          "id": "pad",
+          "id": "ring",
           "status": "failed"
         },
         {
@@ -157,22 +288,47 @@
       ]
     },
     {
-      "id": "padKept",
+      "id": "ringKept",
       "when": {
-        "t": "objectiveDone",
-        "id": "ore"
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "crew"
+          },
+          {
+            "t": "objectiveDone",
+            "id": "brood"
+          }
+        ]
       },
       "do": [
         {
           "t": "setObjective",
-          "id": "pad",
+          "id": "ring",
           "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 3
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "One of ours is down. They bite back."
         }
       ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 900,
+  "debrief": "The brood is fed and strong. Now we take the outpost before the Terrans can dig in.",
   "relations": [
     {
       "a": 1,

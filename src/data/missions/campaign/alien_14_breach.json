@@ -3,14 +3,14 @@
   "campaign": "alien",
   "order": 14,
   "title": "Breach",
-  "briefing": "With the Iron Colonel dead, the Terrans are leaderless and afraid. Their forward base hides behind the Iron Gate ridges. Break through and leave nothing standing.",
+  "briefing": "With the Iron Colonel dead, the Terrans are leaderless and afraid, and they will try to break our gate. Hold them at the gaps, then break out and leave nothing of their base standing.",
   "mapId": "map.c_iron_gate",
   "sides": [
     {
       "player": 1,
       "faction": "alien",
       "controller": "human",
-      "ore": 1200,
+      "ore": 1000,
       "metal": 0,
       "available": [
         "unit.alien.light_tank",
@@ -42,7 +42,7 @@
       "player": 2,
       "faction": "human",
       "controller": "ai",
-      "ore": 0,
+      "ore": 200,
       "metal": 100,
       "difficulty": "normal",
       "aiAttackScale": [
@@ -55,113 +55,124 @@
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -72.0,
-      "z": 68.0,
-      "heading": -0.785
+      "x": 52.0,
+      "z": -56.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -68.0,
-      "z": 68.0,
-      "heading": -0.785
+      "x": 56.0,
+      "z": -56.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -72.0,
-      "z": 72.0,
-      "heading": -0.785
+      "x": 52.0,
+      "z": -52.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -68.0,
-      "z": 72.0,
-      "heading": -0.785
+      "x": 56.0,
+      "z": -52.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
-      "x": -62.0,
-      "z": 78.0,
-      "heading": -0.785
+      "x": 46.0,
+      "z": -66.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
-      "x": -58.0,
-      "z": 78.0,
-      "heading": -0.785
+      "x": 50.0,
+      "z": -66.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.ore_miner",
-      "x": -94,
-      "z": 82,
-      "heading": 0.0
-    },
-    {
-      "side": 1,
-      "unitType": "unit.alien.tug",
-      "x": -88,
-      "z": 94,
-      "heading": 0.0
-    },
-    {
-      "side": 1,
-      "unitType": "unit.alien.radar",
-      "x": -80,
-      "z": 80,
-      "heading": 0.0
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 52.0,
-      "z": -56.0,
-      "heading": 2.356
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 56.0,
-      "z": -56.0,
-      "heading": 2.356
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 52.0,
-      "z": -52.0,
-      "heading": 2.356
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 56.0,
-      "z": -52.0,
-      "heading": 2.356
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.heavy_tank",
-      "x": 48,
-      "z": -64,
-      "heading": 2.356
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.ore_miner",
       "x": 74,
       "z": -70,
       "heading": 0.0
     },
     {
-      "side": 2,
-      "unitType": "unit.human.tug",
+      "side": 1,
+      "unitType": "unit.alien.tug",
       "x": 70,
       "z": -76,
+      "heading": 0.0
+    },
+    {
+      "side": 1,
+      "unitType": "unit.alien.radar",
+      "x": 62,
+      "z": -62,
+      "heading": 0.0
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": -72.0,
+      "z": 68.0,
+      "heading": -0.785,
+      "tag": "assault"
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": -68.0,
+      "z": 68.0,
+      "heading": -0.785,
+      "tag": "assault"
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": -72.0,
+      "z": 72.0,
+      "heading": -0.785,
+      "tag": "assault"
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": -68.0,
+      "z": 72.0,
+      "heading": -0.785,
+      "tag": "assault"
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.heavy_tank",
+      "x": -60,
+      "z": 80,
+      "heading": -0.785,
+      "tag": "assault"
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.ore_miner",
+      "x": -94,
+      "z": 82,
+      "heading": 0.0
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.tug",
+      "x": -88,
+      "z": 94,
       "heading": 0.0
     }
   ],
@@ -169,44 +180,55 @@
     {
       "side": 1,
       "structureType": "structure.alien.landing_pad",
-      "x": -84,
-      "z": 84
-    },
-    {
-      "side": 2,
-      "structureType": "structure.human.landing_pad",
       "x": 66,
       "z": -66
     },
     {
-      "side": 2,
-      "structureType": "structure.human.turret",
-      "x": 40,
-      "z": -60
+      "side": 1,
+      "structureType": "structure.alien.turret",
+      "x": 30,
+      "z": -46
     },
     {
-      "side": 2,
-      "structureType": "structure.human.turret",
-      "x": 60,
-      "z": -40
+      "side": 1,
+      "structureType": "structure.alien.turret",
+      "x": 42,
+      "z": -22
     },
     {
-      "side": 2,
-      "structureType": "structure.human.missile_battery",
+      "side": 1,
+      "structureType": "structure.alien.missile_battery",
       "x": 48,
       "z": -48
     },
     {
       "side": 2,
+      "structureType": "structure.human.landing_pad",
+      "x": -84,
+      "z": 84
+    },
+    {
+      "side": 2,
+      "structureType": "structure.human.turret",
+      "x": -64,
+      "z": 78
+    },
+    {
+      "side": 2,
       "structureType": "structure.human.radar",
-      "x": 80,
-      "z": -56
+      "x": -90,
+      "z": 68
     }
   ],
   "objectives": [
     {
+      "id": "assault",
+      "text": "Break the first Terran assault at the gaps",
+      "kind": "primary"
+    },
+    {
       "id": "base",
-      "text": "Destroy every enemy building",
+      "text": "Destroy every Terran building",
       "kind": "primary"
     }
   ],
@@ -221,7 +243,101 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "Three paths in. Their guns watch the west one; Sunfalls can open it."
+          "text": "They come for us at the gaps. Break them there, then go to them."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Your Sentinels cover the gaps. Hold behind them first."
+        }
+      ]
+    },
+    {
+      "id": "march",
+      "when": {
+        "t": "time",
+        "tick": 400
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "assault",
+          "mode": "attack",
+          "x": 36,
+          "z": -30
+        }
+      ]
+    },
+    {
+      "id": "rContact",
+      "when": {
+        "t": "areaEntered",
+        "side": 2,
+        "x": 36,
+        "z": -30,
+        "radius": 30
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Terrans at the gates!"
+        }
+      ]
+    },
+    {
+      "id": "assault",
+      "when": {
+        "t": "unitDestroyed",
+        "tag": "assault"
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Their assault is broken! Now we go to them."
+        },
+        {
+          "t": "setObjective",
+          "id": "assault",
+          "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "gun1",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "assault"
+          },
+          {
+            "t": "not",
+            "cond": {
+              "t": "structureBuilt",
+              "side": 2,
+              "structureType": "structure.human.turret",
+              "count": 1
+            }
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Their gun is down! The way is open!"
         }
       ]
     },
@@ -259,20 +375,60 @@
             "t": "allDestroyed",
             "side": 2,
             "unitType": "structure.human.lab"
+          },
+          {
+            "t": "allDestroyed",
+            "side": 2,
+            "unitType": "structure.human.air_base"
           }
         ]
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "Nothing stands. Their base is ash."
+        },
         {
           "t": "setObjective",
           "id": "base",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "padLost",
+      "when": {
+        "t": "allDestroyed",
+        "side": 1,
+        "unitType": "structure.alien.landing_pad"
+      },
+      "do": [
+        {
+          "t": "lose",
+          "reason": "padLost"
+        }
+      ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 5
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Lumen falls at the gate!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 2700,
+  "debrief": "Their base is ash and the plains are quiet. At the heart of the rift the Shard stirs, and Terran bombers hunt the brood.",
   "relations": [
     {
       "a": 1,

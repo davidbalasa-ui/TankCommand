@@ -18,10 +18,10 @@
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar",
         "unit.human.heavy_tank",
+        "structure.human.metal_station",
         "unit.human.missile_tank",
         "unit.human.repair",
         "unit.human.artillery",
@@ -34,8 +34,7 @@
         "research.human.sensors",
         "research.human.heavy_armor",
         "research.human.heavy_ordnance",
-        "research.human.field_repair",
-        "research.human.hover_drive"
+        "research.human.field_repair"
       ]
     },
     {
@@ -52,35 +51,40 @@
       "unitType": "unit.human.light_tank",
       "x": -50.0,
       "z": 42.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -46.0,
       "z": 42.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -50.0,
       "z": 46.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -46.0,
       "z": 46.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -42,
       "z": 50,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -142,7 +146,21 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Waves come from the east and north. Keep the Mender behind your line."
+          "text": "Five waves, each bigger than the last. Hold Tallis for ten minutes."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Keep the Mender behind your line. Harpoon Batteries outrange tanks."
         }
       ]
     },
@@ -155,8 +173,8 @@
       "do": [
         {
           "t": "message",
-          "speaker": "Col. Daska",
-          "text": "First wave inbound."
+          "speaker": "Ops",
+          "text": "First wave inbound from the north-east."
         },
         {
           "t": "spawn",
@@ -183,6 +201,11 @@
         "tick": 3400
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Second wave, east side!"
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -218,6 +241,11 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Third wave from the north, with an Aegis."
+        },
+        {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.alien.heavy_tank",
@@ -251,6 +279,11 @@
         "tick": 7800
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Fourth wave. Flares and a Sunfall. Keep moving!"
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -297,7 +330,7 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Last wave. Everything they have left."
+          "text": "Last wave, and it is coming from the south! Everything they have!"
         },
         {
           "t": "spawn",
@@ -336,6 +369,20 @@
       ]
     },
     {
+      "id": "r300",
+      "when": {
+        "t": "time",
+        "tick": 6000
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Five minutes gone. Halfway there."
+        }
+      ]
+    },
+    {
       "id": "padLost",
       "when": {
         "t": "allDestroyed",
@@ -362,14 +409,36 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Col. Daska",
+          "text": "Ten minutes. Tallis stands. I am proud of every one of you."
+        },
+        {
           "t": "setObjective",
           "id": "hold",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 4
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! Mender, get up here!"
+        }
+      ]
     }
   ],
   "placeholder": false,
+  "debrief": "Tallis stands. Their raiders are already turning east toward the metal seams, and we get there first.",
   "relations": [
     {
       "a": 1,

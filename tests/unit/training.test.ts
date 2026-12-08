@@ -93,25 +93,26 @@ describe('[TRN-01] training missions', () => {
     }, 120_000);
   }
 
-  it('[TRN-05] Dragonflies that run out of fuel before a Javelin comes are sent again', async () => {
+  it('[TRN-05] the Dragonflies only come once a Javelin is there to meet them', async () => {
     const row = training.find((m) => m.id === 'mission.training.5_air')!;
     let w = buildMissionWorld(data, row, 1);
     const active = (id: string): boolean => w.mission!.objectives.some((o) => o.id === id && o.status === 'active');
-    // The player builds the Airfield but no Javelin.
+    // The player builds the Airfield but no Javelin, then waits four minutes.
     const noJavelin = (c: Command): boolean => !(c.kind === 'buy' && c.itemId === 'unit.human.missile_tank');
-    while (!active('antiair') && w.tick < 5 * 60 * SEC) {
+    while (!active('javelin') && w.tick < 5 * 60 * SEC) {
       w = stepWithAi(w, botCommands(w).filter(noJavelin));
     }
-    expect(active('antiair')).toBe(true);
-    // The player stops here and buys nothing while the first pair burns its fuel.
+    expect(active('javelin')).toBe(true);
     const until = w.tick + 4 * 60 * SEC;
-    while (!w.result && w.tick < until && !w.mission!.fired.includes('moreDrones')) {
+    while (!w.result && w.tick < until) {
       w = stepWithAi(w, []);
       if (w.tick % 1000 === 0) {
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
     }
-    expect(w.mission!.fired).toContain('moreDrones');
+    // No Dragonfly has been sent, so none can run out of fuel and finish the step by itself.
+    expect(w.mission!.tags['drones'] ?? []).toEqual([]);
+    expect(active('javelin')).toBe(true);
     expect(w.result).toBeNull();
   }, 120_000);
 

@@ -18,7 +18,6 @@
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar"
       ],
@@ -42,28 +41,32 @@
       "unitType": "unit.human.light_tank",
       "x": -60.0,
       "z": 52.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -56.0,
       "z": 52.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -60.0,
       "z": 56.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -56.0,
       "z": 56.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -166,7 +169,59 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Move the Watchman ahead of your tanks. It spots enemies far beyond your guns."
+          "text": "Three posts hide in these hills. Find them before they find our convoys."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Move the Watchman ahead. It spots enemies far beyond your guns."
+        }
+      ]
+    },
+    {
+      "id": "post1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.alien.radar",
+          "count": 3
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "One post off the air. Two left."
+        }
+      ]
+    },
+    {
+      "id": "post2",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.alien.radar",
+          "count": 2
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Second post gone. One left."
         }
       ]
     },
@@ -177,6 +232,11 @@
         "tick": 4800
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Patrol coming down the middle. Two Lumens."
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -204,15 +264,36 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Last post down. They are blind out here now."
+        },
+        {
           "t": "setObjective",
           "id": "posts",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 3
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! Watch the ridgelines!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1500,
+  "debrief": "Without those posts they cannot see our roads. Time to send something big down one: the relay needs guarding.",
   "relations": [
     {
       "a": 1,

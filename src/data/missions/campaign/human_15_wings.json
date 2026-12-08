@@ -3,7 +3,7 @@
   "campaign": "human",
   "order": 15,
   "title": "Wings",
-  "briefing": "Survey drones over the rift saw something pulsing at its heart: a crystal we are calling the Shard. Before we can get near it, we need the sky. Build an Airfield, buy Falcon fighters and clear four Arcadian raiders out of the air.",
+  "briefing": "Survey drones over the rift saw something pulsing at its heart: a crystal we are calling the Shard. Before we can get near it, we need the sky. Research Aviation, put up an Airfield, and destroy the Arcadian raiders and the Aerie they fly from.",
   "mapId": "map.c_highwater",
   "sides": [
     {
@@ -11,17 +11,17 @@
       "faction": "human",
       "controller": "human",
       "ore": 1100,
-      "metal": 0,
+      "metal": 50,
       "available": [
         "unit.human.light_tank",
         "unit.human.scout",
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar",
         "unit.human.heavy_tank",
+        "structure.human.metal_station",
         "unit.human.missile_tank",
         "unit.human.repair",
         "unit.human.artillery",
@@ -37,8 +37,7 @@
         "research.human.heavy_armor",
         "research.human.heavy_ordnance",
         "research.human.field_repair",
-        "research.human.hover_drive",
-        "research.human.aviation"
+        "research.human.hover_drive"
       ]
     },
     {
@@ -55,35 +54,40 @@
       "unitType": "unit.human.light_tank",
       "x": -62.0,
       "z": 60.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -58.0,
       "z": 60.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -62.0,
       "z": 64.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.missile_tank",
       "x": -56.0,
       "z": 68.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.missile_tank",
       "x": -52.0,
       "z": 68.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -129,6 +133,12 @@
       "z": 74
     },
     {
+      "side": 1,
+      "structureType": "structure.human.metal_station",
+      "x": -90,
+      "z": 90
+    },
+    {
       "side": 2,
       "structureType": "structure.alien.air_base",
       "x": 68,
@@ -137,13 +147,23 @@
   ],
   "objectives": [
     {
+      "id": "research",
+      "text": "Research Aviation",
+      "kind": "primary"
+    },
+    {
       "id": "roost",
       "text": "Build an Airfield",
       "kind": "primary"
     },
     {
       "id": "sky",
-      "text": "Destroy the four enemy raiders",
+      "text": "Shoot down both pairs of raiders",
+      "kind": "primary"
+    },
+    {
+      "id": "nest",
+      "text": "Destroy the Aerie the raiders fly from",
       "kind": "primary"
     }
   ],
@@ -158,64 +178,41 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Buy an Airfield first: aircraft need it to land and rearm."
+          "text": "We need the sky. Research Aviation, then put up an Airfield."
         }
       ]
     },
     {
-      "id": "raid1",
+      "id": "hint4",
       "when": {
         "t": "time",
-        "tick": 1800
+        "tick": 80
       },
       "do": [
         {
           "t": "message",
-          "speaker": "Col. Daska",
-          "text": "Raiders inbound!"
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.alien.fighter",
-          "count": 2,
-          "x": 48,
-          "z": -68,
-          "tag": "sky",
-          "launch": true
-        },
-        {
-          "t": "aiOrder",
-          "tag": "sky",
-          "mode": "attack",
-          "x": -74,
-          "z": 74
+          "speaker": "Hint",
+          "text": "Tap the locked Airfield card in Build to research Aviation. It costs metal."
         }
       ]
     },
     {
-      "id": "raid2",
+      "id": "research",
       "when": {
-        "t": "time",
-        "tick": 6000
+        "t": "researchDone",
+        "side": 1,
+        "node": "research.human.aviation"
       },
       "do": [
         {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.alien.fighter",
-          "count": 2,
-          "x": 68,
-          "z": -88,
-          "tag": "sky",
-          "launch": true
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Aviation is through. Airfield and Falcons are in Build."
         },
         {
-          "t": "aiOrder",
-          "tag": "sky",
-          "mode": "attack",
-          "x": -74,
-          "z": 74
+          "t": "setObjective",
+          "id": "research",
+          "status": "done"
         }
       ]
     },
@@ -236,17 +233,97 @@
       ]
     },
     {
+      "id": "raid1",
+      "when": {
+        "t": "time",
+        "tick": 2400
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Raiders inbound! Javelins, heads up!"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.fighter",
+          "count": 2,
+          "x": 48,
+          "z": -68,
+          "tag": "sky1",
+          "launch": true
+        },
+        {
+          "t": "aiOrder",
+          "tag": "sky1",
+          "mode": "attack",
+          "x": -74,
+          "z": 74
+        }
+      ]
+    },
+    {
+      "id": "raid2",
+      "when": {
+        "t": "or",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 6000
+          },
+          {
+            "t": "and",
+            "conds": [
+              {
+                "t": "time",
+                "tick": 3200
+              },
+              {
+                "t": "unitDestroyed",
+                "tag": "sky1"
+              }
+            ]
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Second pair off their Aerie. Same heading."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.fighter",
+          "count": 2,
+          "x": 68,
+          "z": -88,
+          "tag": "sky2",
+          "launch": true
+        },
+        {
+          "t": "aiOrder",
+          "tag": "sky2",
+          "mode": "attack",
+          "x": -74,
+          "z": 74
+        }
+      ]
+    },
+    {
       "id": "sky",
       "when": {
         "t": "and",
         "conds": [
           {
-            "t": "time",
-            "tick": 6020
+            "t": "unitDestroyed",
+            "tag": "sky1"
           },
           {
             "t": "unitDestroyed",
-            "tag": "sky"
+            "tag": "sky2"
           }
         ]
       },
@@ -255,6 +332,57 @@
           "t": "setObjective",
           "id": "sky",
           "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "nest",
+      "when": {
+        "t": "allDestroyed",
+        "side": 2,
+        "unitType": "structure.alien.air_base"
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Their Aerie is burning. Nowhere left for them to land."
+        },
+        {
+          "t": "setObjective",
+          "id": "nest",
+          "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "skyOurs",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "research"
+          },
+          {
+            "t": "objectiveDone",
+            "id": "roost"
+          },
+          {
+            "t": "objectiveDone",
+            "id": "sky"
+          },
+          {
+            "t": "objectiveDone",
+            "id": "nest"
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Col. Daska",
+          "text": "The sky is ours. Now let us see that rift."
         }
       ]
     },
@@ -271,10 +399,26 @@
           "reason": "padLost"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 4
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! Watch the sky!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1500,
+  "debrief": "We own the sky over Highwater. Next, Condor bombers: four Sentinels block the road to the rift.",
   "relations": [
     {
       "a": 1,

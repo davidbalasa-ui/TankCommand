@@ -386,5 +386,6 @@
       "relation": "hostile"
     }
   ],
-  "placeholder": false
+  "placeholder": false,
+  "debrief": "Well fought. Next: metal, research, and a Lancer that fires faster."
 }

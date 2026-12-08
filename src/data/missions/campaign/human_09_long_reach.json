@@ -18,10 +18,10 @@
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar",
         "unit.human.heavy_tank",
+        "structure.human.metal_station",
         "unit.human.missile_tank",
         "unit.human.repair",
         "unit.human.artillery"
@@ -49,49 +49,56 @@
       "unitType": "unit.human.artillery",
       "x": -72.0,
       "z": 68.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.artillery",
       "x": -68.0,
       "z": 68.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -62.0,
       "z": 60.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -58.0,
       "z": 60.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -62.0,
       "z": 64.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -58.0,
       "z": 64.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -56,
       "z": 70,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -186,6 +193,12 @@
       "structureType": "structure.alien.missile_battery",
       "x": 14,
       "z": -14
+    },
+    {
+      "side": 2,
+      "structureType": "structure.alien.radar",
+      "x": 66,
+      "z": -66
     }
   ],
   "objectives": [
@@ -201,7 +214,7 @@
     },
     {
       "id": "camp",
-      "text": "Scout the camp behind the hill",
+      "text": "Destroy the spotter tower behind the hill",
       "kind": "optional"
     }
   ],
@@ -216,7 +229,21 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Longbows hit from far beyond the guns. Keep tanks in front of them to spot targets."
+          "text": "Their guns outrange our tanks. Not our Longbows. Shell that hill."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Keep a tank ahead of the Longbows to spot targets for them."
         }
       ]
     },
@@ -229,7 +256,7 @@
       "do": [
         {
           "t": "message",
-          "speaker": "Col. Daska",
+          "speaker": "Sgt. Brann",
           "text": "Counter-attack coming off the hill!"
         },
         {
@@ -253,10 +280,26 @@
     {
       "id": "ca2",
       "when": {
-        "t": "time",
-        "tick": 11200
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 11200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.radar",
+            "count": 1
+          }
+        ]
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Their spotter called it in. More coming off the hill."
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -281,6 +324,25 @@
           "mode": "attack",
           "x": -74,
           "z": 74
+        }
+      ]
+    },
+    {
+      "id": "gun1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.alien.turret",
+          "count": 4
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "First gun is gone. Keep it coming!"
         }
       ]
     },
@@ -317,17 +379,43 @@
     {
       "id": "campDone",
       "when": {
-        "t": "areaEntered",
-        "side": 1,
-        "x": 66,
-        "z": -66,
-        "radius": 14
+        "t": "allDestroyed",
+        "side": 2,
+        "unitType": "structure.alien.radar"
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Spotter is dark. They are blind behind the hill."
+        },
         {
           "t": "setObjective",
           "id": "camp",
           "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "hillClear",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "guns"
+          },
+          {
+            "t": "objectiveDone",
+            "id": "battery"
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Col. Daska",
+          "text": "Hill is clear. That is how you use a Longbow."
         }
       ]
     },
@@ -344,10 +432,26 @@
           "reason": "padLost"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 6
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! Stay out of the guns' reach!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1500,
+  "debrief": "The hill is ours and the valley road is open. Next, their camp across the Sallow Delta, and the river will not stop us.",
   "relations": [
     {
       "a": 1,

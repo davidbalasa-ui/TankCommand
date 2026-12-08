@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 20,
   "title": "Two Banners",
-  "briefing": "With their relay gone, the Coalition has hired a mercenary company to hold the rift against us. The Coalition base lies east of it, the mercenaries to the north. Destroy both Landing Pads.",
+  "briefing": "With their relay gone, the Coalition has hired a mercenary company to hold the rift against us. The mercenaries sit close by in the north; the Coalition base lies far to the south-west. Break the mercenaries first, then destroy the Coalition's Landing Pad.",
   "mapId": "map.c_rift",
   "sides": [
     {
@@ -67,120 +67,129 @@
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -86.0,
-      "z": 84.0,
-      "heading": -0.785
+      "x": 78.0,
+      "z": -34.0,
+      "heading": 2.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -82.0,
-      "z": 84.0,
-      "heading": -0.785
+      "x": 82.0,
+      "z": -34.0,
+      "heading": 2.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -86.0,
-      "z": 88.0,
-      "heading": -0.785
+      "x": 78.0,
+      "z": -30.0,
+      "heading": 2.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -82.0,
-      "z": 88.0,
-      "heading": -0.785
+      "x": 82.0,
+      "z": -30.0,
+      "heading": 2.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
-      "x": -76.0,
-      "z": 94.0,
-      "heading": -0.785
+      "x": 72.0,
+      "z": -48.0,
+      "heading": 2.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
-      "x": -72.0,
-      "z": 94.0,
-      "heading": -0.785
+      "x": 76.0,
+      "z": -48.0,
+      "heading": 2.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
-      "x": -76.0,
-      "z": 98.0,
-      "heading": -0.785
+      "x": 72.0,
+      "z": -44.0,
+      "heading": 2.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.artillery",
-      "x": -90,
-      "z": 78,
-      "heading": 0.0
+      "x": 88,
+      "z": -22,
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.missile_tank",
-      "x": -80,
-      "z": 80,
-      "heading": 0.0
+      "x": 78,
+      "z": -22,
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.ore_miner",
-      "x": -110,
-      "z": 98,
+      "x": 104,
+      "z": -34,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.tug",
-      "x": -104,
-      "z": 110,
+      "x": 100,
+      "z": -28,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.ore_miner",
-      "x": -98,
-      "z": 112,
+      "x": 104,
+      "z": -50,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.tug",
-      "x": -92,
-      "z": 108,
+      "x": 100,
+      "z": -54,
       "heading": 0.0
     },
     {
       "side": 2,
       "unitType": "unit.human.light_tank",
-      "x": 82.0,
-      "z": -42.0,
+      "x": -86.0,
+      "z": 84.0,
       "heading": 0.0
     },
     {
       "side": 2,
       "unitType": "unit.human.light_tank",
-      "x": 86.0,
-      "z": -42.0,
+      "x": -82.0,
+      "z": 84.0,
       "heading": 0.0
     },
     {
       "side": 2,
       "unitType": "unit.human.light_tank",
-      "x": 82.0,
-      "z": -38.0,
+      "x": -86.0,
+      "z": 88.0,
       "heading": 0.0
     },
     {
       "side": 2,
       "unitType": "unit.human.ore_miner",
-      "x": 104,
-      "z": -36,
+      "x": -110,
+      "z": 98,
       "heading": 0.0
     },
     {
@@ -216,20 +225,20 @@
     {
       "side": 1,
       "structureType": "structure.alien.landing_pad",
-      "x": -100,
-      "z": 100
-    },
-    {
-      "side": 2,
-      "structureType": "structure.human.landing_pad",
       "x": 96,
       "z": -40
     },
     {
       "side": 2,
+      "structureType": "structure.human.landing_pad",
+      "x": -100,
+      "z": 100
+    },
+    {
+      "side": 2,
       "structureType": "structure.human.turret",
-      "x": 78,
-      "z": -36
+      "x": -82,
+      "z": 96
     },
     {
       "side": 3,
@@ -246,13 +255,13 @@
   ],
   "objectives": [
     {
-      "id": "a",
-      "text": "Destroy the eastern Coalition pad",
+      "id": "mercs",
+      "text": "Destroy the mercenaries' Landing Pad in the north",
       "kind": "primary"
     },
     {
-      "id": "b",
-      "text": "Destroy the northern mercenary pad",
+      "id": "coalition",
+      "text": "Destroy the Coalition Landing Pad in the south-west",
       "kind": "primary"
     }
   ],
@@ -267,27 +276,43 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "The northern mercenaries are the weaker pack. Break them first."
+          "text": "The Coalition paid hired guns to guard the rift. Break the hired ones first."
         }
       ]
     },
     {
-      "id": "a",
+      "id": "hint4",
       "when": {
-        "t": "allDestroyed",
-        "side": 2,
-        "unitType": "structure.human.landing_pad"
+        "t": "time",
+        "tick": 80
       },
       "do": [
         {
-          "t": "setObjective",
-          "id": "a",
-          "status": "done"
+          "t": "message",
+          "speaker": "Hint",
+          "text": "The mercenaries are close, to the north. The Coalition lies far to the south-west."
         }
       ]
     },
     {
-      "id": "b",
+      "id": "rContact",
+      "when": {
+        "t": "areaEntered",
+        "side": 3,
+        "x": 96,
+        "z": -40,
+        "radius": 40
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Hired tanks at the Ring!"
+        }
+      ]
+    },
+    {
+      "id": "mercs",
       "when": {
         "t": "allDestroyed",
         "side": 3,
@@ -295,15 +320,113 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "The hired ones flee! They will not die for Coalition pay."
+        },
+        {
+          "t": "setRelation",
+          "a": 1,
+          "b": 3,
+          "relation": "neutral"
+        },
+        {
           "t": "setObjective",
-          "id": "b",
+          "id": "mercs",
           "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "r300",
+      "when": {
+        "t": "time",
+        "tick": 6000
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Coalition tanks gather in the south-west."
+        }
+      ]
+    },
+    {
+      "id": "coalition",
+      "when": {
+        "t": "allDestroyed",
+        "side": 2,
+        "unitType": "structure.human.landing_pad"
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "The Coalition pad burns!"
+        },
+        {
+          "t": "setObjective",
+          "id": "coalition",
+          "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "both",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "mercs"
+          },
+          {
+            "t": "objectiveDone",
+            "id": "coalition"
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "Both banners have fallen."
+        }
+      ]
+    },
+    {
+      "id": "padLost",
+      "when": {
+        "t": "allDestroyed",
+        "side": 1,
+        "unitType": "structure.alien.landing_pad"
+      },
+      "do": [
+        {
+          "t": "lose",
+          "reason": "padLost"
+        }
+      ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 8
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Lumen falls! Keep the brood together!"
         }
       ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 3000,
+  "debrief": "Both banners are torn down and the rift is ours to reach. Only the citadel's ring of guns still stands before Vesper.",
   "relations": [
     {
       "a": 1,

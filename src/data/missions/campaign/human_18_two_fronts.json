@@ -3,7 +3,7 @@
   "campaign": "human",
   "order": 18,
   "title": "Two Fronts",
-  "briefing": "The swarm is pushing for two colonies: Ashby in the west and Corran in the south. Hold both for twelve minutes. The waves switch between them, so split your forces or move fast.",
+  "briefing": "The swarm is pushing for two colonies: Ashby in the west and Corran in the south. Hold both for twelve minutes and beat the last wave. The waves switch between them, so split your forces or move fast.",
   "mapId": "map.c_twin_colonies",
   "sides": [
     {
@@ -18,10 +18,10 @@
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar",
         "unit.human.heavy_tank",
+        "structure.human.metal_station",
         "unit.human.missile_tank",
         "unit.human.repair",
         "unit.human.artillery",
@@ -56,56 +56,64 @@
       "unitType": "unit.human.light_tank",
       "x": -74.0,
       "z": -12.0,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -70.0,
       "z": -12.0,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -74.0,
       "z": -8.0,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -12.0,
       "z": 70.0,
-      "heading": -1.57
+      "heading": -1.57,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -8.0,
       "z": 70.0,
-      "heading": -1.57
+      "heading": -1.57,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -12.0,
       "z": 74.0,
-      "heading": -1.57
+      "heading": -1.57,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -68,
       "z": -2,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -2,
       "z": 68,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -177,7 +185,7 @@
   "objectives": [
     {
       "id": "hold",
-      "text": "Hold both colonies for 12 minutes",
+      "text": "Hold both colonies for 12 minutes and beat the last wave",
       "kind": "primary"
     }
   ],
@@ -192,7 +200,21 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Watch both colonies. The first wave hits Ashby in one minute."
+          "text": "Ashby and Corran both. The waves switch between them. Move fast."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Save each colony's force as a group, so you can switch with one tap."
         }
       ]
     },
@@ -203,6 +225,11 @@
         "tick": 1200
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "First wave, heading for Ashby."
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -228,6 +255,11 @@
         "tick": 3000
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Next one is going for Corran!"
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -408,6 +440,11 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Big wave for Ashby! Flares with it!"
+        },
+        {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.alien.light_tank",
@@ -451,6 +488,11 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Last wave, heading for Corran. Beat it and we are done."
+        },
+        {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.alien.light_tank",
@@ -487,6 +529,20 @@
       ]
     },
     {
+      "id": "r360",
+      "when": {
+        "t": "time",
+        "tick": 7200
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Col. Daska",
+          "text": "Halfway. Both colonies still standing."
+        }
+      ]
+    },
+    {
       "id": "padLost",
       "when": {
         "t": "not",
@@ -512,19 +568,50 @@
     {
       "id": "held",
       "when": {
-        "t": "time",
-        "tick": 14400
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 14400
+          },
+          {
+            "t": "unitDestroyed",
+            "tag": "w7"
+          }
+        ]
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Col. Daska",
+          "text": "Both colonies stand. You held them both."
+        },
         {
           "t": "setObjective",
           "id": "hold",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 7
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! Close the gap!"
+        }
+      ]
     }
   ],
   "placeholder": false,
+  "debrief": "Ashby and Corran stand. The Shard has grown spires near the rift, and we need eyes on what lies beyond them.",
   "relations": [
     {
       "a": 1,
