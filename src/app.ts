@@ -208,6 +208,23 @@ const TITLE_MOOD = {
   reflectionIntensity: 0.4,
 } as const;
 
+/** Why research or an upgrade can't start, in the player's words (the sim gives codes). */
+const PLAIN_REASONS: Record<string, string> = {
+  unknownNode: 'Not available',
+  alreadyDone: 'Done',
+  alreadyResearching: 'Researching',
+  researchBusy: 'After the current research',
+  unaffordable: 'Cannot afford',
+  unknownTarget: 'Not available',
+  notAvailable: 'Not for this vehicle',
+  alreadyHave: 'Owned',
+  notResearched: 'Not researched',
+};
+
+function plainReason(code: string | null): string | null {
+  return code === null ? null : (PLAIN_REASONS[code] ?? 'Not available');
+}
+
 /** The slow-motion finish: sim speed and how long it lasts before the results come up. */
 const FINALE_SPEED = 0.3;
 const FINALE_MS = 1500;
@@ -674,6 +691,7 @@ export class App {
     if (id !== 'results') {
       this.finale = null;
     }
+    pushLog('info', `Screen: ${id}`);
     if (id === 'loading') {
       this.startSkirmish();
     }
@@ -1118,8 +1136,7 @@ export class App {
         } else if (view?.state === 'short') {
           reason = 'Cannot afford';
         } else {
-          const code = researchRejection(world, 1, node.id);
-          reason = code === null ? null : code;
+          reason = plainReason(researchRejection(world, 1, node.id));
         }
         return {
           id: node.id,
@@ -1167,9 +1184,9 @@ export class App {
           const code = have ? null : upgradeRejection(world, 1, unit.id, kind);
           return {
             kind,
-            label: `${labels[kind]} ${UPGRADE_COST_ORE}O ${UPGRADE_COST_METAL}M`,
+            label: `${labels[kind]} · ${UPGRADE_COST_ORE} ore, ${UPGRADE_COST_METAL} metal`,
             have,
-            reason: code,
+            reason: plainReason(code),
           };
         });
         return {
