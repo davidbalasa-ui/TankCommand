@@ -278,6 +278,10 @@ export function updateAir(world: WorldState): void {
       continue;
     }
     if (air.mode === 'flying') {
+      if (!air.sortie && (unit.order.kind === 'attack' || unit.order.kind === 'attackMove') && scriptedSide(world, unit.owner)) {
+        // Mission aircraft remember their strike from the start, to fly it again and again.
+        rememberSortie(world, unit);
+      }
       let home = homeBase(world, unit);
       if (!home) {
         // Its base is gone: adopt the nearest other one now, not when the tank is nearly dry.

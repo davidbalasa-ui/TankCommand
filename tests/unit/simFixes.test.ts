@@ -230,6 +230,34 @@ describe('[SIM-FIX] aircraft', () => {
     expect(unit(world, jet)?.hp).toBe(90);
   });
 
+  it('[SIM-FIX] mission aircraft fly their strike again after rearming', () => {
+    const sides: SideState[] = [
+      { player: 1, controller: 'human', team: 1, groupId: null, provokable: false, forgiveAfterSec: null },
+      { player: 2, controller: 'none', team: 2, groupId: null, provokable: false, forgiveAfterSec: null },
+    ];
+    let world = build({
+      units: [{ owner: 2, typeId: 'unit.test.fighter', x: 40, z: 40 }],
+      sides,
+      structures: [
+        { owner: 1, typeId: 'structure.test.pad', x: -60, z: -60 },
+        { owner: 2, typeId: 'structure.test.air_base', x: 40, z: 40 },
+      ],
+    });
+    const jet = idOf(world, 'unit.test.fighter', 2);
+    world = run(world, [{ kind: 'attackMove', issuer: 2, unitIds: [jet], x: -40, z: 40 }], 1);
+    expect(unit(world, jet)?.air?.mode).toBe('flying');
+    const modes: string[] = [];
+    for (let i = 0; i < 80 * SEC; i += 1) {
+      world = step(world, []);
+      const mode = unit(world, jet)?.air?.mode ?? 'gone';
+      if (modes[modes.length - 1] !== mode) {
+        modes.push(mode);
+      }
+    }
+    // Out, home to rearm, and out again: it does not park for good.
+    expect(modes.slice(0, 4)).toEqual(['flying', 'returning', 'rearming', 'flying']);
+  });
+
   it('[SIM-FIX] a fighter that cannot hurt buildings does not stall beside one on an attack-move', () => {
     let world = build({
       units: [{ owner: 1, typeId: 'unit.test.fighter', x: -30, z: 0 }],

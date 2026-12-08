@@ -1678,6 +1678,8 @@ export function step(world: WorldState, commands: readonly Command[]): WorldStat
     updateMission(next, {
       attackMove: (target, side, unitIds, x, z) => {
         applyAttackMoveCommand(target, { kind: 'attackMove', tick: target.tick + 1, issuer: side, unitIds, x, z });
+        // Mission aircraft waiting on the ground take off for it.
+        afterPlayerOrder(target, ownedUnits(target, side, unitIds));
       },
     });
   } else {
