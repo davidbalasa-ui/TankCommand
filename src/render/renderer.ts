@@ -863,6 +863,8 @@ export class RenderView {
   private chevrons: THREE.InstancedMesh | null = null;
   private readonly chevronMatrix = new THREE.Matrix4();
   private readonly chevronScale = new THREE.Vector3();
+  /** The camera's screen-up direction in the world, for stacking chevrons above the health bar. */
+  private readonly chevronUp = new THREE.Vector3();
   /** Seconds of real time since the view started, for pulses (instead of counting frames). */
   private clock = 0;
   /** Player 1's ore gathered so far, to show "+N" when a delivery lands in the account. */
@@ -2362,7 +2364,9 @@ export class RenderView {
         continue;
       }
       const root = visual.root.position;
-      const top = root.y + 2.4 * visual.root.scale.y + 0.3;
+      // The health bar sits at overheadY; the chevrons stack on screen just above it, so a
+      // damaged or selected veteran shows both instead of the bar hiding the rank.
+      const top = this.overheadY(unit, visual);
       if (!this.onScreen(root.x, top, root.z)) {
         continue;
       }
@@ -2378,8 +2382,11 @@ export class RenderView {
       // Sized with the zoom so they stay readable without crowding a close-up.
       const size = clamp(this.rtsCamera.distance * 0.022, 0.55, 2.2);
       this.chevronScale.set(size, size, size);
+      const up = this.chevronUp.set(0, 1, 0).applyQuaternion(camera);
       for (let i = 0; i < rank; i += 1) {
-        this.scratch2.set(root.x, top + i * size * 0.3, root.z);
+        // Half a bar, the chevron's lower edge and a small gap, then one chevron step per rank.
+        const lift = size * (0.55 + i * 0.36);
+        this.scratch2.set(root.x + up.x * lift, top + up.y * lift, root.z + up.z * lift);
         this.chevronMatrix.compose(this.scratch2, camera, this.chevronScale);
         this.chevrons.setMatrixAt(count, this.chevronMatrix);
         count += 1;

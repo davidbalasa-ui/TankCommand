@@ -459,7 +459,14 @@ p {
 
 .setting-row input[type='range'] {
   flex: 1;
+  min-width: 0;
   min-height: 44px;
+}
+
+/* The slider labels share one width, so every slider starts and ends in line. */
+.settings-sliders .setting-row > span:first-child {
+  flex: none;
+  width: 104px;
 }
 
 .setting-row input[type='checkbox'] {
@@ -1688,6 +1695,9 @@ button.corner-action {
 }
 
 .selection-name {
+  /* The name keeps its room; the role gives way first. */
+  flex: none;
+  max-width: 70%;
   font-size: 14px;
   font-weight: 800;
   white-space: nowrap;
@@ -1696,9 +1706,12 @@ button.corner-action {
 }
 
 .selection-role {
+  min-width: 0;
   font-size: 12px;
   color: var(--dim);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hud-shell .bar {
@@ -2236,7 +2249,6 @@ button.corner-action {
 .hud-shell.build-open .hud-selection,
 .hud-shell.build-open .hud-dock,
 .hud-shell.build-open .hud-clockbar,
-.hud-shell.build-open .hud-corner,
 .hud-shell.base-open .hud-groups,
 .hud-shell.base-open .hud-commandbar,
 .hud-shell.base-open .hud-selection,
@@ -2985,7 +2997,13 @@ button.corner-action {
 }
 
 .hud-build-panel .build-card .card-thumb {
-  inset: 0 0 46px;
+  /* In the card's column, above the name: the picture takes what the three text lines leave and
+   * never runs under them. The whole model shows (contain), not a crop of its middle. */
+  position: relative;
+  inset: auto;
+  flex: 1 1 auto;
+  min-height: 30px;
+  background-size: contain;
 }
 
 .hud-build-panel .card-role {
@@ -4529,9 +4547,12 @@ body:has(.screen.overlay) .alert-edge-flash {
 
 /* ---------- Resource bar: idle workers and the legend ---------- */
 .hud-shell button.hud-idle {
-  height: 34px;
+  /* A 44 px touch target (the bar's full height) around a 34 px amber pill. */
+  position: relative;
+  isolation: isolate;
+  height: 44px;
   min-width: 44px;
-  min-height: 0;
+  min-height: 44px;
   margin: 0 2px 0 6px;
   padding: 0 8px;
   display: flex;
@@ -4540,8 +4561,17 @@ body:has(.screen.overlay) .alert-edge-flash {
   font-size: 13px;
   font-weight: 800;
   color: #241600;
-  background: var(--amber);
+  background: transparent;
   border: 0;
+  border-radius: 8px;
+}
+
+.hud-shell button.hud-idle::before {
+  content: '';
+  position: absolute;
+  inset: 5px 0;
+  z-index: -1;
+  background: var(--amber);
   border-radius: 8px;
 }
 
@@ -4941,6 +4971,7 @@ body:has(.screen.overlay) .alert-edge-flash {
 
 /* Veterancy on the single-unit panel: rank name and kills, gold once the unit has a rank. */
 .selection-rank {
+  flex: none;
   font-size: 11px;
   font-weight: 700;
   color: var(--dim);
@@ -4949,4 +4980,9 @@ body:has(.screen.overlay) .alert-edge-flash {
 
 .selection-rank:not([data-rank='0']) {
   color: #f2c94c;
+}
+
+.selection-status .under-fire {
+  font-weight: 700;
+  color: #ff7b7b;
 }

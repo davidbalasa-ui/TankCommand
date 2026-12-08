@@ -1372,14 +1372,14 @@ export class Hud implements HudHandle {
     // Veterancy: gold chevrons (one per rank) and the kill count, once the unit has a kill.
     const rank = el('span', 'selection-rank');
     rank.hidden = true;
-    head.append(el('span', 'selection-name', this.unitLabel(unit.typeId)), el('span', 'selection-role', role), rank);
+    head.append(el('span', 'selection-name', this.unitLabel(unit.typeId)), el('span', 'selection-role', role));
     const hp = el('div', 'bar');
     const hpInner = el('i', '');
     hp.append(hpInner);
     const statusRow = el('div', 'selection-status');
     const status = el('span', '');
     const cargoText = el('span', 'selection-cargo-text');
-    statusRow.append(status, cargoText);
+    statusRow.append(status, cargoText, rank);
     const cargo = el('div', 'bar thin');
     const cargoFill = el('i', '');
     cargo.append(cargoFill);
@@ -1419,16 +1419,19 @@ export class Hud implements HudHandle {
       cargo = null;
     }
     // Hit in the last two seconds (the sim keeps who hit it and when).
-    if (unit.lastHitTick !== undefined && world.tick - unit.lastHitTick <= UNDER_FIRE_TICKS) {
-      status = `Under fire · ${status}`;
+    const underFire = unit.lastHitTick !== undefined && world.tick - unit.lastHitTick <= UNDER_FIRE_TICKS;
+    if (underFire) {
+      status = 'Under fire';
     }
+    refs.status.classList.toggle('under-fire', underFire);
     if (refs.status.textContent !== status) {
       refs.status.textContent = status;
     }
     const kills = unit.kills ?? 0;
     const rankName = RANK_NAMES[Math.min(3, unit.rank ?? 0)] ?? '';
     const killText = `${kills} ${kills === 1 ? 'kill' : 'kills'}`;
-    const rankText = kills > 0 ? (rankName ? `${rankName} · ${killText}` : killText) : '';
+    // Short, so the status beside it keeps its room: "Veteran (4)", or "1 kill" before a rank.
+    const rankText = kills > 0 ? (rankName ? `${rankName} (${kills})` : killText) : '';
     refs.rank.hidden = kills === 0;
     if (refs.rank.textContent !== rankText) {
       refs.rank.textContent = rankText;
