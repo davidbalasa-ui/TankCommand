@@ -145,6 +145,12 @@
       "structureType": "structure.human.missile_battery",
       "x": -58,
       "z": 70
+    },
+    {
+      "side": 2,
+      "structureType": "structure.human.turret",
+      "x": -60,
+      "z": 56
     }
   ],
   "objectives": [
@@ -212,8 +218,19 @@
     {
       "id": "wing1",
       "when": {
-        "t": "time",
-        "tick": 2000
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 1200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.air_base",
+            "count": 1
+          }
+        ]
       },
       "do": [
         {
@@ -243,24 +260,35 @@
     {
       "id": "wing2",
       "when": {
-        "t": "or",
+        "t": "and",
         "conds": [
           {
-            "t": "time",
-            "tick": 5600
-          },
-          {
-            "t": "and",
+            "t": "or",
             "conds": [
               {
                 "t": "time",
-                "tick": 2800
+                "tick": 4200
               },
               {
-                "t": "unitDestroyed",
-                "tag": "bombers1"
+                "t": "and",
+                "conds": [
+                  {
+                    "t": "time",
+                    "tick": 2000
+                  },
+                  {
+                    "t": "unitDestroyed",
+                    "tag": "bombers1"
+                  }
+                ]
               }
             ]
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.air_base",
+            "count": 1
           }
         ]
       },
@@ -292,15 +320,35 @@
     {
       "id": "bombers",
       "when": {
-        "t": "and",
+        "t": "or",
         "conds": [
           {
-            "t": "unitDestroyed",
-            "tag": "bombers1"
+            "t": "and",
+            "conds": [
+              {
+                "t": "unitDestroyed",
+                "tag": "bombers1"
+              },
+              {
+                "t": "unitDestroyed",
+                "tag": "bombers2"
+              }
+            ]
           },
           {
-            "t": "unitDestroyed",
-            "tag": "bombers2"
+            "t": "and",
+            "conds": [
+              {
+                "t": "allDestroyed",
+                "side": 2,
+                "unitType": "structure.human.air_base"
+              },
+              {
+                "t": "allDestroyed",
+                "side": 2,
+                "unitType": "unit.human.bomber"
+              }
+            ]
           }
         ]
       },

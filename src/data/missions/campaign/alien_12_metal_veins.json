@@ -226,14 +226,25 @@
     {
       "id": "press1",
       "when": {
-        "t": "time",
-        "tick": 8400
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 7200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.metal_station",
+            "count": 1
+          }
+        ]
       },
       "do": [
         {
           "t": "message",
           "speaker": "Hive",
-          "text": "The Terrans gather to strike back. Every moment we wait, they grow."
+          "text": "While their stations drink, the Terrans keep sending more. Break them."
         },
         {
           "t": "spawn",
@@ -256,8 +267,19 @@
     {
       "id": "press2",
       "when": {
-        "t": "time",
-        "tick": 9600
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 8700
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.metal_station",
+            "count": 1
+          }
+        ]
       },
       "do": [
         {
@@ -281,8 +303,19 @@
     {
       "id": "press3",
       "when": {
-        "t": "time",
-        "tick": 10800
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 10200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.metal_station",
+            "count": 1
+          }
+        ]
       },
       "do": [
         {
@@ -324,8 +357,19 @@
     {
       "id": "press4",
       "when": {
-        "t": "time",
-        "tick": 12000
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 11700
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.metal_station",
+            "count": 1
+          }
+        ]
       },
       "do": [
         {
@@ -358,8 +402,19 @@
     {
       "id": "press5",
       "when": {
-        "t": "time",
-        "tick": 13200
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 13200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.metal_station",
+            "count": 1
+          }
+        ]
       },
       "do": [
         {
@@ -392,8 +447,19 @@
     {
       "id": "press6",
       "when": {
-        "t": "time",
-        "tick": 14400
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 14700
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.metal_station",
+            "count": 1
+          }
+        ]
       },
       "do": [
         {
@@ -435,8 +501,19 @@
     {
       "id": "press7",
       "when": {
-        "t": "time",
-        "tick": 15600
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 16200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.metal_station",
+            "count": 1
+          }
+        ]
       },
       "do": [
         {
@@ -478,8 +555,19 @@
     {
       "id": "press8",
       "when": {
-        "t": "time",
-        "tick": 16800
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 17700
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.metal_station",
+            "count": 1
+          }
+        ]
       },
       "do": [
         {

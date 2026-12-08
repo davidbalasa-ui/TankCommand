@@ -1285,7 +1285,8 @@ def act2_human():
             [
                 T('intro', at(0), msg('Take all three seams. Whatever we do not hold, they will use.', f)),
                 hint_at(4, 'Our home seams are full, so new stations head east. Tap a marked seam to steer one.'),
-                *pressure(f, (66, -66), (hx, hz), start=420, every=60),
+                *pressure(f, (66, -66), (hx, hz), start=360, cond=built(2, E['station']),
+                           text=('While their siphons drink, they can pay for more troops. They are coming.', 'ops')),
                 T('hover', all_of(at(12), {'t': 'not', 'cond': {'t': 'researchDone', 'side': 1,
                                                                  'node': f'research.{f}.hover_drive'}}),
                   hint('Skimmers still locked? The seams pay for Hover Drive.')),
@@ -1364,14 +1365,15 @@ def act2_human():
             'map.c_iron_gate',
             [player_side(f, 1200, available=avail(f, *ACT2_UNITS, 'missile', 'artillery', 'battery', 'repair', 'hover'),
                          research_done=research(f, *ACT2_BASE, 'artillery', 'repair', 'hover')),
-             # The enemy's starting army (700) just meets Normal's attack threshold, so it comes
+             # The enemy's starting army (730: five Lumens at 90 and an Aegis at 280, since the
+             # faction pass made Arcadians cheaper) just meets Normal's attack threshold, so it comes
              # straight at the player at once: its attack size may vary only downward, or on half
              # the seeds it would sit behind the ridges instead and the mission would be far harder.
              enemy_side(e, 'ai', ore=0, metal=100, difficulty='normal', ai_attack_scale=(0.8, 1.0))],
             [U(1, R['light'], x, z, -0.785) for x, z in spread(hx + 14, hz - 14, 4)]
             + [U(1, R['heavy'], x, z, -0.785) for x, z in spread(hx + 24, hz - 4, 2)]
             + [U(1, R['miner'], hx - 10, hz - 2), U(1, R['tug'], hx - 4, hz + 10), U(1, R['radar'], hx + 4, hz - 4)]
-            + [U(2, E['light'], x, z, 2.356) for x, z in spread(ex - 12, ez + 12, 4)]
+            + [U(2, E['light'], x, z, 2.356) for x, z in spread(ex - 12, ez + 12, 5)]
             + [U(2, E['heavy'], ex - 18, ez + 2, 2.356), U(2, E['miner'], ex + 8, ez - 4), U(2, E['tug'], ex + 4, ez - 10)],
             [S(1, R['pad'], hx, hz), S(2, E['pad'], ex, ez), S(2, E['turret'], ex - 26, ez + 6),
              S(2, E['turret'], ex - 6, ez + 26), S(2, E['battery'], ex - 18, ez + 18), S(2, E['tower_radar'], ex + 14, ez + 10)],
@@ -1588,7 +1590,8 @@ def act2_alien():
             [
                 T('intro', at(0), msg('Terran siphons drink from all three veins. Break them, then drink.', f)),
                 hint_at(4, 'Destroy a Metal Station, then grow a Siphon and steer it to that vein.'),
-                *pressure(f, (-62, 30), (nx, nz), start=420, every=60),
+                *pressure(f, (-62, 30), (nx, nz), start=360, cond=built(2, E['station']),
+                           text=('While their stations drink, the Terrans keep sending more. Break them.', 'ops')),
                 T('shard', at(150), msg('Something sings beneath the rift. Crystal grows there, and it is not ours.', f, 'ops')),
                 T('r1', at(200), msg('Outriders, making for the near vein!', f, 'field'),
                   spawn(2, E['scout'], 2, -62, 30, tag='r1'), attack('r1', *sites[0])),
@@ -1666,11 +1669,13 @@ def act2_alien():
             'With the Iron Colonel dead, the Terrans are leaderless and afraid, and they will try to break our '
             'gate. Hold them at the gaps, then break out and leave nothing of their base standing.',
             'map.c_iron_gate',
-            [player_side(f, 1000, available=avail(f, *ACT2_UNITS, 'missile', 'artillery', 'battery', 'repair', 'hover'),
+            # Since the faction pass made Arcadian armour lighter, the brood holds the gate with a
+            # third Aegis and more ore (with two and 1000 the scripted beginner lost the breakout).
+            [player_side(f, 1200, available=avail(f, *ACT2_UNITS, 'missile', 'artillery', 'battery', 'repair', 'hover'),
                          research_done=research(f, *ACT2_BASE, 'artillery', 'repair', 'hover')),
              enemy_side(e, 'ai', ore=200, metal=100, difficulty='normal', ai_attack_scale=(0.8, 1.0))],
             [U(1, R['light'], x, z, 2.356) for x, z in spread(hx - 12, hz + 12, 4)]
-            + [U(1, R['heavy'], x, z, 2.356) for x, z in spread(hx - 18, hz + 2, 2)]
+            + [U(1, R['heavy'], x, z, 2.356) for x, z in spread(hx - 18, hz + 2, 3)]
             + [U(1, R['miner'], hx + 8, hz - 4), U(1, R['tug'], hx + 4, hz - 10), U(1, R['radar'], hx - 4, hz + 4)]
             + [U(2, E['light'], x, z, -0.785, tag='assault') for x, z in spread(ex + 14, ez - 14, 4)]
             + [U(2, E['heavy'], ex + 24, ez - 4, -0.785, tag='assault'),
@@ -1760,11 +1765,15 @@ def act3_human():
                 T('research', {'t': 'researchDone', 'side': 1, 'node': f'research.{f}.aviation'},
                   msg('Aviation is through. Airfield and Falcons are in Build.', f, 'ops'), done('research')),
                 T('roost', built(1, R['air_base']), done('roost')),
-                T('raid1', w1, msg('Raiders inbound! Javelins, heads up!', f, 'field'),
+                # Raiders only take off while their Aerie stands; burn it first and the sky is
+                # clear once whatever is still up has been shot down (or run dry and fallen).
+                T('raid1', all_of(w1, built(2, E['air_base'])), msg('Raiders inbound! Javelins, heads up!', f, 'field'),
                   spawn(2, E['fighter'], 2, ex - 20, ez, tag=t1, launch=True), attack(t1, hx, hz)),
-                T('raid2', w2, msg('Second pair off their Aerie. Same heading.', f, 'ops'),
+                T('raid2', all_of(w2, built(2, E['air_base'])), msg('Second pair off their Aerie. Same heading.', f, 'ops'),
                   spawn(2, E['fighter'], 2, ex, ez - 20, tag=t2, launch=True), attack(t2, hx, hz)),
-                T('sky', all_of(gone(t1), gone(t2)), done('sky')),
+                T('sky', any_of(all_of(gone(t1), gone(t2)),
+                                all_of({'t': 'allDestroyed', 'side': 2, 'unitType': E['air_base']},
+                                       {'t': 'allDestroyed', 'side': 2, 'unitType': E['fighter']})), done('sky')),
                 T('nest', {'t': 'allDestroyed', 'side': 2, 'unitType': E['air_base']},
                   msg('Their Aerie is burning. Nowhere left for them to land.', f, 'field'), done('nest')),
                 T('skyOurs', all_of(*[obj_done(o) for o in ('research', 'roost', 'sky', 'nest')]),
@@ -2061,7 +2070,7 @@ def act3_alien():
     # the south-west; Dragonflies and Flares bring them down, and the Airfield has to burn.
     hx, hz = HIGH_ENEMY
     ex, ez = HIGH_HOME
-    (b1, w1), (b2, w2) = raid_waves('bombers', 100, 180, 2)
+    (b1, w1), (b2, w2) = raid_waves('bombers', 60, 150, 2)
     mission(f, 15, 'hive_roost', 'Aerie',
             'At the heart of the rift the Shard has stirred, and its crystals burn brood and Terran alike. '
             'Terran Condors now bomb the nest from an Airfield in the south-west. Grow an Aerie, raise '
@@ -2072,7 +2081,8 @@ def act3_alien():
             + [U(1, R['missile'], x, z, 2.356) for x, z in spread(hx - 20, hz + 4, 2)]
             + [U(1, R['miner'], hx + 10, hz + 2), U(1, R['tug'], hx + 4, hz - 10), U(1, R['tug'], hx - 2, hz - 10)]
             + [U(2, E['light'], x, z, -0.785) for x, z in spread(ex + 12, ez - 10, 2)],
-            [S(1, R['pad'], hx, hz), S(2, E['air_base'], ex, ez), S(2, E['battery'], ex + 16, ez - 4)],
+            [S(1, R['pad'], hx, hz), S(2, E['air_base'], ex, ez), S(2, E['battery'], ex + 16, ez - 4),
+             S(2, E['turret'], ex + 14, ez - 18)],
             [('roost', 'Grow an Aerie', 'primary'),
              ('bombers', 'Bring down both Condor wings', 'primary'),
              ('field', 'Destroy the Terran Airfield', 'primary')],
@@ -2080,11 +2090,15 @@ def act3_alien():
                 T('intro', at(0), msg('Terran bombers hunt the brood. Grow an Aerie and raise Dragonflies.', f)),
                 hint_at(4, 'Dragonflies hunt only fliers. Flares can hit them too.'),
                 T('roost', built(1, R['air_base']), done('roost')),
-                T('wing1', w1, msg('Condors overhead! They want the Ring!', f, 'field'),
+                # Bombers only take off while their Airfield stands (once it burns, whatever is
+                # still up runs dry and falls); the objective is met either way.
+                T('wing1', all_of(w1, built(2, E['air_base'])), msg('Condors overhead! They want the Ring!', f, 'field'),
                   spawn(2, E['bomber'], 2, ex + 20, ez, tag=b1, launch=True), attack(b1, hx, hz)),
-                T('wing2', w2, msg('More bombers rising from their Airfield.', f, 'ops'),
+                T('wing2', all_of(w2, built(2, E['air_base'])), msg('More bombers rising from their Airfield.', f, 'ops'),
                   spawn(2, E['bomber'], 2, ex, ez - 20, tag=b2, launch=True), attack(b2, hx, hz)),
-                T('bombers', all_of(gone(b1), gone(b2)), done('bombers')),
+                T('bombers', any_of(all_of(gone(b1), gone(b2)),
+                                    all_of({'t': 'allDestroyed', 'side': 2, 'unitType': E['air_base']},
+                                           {'t': 'allDestroyed', 'side': 2, 'unitType': E['bomber']})), done('bombers')),
                 T('field', {'t': 'allDestroyed', 'side': 2, 'unitType': E['air_base']},
                   msg('Their Airfield burns. The bombers have no home.', f, 'field'), done('field')),
                 T('skyOurs', all_of(*[obj_done(o) for o in ('roost', 'bombers', 'field')]),

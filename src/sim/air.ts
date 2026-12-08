@@ -7,6 +7,17 @@ const DT = 1 / SIM_TICK_HZ;
 const LAND_DISTANCE = 1.5;
 const FUEL_MARGIN = 1.25;
 const DEFAULT_TARGETS: readonly WeaponTarget[] = ['ground', 'structure'];
+/**
+ * homeId of an aircraft whose base was destroyed with no other to go to. Unlike null (a mission
+ * raider flown in with no base at all, which flies on for ever) it still burns fuel and falls out
+ * of the sky when the tank runs dry: a mission's Condors used to fly on for ever once their
+ * Airfield burned, bombing a player who had no anti-air left.
+ */
+const LOST_BASE = -1;
+
+function homelessId(previous: number | null): number | null {
+  return previous === null ? null : LOST_BASE;
+}
 
 export function isAirborne(unit: UnitState): boolean {
   return unit.air !== null && (unit.air.mode === 'flying' || unit.air.mode === 'returning');
@@ -120,7 +131,9 @@ export function assignHome(world: WorldState, unit: UnitState): void {
   if (!unit.air) {
     return;
   }
-  const base = nearestBase(world, unit, true);
+  // A full base still takes in a mission's aircraft rather than leaving them homeless (free
+  // flight, which never ends): bought aircraft never get here without a free slot.
+  const base = nearestBase(world, unit, true) ?? nearestBase(world, unit, false);
   if (base) {
     unit.air.homeId = base.id;
     unit.x = base.x;
@@ -228,7 +241,7 @@ function sendHome(world: WorldState, unit: UnitState): void {
   let home = world.structures.find((s) => s.id === air.homeId && s.hp > 0) ?? null;
   if (!home) {
     home = nearestBase(world, unit, false);
-    air.homeId = home ? home.id : null;
+    air.homeId = home ? home.id : homelessId(air.homeId);
   }
   if (!home) {
     return;
@@ -249,7 +262,7 @@ export function updateAir(world: WorldState): void {
       const homeAlive = world.structures.some((s) => s.id === air.homeId && s.hp > 0);
       if (!homeAlive) {
         const base = nearestBase(world, unit, true);
-        air.homeId = base ? base.id : null;
+        air.homeId = base ? base.id : homelessId(air.homeId);
         if (base) {
           unit.x = base.x;
           unit.z = base.z;
@@ -286,7 +299,7 @@ export function updateAir(world: WorldState): void {
       if (!home) {
         // Its base is gone: adopt the nearest other one now, not when the tank is nearly dry.
         home = nearestBase(world, unit, false) ?? undefined;
-        air.homeId = home ? home.id : null;
+        air.homeId = home ? home.id : homelessId(air.homeId);
       }
       const distance = home ? Math.hypot(home.x - unit.x, home.z - unit.z) : 0;
       const needFuel = distance / Math.max(0.1, type.topSpeed) * FUEL_MARGIN + 1;

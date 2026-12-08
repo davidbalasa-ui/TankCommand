@@ -10,7 +10,7 @@
       "player": 1,
       "faction": "alien",
       "controller": "human",
-      "ore": 1000,
+      "ore": 1200,
       "metal": 0,
       "available": [
         "unit.alien.light_tank",
@@ -97,6 +97,14 @@
       "unitType": "unit.alien.heavy_tank",
       "x": 50.0,
       "z": -66.0,
+      "heading": 2.356,
+      "tag": "army"
+    },
+    {
+      "side": 1,
+      "unitType": "unit.alien.heavy_tank",
+      "x": 46.0,
+      "z": -62.0,
       "heading": 2.356,
       "tag": "army"
     },
@@ -416,7 +424,7 @@
         "t": "unitsAlive",
         "tag": "army",
         "op": "<=",
-        "count": 5
+        "count": 6
       },
       "do": [
         {

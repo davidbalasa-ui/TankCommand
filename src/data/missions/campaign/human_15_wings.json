@@ -618,8 +618,19 @@
     {
       "id": "raid1",
       "when": {
-        "t": "time",
-        "tick": 2400
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 2400
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.air_base",
+            "count": 1
+          }
+        ]
       },
       "do": [
         {
@@ -649,24 +660,35 @@
     {
       "id": "raid2",
       "when": {
-        "t": "or",
+        "t": "and",
         "conds": [
           {
-            "t": "time",
-            "tick": 6000
-          },
-          {
-            "t": "and",
+            "t": "or",
             "conds": [
               {
                 "t": "time",
-                "tick": 3200
+                "tick": 6000
               },
               {
-                "t": "unitDestroyed",
-                "tag": "sky1"
+                "t": "and",
+                "conds": [
+                  {
+                    "t": "time",
+                    "tick": 3200
+                  },
+                  {
+                    "t": "unitDestroyed",
+                    "tag": "sky1"
+                  }
+                ]
               }
             ]
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.air_base",
+            "count": 1
           }
         ]
       },
@@ -698,15 +720,35 @@
     {
       "id": "sky",
       "when": {
-        "t": "and",
+        "t": "or",
         "conds": [
           {
-            "t": "unitDestroyed",
-            "tag": "sky1"
+            "t": "and",
+            "conds": [
+              {
+                "t": "unitDestroyed",
+                "tag": "sky1"
+              },
+              {
+                "t": "unitDestroyed",
+                "tag": "sky2"
+              }
+            ]
           },
           {
-            "t": "unitDestroyed",
-            "tag": "sky2"
+            "t": "and",
+            "conds": [
+              {
+                "t": "allDestroyed",
+                "side": 2,
+                "unitType": "structure.alien.air_base"
+              },
+              {
+                "t": "allDestroyed",
+                "side": 2,
+                "unitType": "unit.alien.fighter"
+              }
+            ]
           }
         ]
       },

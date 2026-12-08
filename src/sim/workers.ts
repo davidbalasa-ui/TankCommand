@@ -833,11 +833,13 @@ function updateTug(world: WorldState, unit: UnitState, type: SimUnitType): void 
     job.cargo = undefined;
     stopMoving(unit, type);
     job.stage = 'waiting';
-    const back = tugSource(world, unit, job);
-    if (back && !back.dry) {
-      job.stage = 'toStation';
-    } else {
-      retargetTug(world, unit, job);
+    // Look again after every delivery: two haulers that both started on the metal station (before
+    // any miner had dug a crate) used to stay there for good while the ore piled up unhauled.
+    if (!retargetTug(world, unit, job)) {
+      const back = tugSource(world, unit, job);
+      if (back && !back.dry) {
+        job.stage = 'toStation';
+      }
     }
   }
 }
