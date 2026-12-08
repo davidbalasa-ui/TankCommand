@@ -6,6 +6,7 @@ import { unitTargetKind, weaponCanHit } from './air';
 import { ensureSideStats } from './economy';
 import { addStructure, addUnit, placementValidity, structureRadius } from './spawn';
 import { nearestFreeSpot, setDeployTarget } from './unpack';
+import { canPerceiveUnit, canSeePoint } from './vision';
 import {
   MUZZLE_HEIGHT,
   RUBBLE_PADDING,
@@ -277,7 +278,8 @@ export function updateTurrets(world: WorldState, rng: Rng, fire: FireFn): void {
       if (unit.hp <= 0 || !isHostile(world, turret.owner, unit.owner)) {
         continue;
       }
-      if (!weaponCanHit(weapon, unitTargetKind(unit))) {
+      // Fog and stealth count: a turret only shoots what its side can see.
+      if (!weaponCanHit(weapon, unitTargetKind(unit)) || !canPerceiveUnit(world, turret.owner, unit)) {
         continue;
       }
       const distance = Math.hypot(unit.x - turret.x, unit.z - turret.z);
@@ -288,7 +290,12 @@ export function updateTurrets(world: WorldState, rng: Rng, fire: FireFn): void {
     }
     if (!best) {
       for (const other of world.structures) {
-        if (other.hp <= 0 || !isHostile(world, turret.owner, other.owner)) {
+        if (
+          other.hp <= 0 ||
+          !isHostile(world, turret.owner, other.owner) ||
+          !weaponCanHit(weapon, 'structure') ||
+          !canSeePoint(world, turret.owner, other.x, other.z)
+        ) {
           continue;
         }
         const distance = Math.hypot(other.x - turret.x, other.z - turret.z);

@@ -289,7 +289,10 @@ describe('placeholder missions', () => {
     }
   });
 
-  for (const row of losable) {
+  // Miners start digging by themselves, so in the two "bank 400 ore" missions an idle player
+  // still banks the ore; they are lost only by losing the pad to the raid.
+  const selfPlaying = new Set(['mission.human.02_ore_line', 'mission.alien.02_feeding_ground']);
+  for (const row of losable.filter((m) => !selfPlaying.has(m.id))) {
     it(`[MSN-03] ${row.id} can be lost by doing nothing`, async () => {
       let w = buildMissionWorld(data, row, 3);
       const limit = ((row.timeLimitSec ?? 900) + 5) * SEC;

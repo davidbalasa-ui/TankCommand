@@ -46,8 +46,57 @@ export function airBases(world: WorldState, player: PlayerId): StructureState[] 
   );
 }
 
-export function hasFreeAirSlot(world: WorldState, player: PlayerId): boolean {
-  return airBases(world, player).some((b) => housed(world, b) < baseCapacity(world, b));
+/** Room for one more aircraft, counting `queued` aircraft already bought and on their way. */
+export function hasFreeAirSlot(world: WorldState, player: PlayerId, queued = 0): boolean {
+  let room = 0;
+  for (const base of airBases(world, player)) {
+    room += Math.max(0, baseCapacity(world, base) - housed(world, base));
+  }
+  return room > queued;
+}
+
+/** Sides run by mission script (or nobody): their aircraft get no AI to relaunch them. */
+function scriptedSide(world: WorldState, player: PlayerId): boolean {
+  const controller = world.sides.find((side) => side.player === player)?.controller;
+  return controller === 'scripted' || controller === 'none';
+}
+
+/**
+ * Mission aircraft with no airfield on their side at all (raiders flown in by the script): they
+ * never run out of fuel or ammunition, so they fight until shot down instead of falling out of the
+ * sky on a timer.
+ */
+export function freeFlight(world: WorldState, unit: UnitState): boolean {
+  if (!unit.air || unit.air.homeId !== null || !scriptedSide(world, unit.owner)) {
+    return false;
+  }
+  return airBases(world, unit.owner).length === 0;
+}
+
+function homeBase(world: WorldState, unit: UnitState): StructureState | undefined {
+  const id = unit.air?.homeId;
+  return world.structures.find((s) => s.id === id && s.hp > 0);
+}
+
+/**
+ * After a player (or AI, or mission) order: an aircraft flying home takes it and flies on (the
+ * fuel check sends it home again when it must), and a parked one given somewhere to go takes off.
+ * A strike waiting to be flown again is dropped: the new order replaces it.
+ */
+export function afterPlayerOrder(world: WorldState, units: readonly UnitState[]): void {
+  for (const unit of units) {
+    const air = unit.air;
+    if (!air) {
+      continue;
+    }
+    air.sortie = null;
+    if (air.mode === 'returning') {
+      air.mode = 'flying';
+    } else if (air.mode === 'parked' && unit.order.kind !== 'idle' && homeBase(world, unit)) {
+      air.mode = 'flying';
+      air.runOut = false;
+    }
+  }
 }
 
 function nearestBase(world: WorldState, unit: UnitState, needFree: boolean): StructureState | null {
@@ -108,18 +157,67 @@ export function applyAirCommand(
       continue;
     }
     if (command.action === 'launch' && unit.air.mode === 'parked') {
-      const home = world.structures.find((s) => s.id === unit.air?.homeId && s.hp > 0);
-      if (home) {
+      if (homeBase(world, unit)) {
+        // An order given while it stood on the ground is kept: it flies it now.
         unit.air.mode = 'flying';
-        unit.order = { kind: 'idle' };
+        unit.air.runOut = false;
         ok = true;
       }
     } else if (command.action === 'recall' && isAirborne(unit)) {
+      unit.air.sortie = null;
       sendHome(world, unit);
       ok = true;
     }
   }
   setOutcome(world, command.tick, 'air', ok, ok ? 'ok' : 'nothingToDo');
+}
+
+/**
+ * Remember the strike an aircraft is breaking off (out of ammo or fuel), to fly it again once
+ * rearmed. Mission aircraft keep their last strike even when it was finished: they fly it again
+ * and again, as the AI's aircraft do.
+ */
+function rememberSortie(world: WorldState, unit: UnitState): void {
+  const air = unit.air;
+  if (!air) {
+    return;
+  }
+  const order = unit.order;
+  if (order.kind === 'attack') {
+    const id = order.targetId;
+    const target =
+      world.units.find((u) => u.id === id && u.hp > 0) ?? world.structures.find((s) => s.id === id && s.hp > 0);
+    air.sortie = target ? { x: target.x, z: target.z, targetId: id } : null;
+  } else if (order.kind === 'attackMove') {
+    air.sortie = { x: order.x, z: order.z };
+  } else if (!scriptedSide(world, unit.owner)) {
+    air.sortie = null;
+  }
+}
+
+/** Rearmed with a strike to fly again: take off and fly it. */
+function relaunch(world: WorldState, unit: UnitState): void {
+  const air = unit.air;
+  const sortie = air?.sortie;
+  if (!air || !sortie) {
+    return;
+  }
+  const id = sortie.targetId;
+  const target =
+    id === undefined
+      ? undefined
+      : world.units.find((u) => u.id === id && u.hp > 0) ?? world.structures.find((s) => s.id === id && s.hp > 0);
+  unit.order =
+    target && id !== undefined
+      ? { kind: 'attack', targetId: id }
+      : { kind: 'attackMove', x: target?.x ?? sortie.x, z: target?.z ?? sortie.z, queue: false };
+  unit.path = [];
+  unit.legs = [];
+  air.mode = 'flying';
+  air.runOut = false;
+  if (!scriptedSide(world, unit.owner)) {
+    air.sortie = null;
+  }
 }
 
 function sendHome(world: WorldState, unit: UnitState): void {
@@ -167,7 +265,11 @@ export function updateAir(world: WorldState): void {
         air.ammo = type.air.ammo;
         air.fuelLeft = type.air.fuelSec;
         air.mode = 'parked';
+        relaunch(world, unit);
       }
+      continue;
+    }
+    if (freeFlight(world, unit)) {
       continue;
     }
     air.fuelLeft -= DT;
@@ -176,11 +278,21 @@ export function updateAir(world: WorldState): void {
       continue;
     }
     if (air.mode === 'flying') {
-      const home = world.structures.find((s) => s.id === air.homeId && s.hp > 0);
+      if (!air.sortie && (unit.order.kind === 'attack' || unit.order.kind === 'attackMove') && scriptedSide(world, unit.owner)) {
+        // Mission aircraft remember their strike from the start, to fly it again and again.
+        rememberSortie(world, unit);
+      }
+      let home = homeBase(world, unit);
+      if (!home) {
+        // Its base is gone: adopt the nearest other one now, not when the tank is nearly dry.
+        home = nearestBase(world, unit, false) ?? undefined;
+        air.homeId = home ? home.id : null;
+      }
       const distance = home ? Math.hypot(home.x - unit.x, home.z - unit.z) : 0;
       const needFuel = distance / Math.max(0.1, type.topSpeed) * FUEL_MARGIN + 1;
       const dry = type.weapon !== null && air.ammo <= 0;
       if (dry || air.fuelLeft <= needFuel) {
+        rememberSortie(world, unit);
         sendHome(world, unit);
       }
       continue;

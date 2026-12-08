@@ -48,6 +48,15 @@ export interface WorkerJob {
   // 'canister' = a loose canister on the ground, dropped by a destroyed miner or hauler.
   source?: 'station' | 'deposit' | 'canister';
   cargo?: 'ore' | 'metal';
+  /** Miners only: which of the deposit's dig slots (DIG_SLOTS in workers.ts) this miner works. */
+  slot?: number;
+  /**
+   * Set while the player has the worker doing something else (a move, stop or hold): the job and
+   * its load are kept, the unit obeys orders like any other, and picks work up again by itself
+   * once it has stood idle a few seconds (never on hold). `pausedTicks` counts that idle time.
+   */
+  paused?: boolean;
+  pausedTicks?: number;
 }
 
 export interface UnitState {
@@ -95,6 +104,13 @@ export interface UnitState {
    */
   patrol?: { ax: number; az: number; bx: number; bz: number; toB: boolean; fails: number } | null;
   air: AirState | null;
+  /** Veterancy: enemy units and structures this unit has destroyed. Absent = 0. */
+  kills?: number;
+  /** Veterancy rank 0-3 from `kills` (VETERAN_KILLS in world.ts); for chevrons. Absent = 0. */
+  rank?: number;
+  /** Id of the unit or structure that last damaged this unit, and the tick it hit ("under fire"). */
+  lastAttackerId?: number;
+  lastHitTick?: number;
 }
 
 export type WeaponTarget = 'ground' | 'air' | 'structure';
@@ -168,6 +184,13 @@ export interface AirState {
   mode: AirMode;
   rearmLeft: number;
   patrol: Point | null;
+  /**
+   * The strike to fly again once rearmed: set when the aircraft had to turn home (out of ammo or
+   * fuel) in the middle of an attack. Cleared by a recall or any new order.
+   */
+  sortie?: { x: number; z: number; targetId?: number } | null;
+  /** Strafing: true while flying on past the target to turn round for the next pass. */
+  runOut?: boolean;
 }
 
 export interface SimStructureType {
@@ -361,7 +384,9 @@ export type AlertKind =
   | 'dropArrived'
   | 'unitLost'
   | 'structureLost'
-  | 'researchDone';
+  | 'researchDone'
+  /** One of the owner's units is being hit (at most one per area every few seconds). */
+  | 'underAttack';
 
 export interface SimAlert {
   kind: AlertKind;

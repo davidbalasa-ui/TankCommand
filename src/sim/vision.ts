@@ -56,7 +56,9 @@ function viewersFor(world: WorldState, player: PlayerId): Viewer[] {
     }
     const type = world.unitTypes.get(unit.typeId);
     if (type) {
-      viewers.push({ x: unit.x, z: unit.z, sight: type.sightRange, sensor: type.sensorRange });
+      // Aircraft look down from cruise height: ridges don't block them.
+      const flying = unit.air !== null && (unit.air.mode === 'flying' || unit.air.mode === 'returning');
+      viewers.push({ x: unit.x, z: unit.z, sight: type.sightRange, sensor: type.sensorRange, ...(flying ? { free: true } : {}) });
     }
   }
   for (const structure of world.structures) {
@@ -65,11 +67,13 @@ function viewersFor(world: WorldState, player: PlayerId): Viewer[] {
     }
     const type = world.structureTypes.get(structure.typeId);
     if (type) {
+      // A gun tower sees as far as it shoots.
+      const sight = Math.max(type.sightRange, type.weapon?.range ?? 0);
       viewers.push({
         x: structure.x,
         z: structure.z,
-        sight: type.sightRange,
-        sensor: Math.max(type.sightRange, type.sensorRange),
+        sight,
+        sensor: Math.max(sight, type.sensorRange),
       });
     }
   }
@@ -244,9 +248,28 @@ export function perceivedUnits(world: WorldState, player: PlayerId): PerceivedVi
   };
 }
 
+// Visible-unit sets per side, built once per vision update (keyed on the vision array, which is
+// replaced whenever vision changes or the world is copied), so target loops can ask cheaply.
+const visibleSets = new WeakMap<VisionSideState[], Map<PlayerId, Set<number>>>();
+
 export function canPerceiveUnit(world: WorldState, player: PlayerId, unit: UnitState): boolean {
   if (!world.fogEnabled || isAllied(world, player, unit.owner)) {
     return true;
   }
-  return visionOf(world, player)?.visibleUnits.includes(unit.id) ?? false;
+  let sets = visibleSets.get(world.vision);
+  if (!sets) {
+    sets = new Map();
+    visibleSets.set(world.vision, sets);
+  }
+  let seen = sets.get(player);
+  if (!seen) {
+    seen = new Set(visionOf(world, player)?.visibleUnits ?? []);
+    sets.set(player, seen);
+  }
+  return seen.has(unit.id);
+}
+
+/** True when the side can see this spot right now (always, with fog off). */
+export function canSeePoint(world: WorldState, player: PlayerId, x: number, z: number): boolean {
+  return cellState(world, player, x, z) === 2;
 }
