@@ -25,10 +25,14 @@ describe('alerts', () => {
     });
     center.setEnabled(true);
 
-    const world = makeWorld(1, [
+    const plain = makeWorld(1, [
       { owner: 1, typeId: 'unit.test.tank', x: -50, z: -50 },
       { owner: 2, typeId: 'unit.test.tank', x: -40, z: -50 },
     ]);
+    const world: WorldState = {
+      ...plain,
+      resources: [{ player: 1, ore: 0, metal: 0, oreGathered: 0, metalGathered: 0, unitsBuilt: 0, unitsLost: 0 }],
+    };
     center.update(world);
 
     const damaged = {
@@ -42,7 +46,15 @@ describe('alerts', () => {
     expect(afterDamage.some((alert) => alert.kind === 'underAttack')).toBe(true);
 
     now = 1200;
+    // The sim counts the loss; a unit that vanishes without that (salvaged) raises nothing.
     center.update({ ...damaged, units: damaged.units.slice(1) });
+    expect(center.list().some((alert) => alert.kind === 'unitLost')).toBe(false);
+    center.reset(damaged);
+    center.update({
+      ...damaged,
+      units: damaged.units.slice(1),
+      resources: damaged.resources.map((entry) => (entry.player === 1 ? { ...entry, unitsLost: entry.unitsLost + 1 } : entry)),
+    });
     const afterLoss = center.list();
     expect(afterLoss.some((alert) => alert.kind === 'unitLost')).toBe(true);
 
@@ -112,8 +124,9 @@ describe('alerts', () => {
     center.update(withAlerts);
     const kinds = center.list().map((alert) => alert.kind);
     expect(kinds).toContain('depositEmpty');
-    // Drop arrived is not an alert any more: the order's tile leaving the queue strip says it.
-    expect(kinds).not.toContain('dropArrived');
+    // Drop arrived is good news for side 1 only.
+    expect(center.list().filter((alert) => alert.kind === 'dropArrived')).toHaveLength(1);
+    expect(center.list().find((alert) => alert.kind === 'dropArrived')?.message).toBe('Reinforcements landed');
 
     // The same sim alerts seen on a later frame are not raised again.
     now = 4000;
@@ -121,11 +134,69 @@ describe('alerts', () => {
     center.update(withAlerts);
     expect(center.list()).toHaveLength(count);
 
+    // A refused buy may be the AI's (one outcome for every side): the HUD checks buys itself.
+    now = 6000;
+    const before = center.list().length;
     center.update({
       ...withAlerts,
       lastCommandOutcome: { tick: world.tick, kind: 'buy', ok: false, reason: 'unaffordable' },
     });
-    expect(center.list().at(-1)?.kind).toBe('notEnoughResources');
+    expect(center.list()).toHaveLength(before);
+    // Orders only the player gives say why they were refused.
+    center.update({
+      ...withAlerts,
+      lastCommandOutcome: { tick: world.tick + 1, kind: 'dismantle', ok: false, reason: 'lastPad' },
+    });
+    expect(center.list().at(-1)).toMatchObject({ kind: 'refused', message: "Can't dismantle your last pad" });
+  });
+
+  it('[ALRT-04] packing or dismantling your own building is not a loss; base hits are not held back by unit hits', () => {
+    let now = 0;
+    center = new AlertCenter({ host: document.body, now: () => now, rateLimitMs: 2000, ttlMs: 100000, onJump: () => {} });
+    center.setEnabled(true);
+    const base = makeWorld(1, [{ owner: 1, typeId: 'unit.test.tank', x: -50, z: -50 }]);
+    const turret: StructureState = {
+      id: 950, owner: 1, typeId: metalStationType().id, x: 5, z: 6, hp: 100, containers: 0, fill: 0, depositId: null,
+      upgrades: [], reloadLeft: 0, turretHeading: 0, work: null,
+    };
+    const world: WorldState = {
+      ...base,
+      structureTypes: new Map([[metalStationType().id, metalStationType()]]),
+      structures: [turret],
+      alerts: [],
+      lastCommandOutcome: null,
+    };
+    center.update(world);
+    // A unit is hit, then the base, inside the rate limit: both lines are raised.
+    now = 100;
+    center.update({ ...world, units: world.units.map((unit) => ({ ...unit, hp: unit.hp - 5 })) });
+    now = 200;
+    center.update({
+      ...world,
+      units: world.units.map((unit) => ({ ...unit, hp: unit.hp - 5 })),
+      structures: [{ ...turret, hp: 90 }],
+    });
+    expect(center.list().map((alert) => alert.message)).toEqual(['Unit under attack', 'Base under attack']);
+    // Dismantled: it goes while busy, and no "Structure lost".
+    now = 5000;
+    center.update({ ...world, structures: [{ ...turret, hp: 90, work: { kind: 'dismantle', left: 0 } }] });
+    center.update({ ...world, structures: [] });
+    expect(center.list().some((alert) => alert.kind === 'structureLost')).toBe(false);
+  });
+
+  it('[ALRT-05] research done is green good news that names the research, with no alarm', () => {
+    const raised: string[] = [];
+    center = new AlertCenter({ host: document.body, now: () => 0, ttlMs: 100000, onJump: () => {}, onAlert: (alert) => raised.push(alert.kind) });
+    center.setEnabled(true);
+    const world = makeWorld(1, [{ owner: 1, typeId: 'unit.test.tank', x: -50, z: -50 }]);
+    const tree = new Map([['node.test', { id: 'node.test', name: 'Aviation' }]]) as unknown as WorldState['researchTree'];
+    const research = (done: string[]): WorldState['research'] => [{ player: 1, done, active: null, queue: [] }];
+    center.update({ ...world, researchTree: tree, research: research([]) });
+    center.update({ ...world, researchTree: tree, research: research(['node.test']) });
+    expect(center.list().at(-1)).toMatchObject({ kind: 'researchDone', message: 'Research complete: Aviation' });
+    expect(raised).toEqual([]);
+    const line = document.querySelector<HTMLButtonElement>('.alert-toast')!;
+    expect(line.classList.contains('good')).toBe(true);
   });
 
   it('[ALRT-02] alerts share one line: repeats of a kind merge into a count, and the text fades to an icon', async () => {

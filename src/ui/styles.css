@@ -4422,3 +4422,31 @@ html.quality-low .title-embers {
   background: rgba(160, 40, 40, 0.9);
   border-color: rgba(255, 110, 110, 0.6);
 }
+
+/* ---------- Alert line: good news and plain reasons ---------- */
+.alert-toast.good {
+  background: rgba(22, 64, 38, 0.96);
+  border-color: #6fd68f;
+}
+
+.alert-toast.good .alert-icon {
+  background: var(--green);
+  color: #062010;
+}
+
+.alert-toast.info {
+  background: rgba(64, 48, 14, 0.96);
+  border-color: #e0b04f;
+}
+
+.alert-toast.info .alert-icon {
+  background: var(--amber);
+  color: #241600;
+  font-style: italic;
+}
+
+/* Overlay screens (pause, help, save / load...) sit above the alert line's layer: hide it. */
+body:has(.screen.overlay) .alert-toasts,
+body:has(.screen.overlay) .alert-edge-flash {
+  display: none !important;
+}
