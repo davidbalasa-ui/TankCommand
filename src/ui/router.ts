@@ -179,6 +179,8 @@ export interface ResultView {
   campaignComplete: boolean;
   /** The campaign's closing text, when campaignComplete. */
   epilogue: string | null;
+  /** The film that follows this win (act break or ending), if any: the results screen can replay it. */
+  cutscene?: string | null;
   /** The difficulty a mission was played on. */
   difficulty?: CampaignDifficulty;
 }

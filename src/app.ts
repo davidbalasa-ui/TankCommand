@@ -1,5 +1,5 @@
 import rawManifest from '../public/assets/manifest.json';
-import { introFilmDue, playIntroFilm } from './ui/introFilm';
+import { cutsceneFor, introFilmDue, playCutscene, playIntroFilm } from './ui/introFilm';
 import { parseAssetManifest } from './assets/manifestSchema';
 import { AssetRegistry } from './assets/registry';
 import { applyEdition, detectEdition } from './assets/edition';
@@ -298,6 +298,7 @@ export class App {
   private progress: CampaignProgress = emptyProgress();
   private readonly kv: KvStore;
   private resultRecorded = false;
+  private cutsceneShown = false;
   private matchActive = false;
   private dropPadId: number | null = null;
   private placementState: PlacementState | null = null;
@@ -603,6 +604,12 @@ export class App {
     }
     if (id === 'results') {
       void this.services?.finishMatch();
+      // A won act-ending mission: its film plays over the results screen, once.
+      const film = this.resultView().cutscene;
+      if (film && !this.cutsceneShown) {
+        this.cutsceneShown = true;
+        void playCutscene(film);
+      }
     }
     this.router.go(id);
     this.services?.setMatchActive(this.matchActive && id !== 'results');
@@ -1922,6 +1929,7 @@ export class App {
       nextNeedsFullGame: next !== null && this.lockedByPurchase({ kind: 'mission', campaign: next.campaign, order: next.order }),
       campaignComplete,
       epilogue: campaignComplete ? (row?.epilogue ?? null) : null,
+      cutscene: won && row ? cutsceneFor(row.campaign, row.order) : null,
       difficulty: row?.campaign === 'training' ? undefined : (mission.def.difficulty ?? 'normal'),
     };
   }
@@ -1940,6 +1948,7 @@ export class App {
 
   private startSkirmish(): void {
     this.resultRecorded = false;
+    this.cutsceneShown = false;
     this.world = this.mode.kind === 'mission' ? this.newMission(this.mode.id) : this.newSkirmish();
     this.freshStart = false;
     this.pendingCommands = [];
