@@ -17,11 +17,12 @@ import {
   LONG_PRESS_MS,
   MIN_PINCH_DISTANCE,
   MOUSE_ROTATE_SPEED,
+  PINCH_ROTATE_DEADZONE,
   TAP_MAX_MOVE,
   TAP_MAX_MS,
-  TWO_FINGER_TAP_MAX_MOVE,
-  TWO_FINGER_TAP_MS,
+  TOUCH_DRAG_THRESHOLD,
 } from './inputTuning';
+import { OrderFx } from './orderFx';
 
 export interface IssuedCommand {
   kind: 'move' | 'attackMove' | 'patrol' | 'attack' | 'hold' | 'stop';
@@ -53,6 +54,8 @@ export interface InputHost {
   getQueueMode?: () => boolean;
   /** Select mode: a one-finger drag draws a box and a tap adds or removes a unit. */
   isSelectMode?: () => boolean;
+  /** Select mode turns itself off when a tap gives an order. */
+  setSelectMode?: (value: boolean) => void;
   getAttackMoveArmed?: () => boolean;
   clearAttackMove?: () => void;
   setAttackMoveArmed?: (value: boolean) => void;
@@ -70,6 +73,8 @@ export interface InputHost {
   onAttackStructure?: (structureId: number) => boolean;
   /** Tap on one of the player's own structures: opens its panel (pad: Build). */
   onOwnStructureTap?: (structure: StructureHit) => boolean;
+  /** A tap on open ground with nothing selected (closes an open drawer). */
+  onEmptyTap?: () => void;
   isPlacementActive?: () => boolean;
   /** Moves the structure being placed; `lifted` while a finger or the mouse is carrying it. */
   previewPlacement?: (x: number, z: number, lifted?: boolean) => void;
@@ -121,10 +126,12 @@ export class InputController {
   private longPressTimer: number | null = null;
   private longPressReady = false;
   private pinch: { distance: number; angle: number; midX: number; midY: number } | null = null;
+  /** Twist gathered in this multi-finger gesture before the map starts to turn. */
+  private pinchTwist = 0;
+  private pinchRotating = false;
   private multiTouch = false;
   private suppressSingleUntilAllUp = false;
-  private twoFingerStart = 0;
-  private twoFingerMoved = 0;
+  private readonly fx: OrderFx;
   private lastTap: { time: number; x: number; y: number; unitId: number } | null = null;
   private lastClick: { time: number; unitId: number } | null = null;
   private lastGroupKey: { group: number; time: number } | null = null;
@@ -144,17 +151,20 @@ export class InputController {
     this.selectionBox = document.createElement('div');
     this.selectionBox.className = 'selection-box';
     document.body.append(this.selectionBox);
+    this.fx = new OrderFx(document.body);
 
     const canvas = host.canvas;
     canvas.addEventListener('pointerdown', this.onPointerDown);
     canvas.addEventListener('pointermove', this.onPointerMove);
     canvas.addEventListener('pointerup', this.onPointerUp);
-    canvas.addEventListener('pointercancel', this.onPointerUp);
+    canvas.addEventListener('pointercancel', this.onPointerCancel);
+    canvas.addEventListener('lostpointercapture', this.onPointerCancel);
     canvas.addEventListener('contextmenu', this.onContextMenu);
     canvas.addEventListener('wheel', this.onWheel, { passive: false });
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('contextmenu', this.onWindowContextMenu);
+    window.addEventListener('blur', this.onWindowBlur);
   }
 
   setEdgeScroll(enabled: boolean): void {
@@ -201,7 +211,7 @@ export class InputController {
       mx -= forward.x;
       mz -= forward.z;
     }
-    if (this.keys.has('a') || this.keys.has('arrowleft')) {
+    if (this.keys.has('arrowleft')) {
       mx -= right.x;
       mz -= right.z;
     }
@@ -263,13 +273,58 @@ export class InputController {
     canvas.removeEventListener('pointerdown', this.onPointerDown);
     canvas.removeEventListener('pointermove', this.onPointerMove);
     canvas.removeEventListener('pointerup', this.onPointerUp);
-    canvas.removeEventListener('pointercancel', this.onPointerUp);
+    canvas.removeEventListener('pointercancel', this.onPointerCancel);
+    canvas.removeEventListener('lostpointercapture', this.onPointerCancel);
     canvas.removeEventListener('contextmenu', this.onContextMenu);
     canvas.removeEventListener('wheel', this.onWheel);
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('contextmenu', this.onWindowContextMenu);
+    window.removeEventListener('blur', this.onWindowBlur);
     this.selectionBox.remove();
+    this.fx.dispose();
+  }
+
+  /**
+   * A touch the system took away (edge swipe, notification shade, palm rejection), or a pointer
+   * whose up event never came: forget it, and never turn it into a tap, an order or a box.
+   */
+  private readonly onPointerCancel = (event: PointerEvent): void => {
+    if (this.placementPointerId === event.pointerId) {
+      this.placementPointerId = null;
+      this.placementGrab = null;
+      return;
+    }
+    if (!this.pointers.has(event.pointerId)) {
+      return;
+    }
+    this.pointers.delete(event.pointerId);
+    this.pinch = null;
+    if (this.pointers.size === 0) {
+      this.resetGesture();
+    }
+  };
+
+  /** The window lost focus mid-gesture (alt-tab, a system dialog): drop every touch and key. */
+  private readonly onWindowBlur = (): void => {
+    this.pointers.clear();
+    this.keys.clear();
+    this.placementPointerId = null;
+    this.placementGrab = null;
+    this.resetGesture();
+  };
+
+  private resetGesture(): void {
+    this.clearLongPress();
+    this.longPressReady = false;
+    this.boxSelecting = false;
+    this.boxStart = null;
+    this.selectionBox.style.display = 'none';
+    this.panPointerId = null;
+    this.panGrab = null;
+    this.pinch = null;
+    this.multiTouch = false;
+    this.suppressSingleUntilAllUp = false;
   }
 
   private readonly onContextMenu = (event: Event): void => {
@@ -321,20 +376,28 @@ export class InputController {
     }
 
     if (event.pointerType === 'touch') {
+      // The finger pair changed: the next pinch frame starts from a fresh baseline, so the map
+      // never jumps when a finger lifts and lands again.
+      this.pinch = null;
       if (this.pointers.size === 1) {
         info.downUnit = this.host.renderView.pickUnit(event.clientX, event.clientY, true, true);
         info.downGround = this.host.renderView.pickGround(event.clientX, event.clientY);
         if (!this.host.isPlacementActive?.()) {
           // While placing, a held finger is just a slow pan or tap, never a box selection.
-          this.startLongPress();
+          this.startLongPress(event.clientX, event.clientY);
         }
-      } else if (this.pointers.size === 2) {
+      } else if (this.pointers.size >= 2) {
+        if (!this.multiTouch) {
+          this.pinchTwist = 0;
+          this.pinchRotating = false;
+        }
         this.multiTouch = true;
         this.suppressSingleUntilAllUp = true;
-        this.twoFingerStart = performance.now();
-        this.twoFingerMoved = 0;
         this.clearLongPress();
         this.longPressReady = false;
+        this.boxSelecting = false;
+        this.boxStart = null;
+        this.selectionBox.style.display = 'none';
         this.panPointerId = null;
         this.panGrab = null;
         this.updatePinch();
@@ -380,7 +443,6 @@ export class InputController {
 
     if (event.pointerType === 'touch') {
       if (this.pointers.size >= 2) {
-        this.twoFingerMoved += Math.abs(dx) + Math.abs(dy);
         this.updatePinch();
         return;
       }
@@ -393,7 +455,7 @@ export class InputController {
         return;
       }
       if (this.longPressReady || (this.host.isSelectMode?.() ?? false)) {
-        if (total > BOX_DRAG_THRESHOLD) {
+        if (total > TOUCH_DRAG_THRESHOLD) {
           this.clearLongPress();
           if (!this.boxSelecting) {
             this.boxSelecting = true;
@@ -403,7 +465,7 @@ export class InputController {
         }
         return;
       }
-      if (total > BOX_DRAG_THRESHOLD) {
+      if (total > TOUCH_DRAG_THRESHOLD) {
         this.panPointerId = event.pointerId;
         this.panGrab = info.downGround;
         this.clearLongPress();
@@ -467,17 +529,13 @@ export class InputController {
     const duration = performance.now() - info.startTime;
 
     if (event.pointerType === 'touch') {
+      // Any change in the finger count resets the pinch baseline (see onPointerDown).
+      this.pinch = null;
       if (this.suppressSingleUntilAllUp && this.pointers.size > 0) {
         return;
       }
-      if (this.pointers.size < 2) {
-        this.pinch = null;
-      }
       if (this.pointers.size === 0 && this.multiTouch) {
-        const elapsed = performance.now() - this.twoFingerStart;
-        if (this.twoFingerMoved < TWO_FINGER_TAP_MAX_MOVE && elapsed < TWO_FINGER_TAP_MS) {
-          this.host.setSelection([]);
-        }
+        // A pinch that ends is only a camera move: it never changes the selection.
         this.multiTouch = false;
         this.suppressSingleUntilAllUp = false;
         this.clearLongPress();
@@ -498,7 +556,11 @@ export class InputController {
           this.placementGrab = null;
           this.carryPlacement(info.startX, info.startY, false);
         } else if (this.host.isSelectMode?.()) {
-          this.toggleTapped(info.startX, info.startY);
+          if (!this.toggleTapped(info.startX, info.startY)) {
+            // Not on one of your units: that tap is an order, and it ends Select mode.
+            this.host.setSelectMode?.(false);
+            this.handleTap(info.startX, info.startY);
+          }
         } else {
           this.handleTap(info.startX, info.startY);
         }
@@ -537,7 +599,23 @@ export class InputController {
     }
   };
 
+  /** Keys belong to the battlefield only while it is the screen in front and no field has focus. */
+  private keysForGame(event: KeyboardEvent): boolean {
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+    ) {
+      return false;
+    }
+    const screen = this.host.canvas.closest<HTMLElement>('.screen');
+    return !(screen && (screen.inert || screen.style.visibility === 'hidden'));
+  }
+
   private readonly onKeyDown = (event: KeyboardEvent): void => {
+    if (!this.keysForGame(event)) {
+      return;
+    }
     const key = event.key.toLowerCase();
     if (this.host.isPlacementActive?.() && (key === 'escape' || key === 'enter')) {
       event.preventDefault();
@@ -618,14 +696,14 @@ export class InputController {
       return;
     }
 
+    // A arms Attack (it does not pan: S is Stop, so the arrow keys pan).
     if (key === 'a') {
       event.preventDefault();
-      this.keys.add(key);
       this.host.setAttackMoveArmed?.(true);
       return;
     }
 
-    if (['w', 'a', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+    if (['w', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
       event.preventDefault();
       this.keys.add(key);
     }
@@ -817,13 +895,23 @@ export class InputController {
     this.host.previewPlacement?.(ground.x + (grab?.dx ?? 0), ground.z + (grab?.dz ?? 0), lifted);
   }
 
-  private startLongPress(): void {
+  private startLongPress(x: number, y: number): void {
     this.clearLongPress();
     this.longPressReady = false;
+    // A ring fills under the finger, so the player can feel the box arm instead of guessing.
+    this.fx.pressStart(x, y, LONG_PRESS_MS);
     this.longPressTimer = window.setTimeout(() => {
       this.longPressTimer = null;
       if (this.panPointerId === null && this.pointers.size === 1) {
         this.longPressReady = true;
+        this.fx.pressArmed();
+        try {
+          navigator.vibrate?.(12);
+        } catch {
+          // No vibration here.
+        }
+      } else {
+        this.fx.pressEnd();
       }
     }, LONG_PRESS_MS);
   }
@@ -833,6 +921,8 @@ export class InputController {
       window.clearTimeout(this.longPressTimer);
       this.longPressTimer = null;
     }
+    // While a box is being drawn the ring has done its job too.
+    this.fx.pressEnd();
   }
 
   private updatePinch(): void {
@@ -854,7 +944,16 @@ export class InputController {
     if (distance > MIN_PINCH_DISTANCE && this.pinch.distance > MIN_PINCH_DISTANCE) {
       const camera = this.host.renderView.getCamera();
       this.zoomAt(midX, midY, this.pinch.distance / distance);
-      camera.rotate(angleDiff(angle, this.pinch.angle));
+      // A plain zoom wobbles a few degrees: the map only turns once the twist is deliberate.
+      const twist = angleDiff(angle, this.pinch.angle);
+      if (this.pinchRotating) {
+        camera.rotate(twist);
+      } else {
+        this.pinchTwist += twist;
+        if (Math.abs(this.pinchTwist) > PINCH_ROTATE_DEADZONE) {
+          this.pinchRotating = true;
+        }
+      }
       // Two fingers moving together drag the map too, as in any map app.
       const mdx = midX - this.pinch.midX;
       const mdy = midY - this.pinch.midY;
@@ -923,18 +1022,19 @@ export class InputController {
     return Boolean(unit && world.unitTypes.get(unit.typeId)?.workerKind);
   }
 
-  /** Select mode tap: adds an own unit to the selection, or takes it out again. */
-  private toggleTapped(x: number, y: number): void {
+  /** Select mode tap: adds an own unit to the selection, or takes it out again. False when no own unit was hit. */
+  private toggleTapped(x: number, y: number): boolean {
     const own = this.host.renderView.pickUnit(x, y, true, true);
     const world = this.host.getWorld();
     const unit = own === null ? null : world.units.find((item) => item.id === own);
     if (!unit || unit.owner !== 1) {
-      return;
+      return false;
     }
     const current = this.host.getSelection();
     this.host.setSelection(
       current.includes(unit.id) ? current.filter((id) => id !== unit.id) : [...current, unit.id],
     );
+    return true;
   }
 
   private selectSameTypeOnScreen(unitId: number): void {
@@ -983,6 +1083,7 @@ export class InputController {
       const mine = this.selectionHasWorker('oreMiner') && (this.host.onMineOrder?.(deposit.id) ?? false);
       const haul = this.selectionHasWorker('tug') && (this.host.onHaulOrder?.(deposit.id) ?? false);
       if (mine || haul) {
+        this.pingGround(ground, 'mine');
         return true;
       }
     }
@@ -991,12 +1092,25 @@ export class InputController {
       return false;
     }
     if (!isAllied(this.host.getWorld(), 1, structure.owner)) {
-      return this.host.onAttackStructure?.(structure.id) ?? false;
+      const sent = this.host.onAttackStructure?.(structure.id) ?? false;
+      if (sent) {
+        this.pingGround(ground, 'attack');
+      }
+      return sent;
     }
     if (structure.kind === 'metalStation' && this.selectionHasWorker('tug')) {
-      return this.host.onAssignOrder?.(structure.id) ?? false;
+      const sent = this.host.onAssignOrder?.(structure.id) ?? false;
+      if (sent) {
+        this.pingGround(ground, 'mine');
+      }
+      return sent;
     }
     return false;
+  }
+
+  private pingGround(ground: { x: number; z: number }, tone: 'attack' | 'mine'): void {
+    const point = this.host.renderView.worldToScreen(ground.x, ground.z);
+    this.fx.ring(point.x, point.y, tone);
   }
 
   /** Own structure under the point: hand it to the HUD (pad opens Build, others open Base). */
@@ -1061,15 +1175,29 @@ export class InputController {
         return;
       }
       this.host.setSelection([]);
+      this.host.onEmptyTap?.();
     }
   }
 
   private handleTap(x: number, y: number): void {
     const ground = this.host.renderView.pickGround(x, y);
     this.lastGroundPick = ground;
+    const world = this.host.getWorld();
+    const selection = this.host.getSelection();
+
+    // With units selected, an enemy under the finger wins over your own units near it: in a
+    // close fight the tap is an attack, not a new selection.
+    if (selection.length > 0) {
+      const enemy = this.host.renderView.pickUnit(x, y, false, true);
+      const enemyUnit = enemy === null ? null : world.units.find((unit) => unit.id === enemy);
+      if (enemyUnit && !isAllied(world, 1, enemyUnit.owner)) {
+        this.issueAttack(selection, enemyUnit.id);
+        this.host.clearAttackMove?.();
+        return;
+      }
+    }
 
     const own = this.host.renderView.pickUnit(x, y, true, true);
-    const world = this.host.getWorld();
     const ownUnit = own === null ? null : world.units.find((unit) => unit.id === own);
     if (ownUnit && ownUnit.owner === 1) {
       const now = performance.now();
@@ -1088,19 +1216,13 @@ export class InputController {
       return;
     }
 
-    const selection = this.host.getSelection();
-    const enemy = this.host.renderView.pickUnit(x, y, false, true);
-    const enemyUnit = enemy === null ? null : world.units.find((unit) => unit.id === enemy);
-    if (enemyUnit && !isAllied(world, 1, enemyUnit.owner) && selection.length > 0) {
-      this.issueAttack(selection, enemyUnit.id);
-      return;
-    }
-
     if (selection.length > 0 && this.tryDepositOrStructure(ground)) {
       return;
     }
 
-    if (this.tryOwnStructure(ground)) {
+    // With units selected, a tap on your own building is a move (pulling the army home); with
+    // nothing selected it opens the building's panel.
+    if (selection.length === 0 && this.tryOwnStructure(ground)) {
       return;
     }
 
@@ -1117,6 +1239,8 @@ export class InputController {
       }
     } else if (!ground) {
       this.host.setSelection([]);
+    } else {
+      this.host.onEmptyTap?.();
     }
   }
 
@@ -1173,7 +1297,24 @@ export class InputController {
   private issuePatrol(ids: number[], x: number, z: number): void {
     this.lastIssued = { kind: 'patrol', x, z, targetId: null, unitIds: [...ids], queue: false };
     const world = this.host.getWorld();
-    this.host.sendCommand({ kind: 'patrol', unitIds: ids, x, z, tick: world.tick + 1, issuer: 1 });
+    if (this.host.sendCommand({ kind: 'patrol', unitIds: ids, x, z, tick: world.tick + 1, issuer: 1 })) {
+      // A dashed line from the group to the far end of the beat.
+      let sx = 0;
+      let sy = 0;
+      let count = 0;
+      for (const id of ids) {
+        const point = this.host.renderView.unitScreenCentre(id);
+        if (point) {
+          sx += point.x;
+          sy += point.y;
+          count += 1;
+        }
+      }
+      const end = this.host.renderView.worldToScreen(x, z);
+      if (count > 0) {
+        this.fx.line(sx / count, sy / count, end.x, end.y);
+      }
+    }
   }
 
   private issueAttack(ids: number[], targetId: number): void {
@@ -1186,12 +1327,19 @@ export class InputController {
       queue: false,
     };
     const world = this.host.getWorld();
-    this.host.sendCommand({
+    const sent = this.host.sendCommand({
       kind: 'attack',
       unitIds: ids,
       targetId,
       tick: world.tick + 1,
       issuer: 1,
     });
+    if (sent) {
+      // A red ring snaps onto the target.
+      const point = this.host.renderView.unitScreenCentre(targetId);
+      if (point) {
+        this.fx.ring(point.x, point.y, 'attack');
+      }
+    }
   }
 }

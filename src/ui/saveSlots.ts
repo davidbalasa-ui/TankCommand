@@ -56,7 +56,7 @@ export function mountSaveSlots(root: HTMLElement, ctx: ScreenContext): () => voi
 
   const unavailable = (): boolean => {
     if (!api) {
-      status.textContent = 'Saves are unavailable in this environment.';
+      status.textContent = "Saving isn't available in this browser.";
       return true;
     }
     return false;
@@ -141,13 +141,21 @@ export function mountSaveSlots(root: HTMLElement, ctx: ScreenContext): () => voi
         if (unavailable()) {
           return;
         }
-        void (async () => {
-          status.textContent = `Loading slot ${index}…`;
-          const result = await api?.loadFromSlot(slot);
-          if (result) {
-            status.textContent = result.message;
-          }
-        })();
+        const load = (): void => {
+          void (async () => {
+            status.textContent = `Loading slot ${index}…`;
+            const result = await api?.loadFromSlot(slot);
+            if (result) {
+              status.textContent = result.message;
+            }
+          })();
+        };
+        // In a match, loading ends it: ask first, as Save over a slot and Delete do.
+        if (inMatch) {
+          ask(row, `Load slot ${index}? This match ends.`, 'confirmLoad', 'Load', load);
+          return;
+        }
+        load();
       }),
       remove: button('saveSlots', `delete${index}`, 'Delete', () => {
         if (unavailable()) {

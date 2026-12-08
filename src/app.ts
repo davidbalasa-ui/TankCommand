@@ -1901,9 +1901,11 @@ export class App {
     const hasNext = next !== null;
     const alien = row?.sides.find((side) => side.player === mission.humanSide)?.faction === 'alien';
     const campaignComplete = won && !hasNext && row !== undefined && row.campaign !== 'training';
+    // A mission with no base for the player (a few tanks) is lost with its forces, not a base.
+    const hadBase = row?.structures.some((item) => item.side === mission.humanSide) ?? true;
     const reasons: Record<string, string> = {
       timeout: 'Time ran out.',
-      defeated: 'Your base was lost.',
+      defeated: hadBase ? 'Your base was lost.' : 'Your forces were destroyed.',
       padLost: alien ? 'Your Landing Ring was destroyed.' : 'Your landing pad was destroyed.',
       colonyLost: 'A colony fell.',
       bossEscaped: 'Your target escaped through the pass.',
@@ -1922,6 +1924,8 @@ export class App {
       nextNeedsFullGame: next !== null && this.lockedByPurchase({ kind: 'mission', campaign: next.campaign, order: next.order }),
       campaignComplete,
       epilogue: campaignComplete ? (row?.epilogue ?? null) : null,
+      // Optional closing line of a won mission (missions may not have one).
+      debrief: won ? debriefOf(row) : null,
       difficulty: row?.campaign === 'training' ? undefined : (mission.def.difficulty ?? 'normal'),
     };
   }
@@ -2131,6 +2135,12 @@ export class App {
           onHaulOrder: (depositId) => this.haulAt(depositId),
           onAttackStructure: (structureId) => this.attackStructure(structureId),
           onOwnStructureTap: (structure) => this.hud?.openForStructure?.(structure) ?? false,
+          onEmptyTap: () => {
+            this.hud?.closeDrawers?.();
+          },
+          setSelectMode: (value) => {
+            this.selectModeValue = value;
+          },
           isPlacementActive: () => this.placementState !== null,
           previewPlacement: (x, z, lifted) => {
             this.previewPlacement(x, z, lifted);
@@ -2341,4 +2351,10 @@ export class App {
 
 export function createApp(root: HTMLElement): App {
   return new App(root);
+}
+
+/** A mission's optional `debrief` line, read defensively (older data has none). */
+function debriefOf(row: unknown): string | null {
+  const value = (row as { debrief?: unknown } | undefined)?.debrief;
+  return typeof value === 'string' && value.trim() !== '' ? value : null;
 }

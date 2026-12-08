@@ -162,7 +162,7 @@ export function mountSettings(root: HTMLElement, ctx: ScreenContext): () => void
   const exportButton = button('settings', 'export', 'Export save', () => {
     void (async () => {
       if (!api) {
-        status.textContent = 'Saves are unavailable in this environment.';
+        status.textContent = "Saving isn't available in this browser.";
         return;
       }
       const text = await api.exportSave();
@@ -198,7 +198,7 @@ export function mountSettings(root: HTMLElement, ctx: ScreenContext): () => void
   const restorePurchases = button('settings', 'restorePurchases', 'Restore purchases', () => {
     const purchases = ctx.purchases;
     if (!purchases) {
-      status.textContent = 'Purchases are unavailable in this environment.';
+      status.textContent = "Buying isn't available here. Use the Android app.";
       return;
     }
     if (restoring) {

@@ -181,6 +181,8 @@ export interface ResultView {
   epilogue: string | null;
   /** The difficulty a mission was played on. */
   difficulty?: CampaignDifficulty;
+  /** The mission's closing line, shown on a win when it has one. */
+  debrief?: string | null;
 }
 
 export interface HudSnapshot {
@@ -216,6 +218,8 @@ export interface HudHandle {
   refresh(): void;
   /** The player tapped one of their structures: pad opens Build, others open Base. */
   openForStructure?(structure: { id: number; owner: number; kind: string }): boolean;
+  /** A tap on open ground: an open Build or Base drawer closes. */
+  closeDrawers?(): void;
   dispose(): void;
 }
 
@@ -347,7 +351,8 @@ const OVERLAY_IDS = new Set<ScreenId>([
 ]);
 
 const ALLOWED: Record<ScreenId, readonly ScreenId[]> = {
-  title: ['campaignSelect', 'skirmishSetup', 'settings', 'credits', 'help', 'saveSlots'],
+  // briefing: "Play training" on a first launch; loading: Quick battle.
+  title: ['campaignSelect', 'skirmishSetup', 'settings', 'credits', 'help', 'saveSlots', 'briefing', 'loading'],
   campaignSelect: ['title', 'missionSelect'],
   missionSelect: ['campaignSelect', 'briefing', 'unlock'],
   briefing: ['missionSelect', 'loading'],
@@ -426,6 +431,12 @@ export class ScreenRouter {
     }
 
     const overlay = this.isOverlayTarget(id, current);
+    // The match ended: results take over from any overlay on top of it (pause, objectives...),
+    // so the end of a match can never be skipped.
+    if (id === 'results' && this.base?.id === 'inGame') {
+      this.mountBase(id);
+      return;
+    }
     if (!this.canGo(current, id)) {
       this.reject(id);
       return;

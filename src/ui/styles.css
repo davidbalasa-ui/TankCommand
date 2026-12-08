@@ -791,7 +791,7 @@ button.icon-button {
 }
 
 .icon-caption {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--dim);
   line-height: 1.1;
@@ -3122,7 +3122,7 @@ button.corner-action {
   -webkit-line-clamp: 2;
   overflow: hidden;
   padding: 2px 5px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 12px;
   white-space: normal;
   color: var(--cyan);
@@ -3178,7 +3178,7 @@ button.corner-action {
   display: block;
   padding: 0 3px;
   overflow: hidden;
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -4449,4 +4449,434 @@ html.quality-low .title-embers {
 body:has(.screen.overlay) .alert-toasts,
 body:has(.screen.overlay) .alert-edge-flash {
   display: none !important;
+}
+
+/* ---------- Build button, bottom-right (always there; the pad can still be tapped) ---------- */
+.hud-shell button.hud-build-button {
+  position: absolute;
+  right: max(8px, env(safe-area-inset-right));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  width: 126px;
+  min-width: 0;
+  height: 56px;
+  pointer-events: auto;
+}
+
+.hud-shell button.hud-build-button.ready {
+  animation: hud-build-glow 1.6s ease-in-out infinite;
+}
+
+@keyframes hud-build-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 10px rgba(255, 154, 46, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 22px rgba(255, 190, 90, 0.95), 0 0 0 2px rgba(255, 220, 160, 0.7);
+  }
+}
+
+.hud-shell button.hud-build-button.no-pad {
+  filter: grayscale(0.8);
+  opacity: 0.7;
+}
+
+.hud-shell.build-open button.hud-build-button,
+.hud-shell.base-open button.hud-build-button,
+.hud-shell.placing button.hud-build-button {
+  display: none;
+}
+
+.hud-shell.left-handed button.hud-build-button {
+  right: auto;
+  left: max(8px, env(safe-area-inset-left));
+}
+
+/* The command grid sits on top of Build. */
+.hud-shell .hud-commandbar {
+  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px);
+}
+
+/* Many commands: a third column instead of climbing into the objective line. */
+.hud-shell .hud-commandbar.wide {
+  grid-template-columns: repeat(3, 60px);
+}
+
+.hud-shell .hud-cmd.confirming,
+.hud-shell .base-row button.confirming {
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+
+.hud-shell .hud-cmd.confirming .hud-cmd-label {
+  color: #ffb4b4;
+}
+
+/* ---------- Resource bar: idle workers and the legend ---------- */
+.hud-shell button.hud-idle {
+  height: 34px;
+  min-width: 44px;
+  min-height: 0;
+  margin: 0 2px 0 6px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #241600;
+  background: var(--amber);
+  border: 0;
+  border-radius: 8px;
+}
+
+.hud-shell button.hud-idle .ico {
+  width: 16px;
+  height: 16px;
+}
+
+.hud-idle-label {
+  font-weight: 600;
+}
+
+.hud-res-legend {
+  position: absolute;
+  left: 0;
+  top: 50px;
+  width: max-content;
+  max-width: 300px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--soft);
+  background: rgba(9, 13, 22, 0.94);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.hud-res-legend[hidden] {
+  display: none;
+}
+
+.hud-shell .hud-resbar {
+  left: max(8px, env(safe-area-inset-left));
+}
+
+.hud-shell .hud-corner {
+  right: max(8px, env(safe-area-inset-right));
+}
+
+.hud-shell .hud-minimap {
+  left: max(8px, env(safe-area-inset-left));
+}
+
+.hud-shell.left-handed .hud-resbar {
+  right: max(8px, env(safe-area-inset-right));
+}
+
+.hud-shell.left-handed .hud-corner {
+  left: max(8px, env(safe-area-inset-left));
+}
+
+/* ---------- Armed order banner ---------- */
+.hud-armed {
+  position: absolute;
+  left: 50%;
+  bottom: 76px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 4px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  border-color: var(--orange);
+  pointer-events: auto;
+}
+
+.hud-armed[hidden] {
+  display: none;
+}
+
+.hud-shell .hud-armed button {
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.hud-shell.build-open .hud-armed,
+.hud-shell.base-open .hud-armed {
+  display: none;
+}
+
+/* ---------- Mission clock on the objective line ---------- */
+.hud-objective-clock {
+  flex: none;
+  padding: 2px 6px;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.hud-objective-clock[hidden] {
+  display: none;
+}
+
+.hud-objective-clock.urgent {
+  color: #fff;
+  background: var(--red);
+  animation: hud-clock-pulse 1s ease-in-out infinite;
+}
+
+@keyframes hud-clock-pulse {
+  50% {
+    opacity: 0.65;
+  }
+}
+
+/* Folded, a timed objective line still shows its clock beside the icon. */
+.hud-shell button.hud-objective.timed:not(.expanded) {
+  max-width: 200px;
+  width: max-content;
+  padding: 0 8px;
+  gap: 6px;
+}
+
+/* ---------- Order feedback ---------- */
+.order-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.order-ring {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border: 3px solid #ff4d4d;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.order-ring[data-tone='mine'] {
+  border-color: var(--ore);
+}
+
+.order-ring[data-tone='refused'] {
+  border-color: var(--amber);
+}
+
+.order-ring.on {
+  animation: order-ring-snap ease-out forwards;
+}
+
+@keyframes order-ring-snap {
+  0% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(0.9);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.1);
+    opacity: 0;
+  }
+}
+
+.order-ring[hidden],
+.order-line[hidden],
+.press-ring[hidden] {
+  display: none;
+}
+
+.order-line {
+  position: absolute;
+  height: 0;
+  border-top: 3px dashed #ffd23f;
+  transform-origin: 0 50%;
+}
+
+.order-line.on {
+  animation: order-line-fade 0.9s ease-out forwards;
+}
+
+@keyframes order-line-fade {
+  0% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The long press: a ring fills under the finger (shown only once the press is clearly held). */
+.press-ring {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  border: 3px solid rgba(111, 227, 255, 0.9);
+  opacity: 0;
+}
+
+.press-ring.filling {
+  animation: press-fill linear forwards;
+}
+
+@keyframes press-fill {
+  0%,
+  35% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+  100% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+
+.press-ring.armed {
+  opacity: 1;
+  animation: none;
+  box-shadow: 0 0 14px rgba(111, 227, 255, 0.9);
+  background: rgba(111, 227, 255, 0.15);
+}
+
+/* ---------- Build drawer and Base panel ---------- */
+.hud-build-panel .build-card.refused {
+  animation: card-shake 0.4s ease;
+}
+
+@keyframes card-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+.base-row.focused {
+  outline: 2px solid var(--orange);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+.base-reason {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--amber);
+}
+
+.base-reason:empty {
+  display: none;
+}
+
+.base-cost {
+  display: inline-flex;
+  gap: 6px;
+  vertical-align: middle;
+}
+
+/* ---------- Results ---------- */
+.results-stats {
+  grid-template-columns: repeat(4, minmax(0, 150px));
+}
+
+.results-stars {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 4px 0;
+}
+
+.results-star {
+  width: 40px;
+  height: 40px;
+  color: rgba(255, 255, 255, 0.18);
+  stroke-width: 2;
+}
+
+.results-star.on {
+  color: var(--gold, #ffc66b);
+  fill: currentColor;
+  animation: results-star-pop 0.45s ease-out both;
+}
+
+@keyframes results-star-pop {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.results-best {
+  margin: 0;
+  text-align: center;
+  font-weight: 800;
+  color: var(--green);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.results-mission.results-debrief {
+  font-style: italic;
+}
+
+.recovery-note {
+  max-width: 520px;
+  color: var(--soft);
+}
+
+.render-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* ---------- Narrow phones: the selection panel and the group tiles must not overlap ---------- */
+@media (max-width: 780px) {
+  .hud-shell .hud-groups .group-caption {
+    display: none;
+  }
+  .hud-shell button.hud-group-button {
+    width: 44px;
+  }
+  .hud-shell .hud-groups {
+    right: 142px;
+  }
+  .hud-shell .hud-selection {
+    max-width: calc(100% - 156px - 142px - 236px - 8px);
+  }
 }

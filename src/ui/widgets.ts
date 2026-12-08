@@ -119,22 +119,76 @@ export function segmentRow<T extends string | number | boolean>(
  * scripted clicks (detail 0) have no press and always pass.
  */
 export function guardOpeningTap(element: HTMLElement, isOpen: () => boolean): void {
-  let pressStartedInside = false;
+  // When the press began (inside the open panel), or 0. A swipe ends with no click, so the press
+  // also expires: a later stray click never rides on an old swipe.
+  let pressAt = 0;
   element.addEventListener(
     'pointerdown',
     () => {
-      pressStartedInside = isOpen();
+      pressAt = isOpen() ? performance.now() : 0;
+    },
+    true,
+  );
+  element.addEventListener(
+    'pointercancel',
+    () => {
+      pressAt = 0;
     },
     true,
   );
   element.addEventListener(
     'click',
     (event) => {
-      if (event.detail > 0 && !pressStartedInside) {
+      const fresh = pressAt > 0 && performance.now() - pressAt < OPENING_TAP_PRESS_MS;
+      if (event.detail > 0 && !fresh) {
         event.stopPropagation();
         event.preventDefault();
       }
-      pressStartedInside = false;
+      pressAt = 0;
+    },
+    true,
+  );
+}
+
+/** A press older than this no longer counts as the start of a click in an open panel. */
+const OPENING_TAP_PRESS_MS = 1500;
+
+/** How long a destructive button waits for its second tap. */
+export const CONFIRM_WINDOW_MS = 3000;
+
+/**
+ * Two-step button for things that can't be undone (dismantle, salvage): the first tap turns the
+ * button into "Sure?" in place, a second tap within a few seconds does it. Works on any button
+ * (its own click handler runs only on the confirming tap).
+ */
+export function armConfirm(node: HTMLButtonElement, confirmLabel = 'Sure?'): void {
+  let timer: number | null = null;
+  const label = (): HTMLElement => node.querySelector<HTMLElement>('.hud-cmd-label') ?? node;
+  let original: string | null = null;
+  const disarm = (): void => {
+    if (timer !== null) {
+      window.clearTimeout(timer);
+      timer = null;
+    }
+    if (original !== null) {
+      label().textContent = original;
+      original = null;
+    }
+    node.classList.remove('confirming');
+  };
+  node.addEventListener(
+    'click',
+    (event) => {
+      if (node.classList.contains('confirming')) {
+        disarm();
+        return;
+      }
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      original = label().textContent;
+      label().textContent = confirmLabel;
+      node.classList.add('confirming');
+      timer = window.setTimeout(disarm, CONFIRM_WINDOW_MS);
     },
     true,
   );

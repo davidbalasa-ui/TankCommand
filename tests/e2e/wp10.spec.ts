@@ -130,9 +130,10 @@ test('[SAVE-06] manual save and load in a slot restores the identical world hash
 
   await tap(page, 'inGame.pause');
   await waitScreen(page, 'pause');
-  await tap(page, 'pause.load');
+  await tap(page, 'pause.save');
   await waitScreen(page, 'saveSlots');
   await tap(page, 'saveSlots.load1');
+  await tap(page, 'saveSlots.confirmLoad');
   await expect.poll(async () => page.evaluate(() => window.__TC_TEST__?.lastLoadOutcome()?.status ?? '')).toBe('ok');
   await expect.poll(async () => page.evaluate(() => window.__TC_TEST__?.worldHash() ?? '')).toBe(savedHash);
 });
@@ -145,9 +146,10 @@ test('[SAVE-08] corrupt and incompatible saves show clear messages and do not cr
   });
   await tap(page, 'inGame.pause');
   await waitScreen(page, 'pause');
-  await tap(page, 'pause.load');
+  await tap(page, 'pause.save');
   await waitScreen(page, 'saveSlots');
   await tap(page, 'saveSlots.load1');
+  await tap(page, 'saveSlots.confirmLoad');
   await expect.poll(async () => page.evaluate(() => window.__TC_TEST__?.lastLoadOutcome()?.status ?? '')).toBe('corrupt');
   await expect(page.locator('[data-save-status]')).toContainText('corrupt');
 
@@ -156,6 +158,7 @@ test('[SAVE-08] corrupt and incompatible saves show clear messages and do not cr
     await window.__TC_TEST__?.writeRawSave('manual-1', text);
   });
   await tap(page, 'saveSlots.load1');
+  await tap(page, 'saveSlots.confirmLoad');
   await expect.poll(async () => page.evaluate(() => window.__TC_TEST__?.lastLoadOutcome()?.status ?? '')).toBe('incompatible');
   await expect(page.locator('[data-save-status]')).toContainText('incompatible');
 });
