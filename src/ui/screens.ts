@@ -665,7 +665,18 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
           const seats = sides > 2 ? `Up to ${sides} sides` : `${sides} sides`;
           info.textContent = `${seats} · ${ore} ore · ${metal} metal`;
         }
-        mapName.replaceChildren(title, info);
+        // This map's record on this device, once it has been played.
+        const played = map ? ctx.getSkirmishRecord?.(map.id) : null;
+        if (played && played.played > 0) {
+          const record = document.createElement('div');
+          record.className = 'map-record';
+          record.textContent = `Won ${played.wins} of ${played.played}${
+            played.fastestWinSec !== null ? ` · fastest ${formatClock(Math.round(played.fastestWinSec))}` : ''
+          }`;
+          mapName.replaceChildren(title, info, record);
+        } else {
+          mapName.replaceChildren(title, info);
+        }
         preview.querySelectorAll('.spawn').forEach((node) => {
           node.remove();
         });
@@ -1313,7 +1324,8 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
       // Stars and a stored best, for wins.
       if (won && stats && world) {
         const key = world.mission ? world.mission.def.id : `skirmish.${ctx.getSkirmishConfig?.().mapId ?? 'map'}`;
-        const stars = starsFor(true, stats, parSeconds(world.mission?.def.timeLimitTicks));
+        // A mission's quick-win star uses the same par time as its medal.
+        const stars = starsFor(true, stats, view?.parSec ?? parSeconds(world.mission?.def.timeLimitTicks));
         const before = loadBest(key);
         const better = recordBest(key, { timeSec: stats.timeSec, stars });
         const rating = document.createElement('div');

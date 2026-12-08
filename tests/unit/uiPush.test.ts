@@ -247,6 +247,21 @@ describe('touch input', () => {
     touch(rig.canvas, 'pointerup', 1, 100, 200);
     touch(rig.canvas, 'pointerup', 3, 720, 203);
   });
+
+  it('[PUSH-20] one quick, clear twist turns the map (the turn past the dead zone is not lost)', () => {
+    const rig = makeInput([], []);
+    dispose = () => rig.input.dispose();
+    touch(rig.canvas, 'pointerdown', 4, 350, 300);
+    touch(rig.canvas, 'pointerdown', 5, 450, 300);
+    // One move of 45 degrees (finger 5 swings up round finger 4).
+    touch(rig.canvas, 'pointermove', 5, 400, 250);
+    expect(rig.camera.rotate).toHaveBeenCalledTimes(1);
+    const turned = Math.abs(rig.camera.rotate.mock.calls[0]?.[0] as number);
+    expect(turned).toBeGreaterThan(0.3);
+    expect(turned).toBeLessThan(Math.PI / 4);
+    touch(rig.canvas, 'pointerup', 4, 350, 300);
+    touch(rig.canvas, 'pointerup', 5, 400, 250);
+  });
 });
 
 // ---------- HUD ----------
@@ -353,6 +368,29 @@ describe('hud', () => {
     expect(rig.bought).toEqual([]);
     expect(rig.host.querySelector('[data-control-id="build.item.unit.test.tank"]')).toBe(card);
     rig.hud.dispose();
+  });
+
+  it('[PUSH-21] the unit panel shows a veteran rank with its kills, and "Under fire" just after a hit', () => {
+    const world = makeWorld(1, [{ owner: 1, typeId: 'unit.test.tank', x: 0, z: 0 }]);
+    const unit = world.units[0]!;
+    unit.kills = 4;
+    unit.rank = 1;
+    unit.lastAttackerId = 77;
+    unit.lastHitTick = world.tick;
+    vi.useFakeTimers();
+    const rig = makeHud(world);
+    rig.select([unit.id]);
+    // The unit panel is filled by the HUD's own update timer.
+    vi.advanceTimersByTime(1000);
+    const panel = rig.host.querySelector('.hud-selection')!;
+    expect(panel.querySelector('.selection-rank')?.textContent).toBe('Veteran (4)');
+    expect(panel.querySelector('.selection-status .under-fire')?.textContent).toBe('Under fire');
+    // Long after the hit it reads as usual again.
+    unit.lastHitTick = world.tick - 10 * SIM_TICK_HZ;
+    vi.advanceTimersByTime(1000);
+    expect(panel.querySelector('.under-fire')).toBeNull();
+    rig.hud.dispose();
+    vi.useRealTimers();
   });
 
   it('[PUSH-10] armed Attack and Waypoints turn off when the selection changes', () => {

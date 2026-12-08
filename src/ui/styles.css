@@ -459,7 +459,14 @@ p {
 
 .setting-row input[type='range'] {
   flex: 1;
+  min-width: 0;
   min-height: 44px;
+}
+
+/* The slider labels share one width, so every slider starts and ends in line. */
+.settings-sliders .setting-row > span:first-child {
+  flex: none;
+  width: 104px;
 }
 
 .setting-row input[type='checkbox'] {
@@ -1688,6 +1695,9 @@ button.corner-action {
 }
 
 .selection-name {
+  /* The name keeps its room; the role gives way first. */
+  flex: none;
+  max-width: 70%;
   font-size: 14px;
   font-weight: 800;
   white-space: nowrap;
@@ -1696,9 +1706,12 @@ button.corner-action {
 }
 
 .selection-role {
+  min-width: 0;
   font-size: 12px;
   color: var(--dim);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hud-shell .bar {
@@ -2236,7 +2249,6 @@ button.corner-action {
 .hud-shell.build-open .hud-selection,
 .hud-shell.build-open .hud-dock,
 .hud-shell.build-open .hud-clockbar,
-.hud-shell.build-open .hud-corner,
 .hud-shell.base-open .hud-groups,
 .hud-shell.base-open .hud-commandbar,
 .hud-shell.base-open .hud-selection,
@@ -2671,17 +2683,38 @@ button.corner-action {
 }
 
 /* Build queue strip, top centre. */
+/* The queue runs in the band between the resource bar (with its idle-workers button and a
+ * five-digit ore count, up to about 390 px) and Pause, centred in it. The band itself lets taps
+ * through to the map; only the tiles take them. */
 .hud-queue {
   position: absolute;
   top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: calc(100% - 640px);
+  left: 396px;
+  right: 64px;
   min-width: 52px;
   display: flex;
   align-items: center;
+  justify-content: safe center;
   gap: 6px;
+  pointer-events: none;
+}
+
+.hud-queue > * {
   pointer-events: auto;
+}
+
+.hud-shell.left-handed .hud-queue {
+  left: 64px;
+  right: 396px;
+}
+
+/* Wide screens have room to keep the queue centred on the screen. */
+@media (min-width: 1100px) {
+  .hud-shell .hud-queue,
+  .hud-shell.left-handed .hud-queue {
+    left: 400px;
+    right: 400px;
+  }
 }
 
 .hud-queue-tiles {
@@ -2897,9 +2930,10 @@ button.corner-action {
 }
 
 .hud-shell .hud-group-button.empty {
-  opacity: 0.45;
+  /* Quiet, but readable over bright ground: a faint dark plate behind the dashed outline. */
+  opacity: 0.6;
   border-style: dashed;
-  background: transparent;
+  background: rgba(9, 13, 22, 0.45);
 }
 
 .hud-shell .hud-group-button.empty .group-caption {
@@ -2985,7 +3019,13 @@ button.corner-action {
 }
 
 .hud-build-panel .build-card .card-thumb {
-  inset: 0 0 46px;
+  /* In the card's column, above the name: the picture takes what the three text lines leave and
+   * never runs under them. The whole model shows (contain), not a crop of its middle. */
+  position: relative;
+  inset: auto;
+  flex: 1 1 auto;
+  min-height: 30px;
+  background-size: contain;
 }
 
 .hud-build-panel .card-role {
@@ -4075,6 +4115,21 @@ html.quality-low .title-embers {
   }
 }
 
+/* ----- phones held sideways: four menu entries fill the left column, so the small row moves to
+ * the bottom right (over the battle) and the version tag to the top right. ----- */
+@media (max-height: 520px) {
+  .screen-title .title-small-row {
+    left: auto;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: 14px;
+  }
+
+  .screen-title .title-version {
+    top: 12px;
+    bottom: auto;
+  }
+}
+
 /* ----- tablets and desktop: the same composition, scaled up ----- */
 @media (min-width: 1100px) and (min-height: 600px) {
   .screen-title .title-logo {
@@ -4514,9 +4569,12 @@ body:has(.screen.overlay) .alert-edge-flash {
 
 /* ---------- Resource bar: idle workers and the legend ---------- */
 .hud-shell button.hud-idle {
-  height: 34px;
+  /* A 44 px touch target (the bar's full height) around a 34 px amber pill. */
+  position: relative;
+  isolation: isolate;
+  height: 44px;
   min-width: 44px;
-  min-height: 0;
+  min-height: 44px;
   margin: 0 2px 0 6px;
   padding: 0 8px;
   display: flex;
@@ -4525,8 +4583,17 @@ body:has(.screen.overlay) .alert-edge-flash {
   font-size: 13px;
   font-weight: 800;
   color: #241600;
-  background: var(--amber);
+  background: transparent;
   border: 0;
+  border-radius: 8px;
+}
+
+.hud-shell button.hud-idle::before {
+  content: '';
+  position: absolute;
+  inset: 5px 0;
+  z-index: -1;
+  background: var(--amber);
   border-radius: 8px;
 }
 
@@ -4900,4 +4967,44 @@ body:has(.screen.overlay) .alert-edge-flash {
 
 .hud-shell button.hud-queue-tile.confirming .hud-queue-cost {
   color: #ffb4b4;
+}
+
+/* Per-pad production lines: an order waiting behind another on its pad is dimmed, and with more
+ * than one pad a small number in the top-left corner says which pad's line it is in. */
+.hud-shell button.hud-queue-tile.waiting:not(.research) {
+  opacity: 0.7;
+}
+
+.hud-queue-pad {
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  min-width: 12px;
+  padding: 0 2px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 12px;
+  text-align: center;
+  color: #10141a;
+  background: rgba(255, 255, 255, 0.75);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+/* Veterancy on the single-unit panel: rank name and kills, gold once the unit has a rank. */
+.selection-rank {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.selection-rank:not([data-rank='0']) {
+  color: #f2c94c;
+}
+
+.selection-status .under-fire {
+  font-weight: 700;
+  color: #ff7b7b;
 }

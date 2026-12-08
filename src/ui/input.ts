@@ -952,6 +952,8 @@ export class InputController {
         this.pinchTwist += twist;
         if (Math.abs(this.pinchTwist) > PINCH_ROTATE_DEADZONE) {
           this.pinchRotating = true;
+          // The turn past the dead zone counts at once (a quick twist is not lost), without a jump.
+          camera.rotate(this.pinchTwist - Math.sign(this.pinchTwist) * PINCH_ROTATE_DEADZONE);
         }
       }
       // Two fingers moving together drag the map too, as in any map app.

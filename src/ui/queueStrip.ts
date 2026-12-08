@@ -98,7 +98,7 @@ export class QueueStrip {
     }
     const signature = [
       ...kits.map((kit) => `k${kit.id}`),
-      ...queue.map((order) => `o${order.id}|${order.itemId}`),
+      ...queue.map((order) => `o${order.id}|${order.itemId}|${order.padNumber ?? 0}|${order.waiting ? 1 : 0}`),
       ...research.map((step) => `r${step.nodeId}|${step.waiting}`),
     ].join(',');
     if (signature !== this.signature) {
@@ -119,7 +119,7 @@ export class QueueStrip {
       // The price is paid; what matters now is how long until it lands.
       const left = this.timeLeft.get(order.id);
       if (left && !left.parentElement?.classList.contains('confirming')) {
-        const text = `${Math.max(0, Math.ceil(order.remainingSec))}s`;
+        const text = `${Math.max(0, Math.ceil(order.etaSec ?? order.remainingSec))}s`;
         if (left.textContent !== text) {
           left.textContent = text;
         }
@@ -200,17 +200,27 @@ export class QueueStrip {
     }
     for (const order of queue) {
       const kind = order.itemId.startsWith('structure.') ? 'structure' : 'unit';
-      const tile = el('button', 'hud-queue-tile');
+      // An order behind another on its pad waits its turn (dimmed; its time counts the ones ahead).
+      const tile = el('button', `hud-queue-tile${order.waiting ? ' waiting' : ''}`);
       tile.type = 'button';
       tile.dataset.controlId = `build.cancel.${order.id}`;
+      if (order.padId !== undefined) {
+        tile.dataset.pad = String(order.padId);
+      }
       tile.setAttribute('aria-label', `Cancel ${order.name}`);
       const bar = el('span', 'hud-queue-progress');
       const track = el('span', 'hud-queue-track');
       track.append(bar);
       this.progress.set(order.id, bar);
-      const cost = el('span', 'hud-queue-cost', `${Math.max(0, Math.ceil(order.remainingSec))}s`);
+      const cost = el('span', 'hud-queue-cost', `${Math.max(0, Math.ceil(order.etaSec ?? order.remainingSec))}s`);
       this.timeLeft.set(order.id, cost);
       tile.append(this.thumb(kind, order.itemId), track, cost, el('span', 'hud-queue-x', '×'));
+      // With more than one pad, a small number says which pad's line the order is in.
+      if (order.padNumber !== undefined) {
+        const badge = el('span', 'hud-queue-pad', String(order.padNumber));
+        badge.setAttribute('aria-hidden', 'true');
+        tile.append(badge);
+      }
       // A tile is a status first: cancelling takes a second tap.
       armConfirm(tile, 'Cancel?', cost);
       tile.addEventListener('click', () => {

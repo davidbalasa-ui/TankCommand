@@ -248,6 +248,8 @@ export class BuildDrawer {
       }
       const url = this.host.thumbnail(entry.kind, entry.typeId);
       if (url) {
+        // The picture replaces the placeholder icon (left in, it was drawn over the model).
+        entry.slot.replaceChildren();
         entry.slot.style.backgroundImage = `url(${url})`;
         entry.slot.dataset.loaded = 'true';
       }

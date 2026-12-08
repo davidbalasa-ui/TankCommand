@@ -16,7 +16,8 @@ import {
   type CampaignDifficulty,
   type CampaignProgress,
 } from './platform/progress';
-import { betterMedal, medalFor, type Medal } from './platform/medals';
+import { betterMedal, medalFor, parTimeSec, type Medal } from './platform/medals';
+import { padLines } from './ui/padLines';
 import {
   loadRecords,
   recordSkirmish,
@@ -340,6 +341,8 @@ export class App {
   private lastSkirmishOutcome: SkirmishOutcome | null = null;
   /** The medal of the last won mission, and whether it beat the one it had before. */
   private lastMedal: { medal: Medal | null; isNew: boolean } | null = null;
+  /** The player chose a campaign difficulty in this run (it then wins over the stored one). */
+  private difficultyPicked = false;
   /** Where the latest kill happened (structure or unit), for the slow-motion finish. */
   private lastKill: { x: number; z: number; tick: number } | null = null;
   /** The slow-motion finish being played (the results wait for it), and whether it has been. */
@@ -364,8 +367,10 @@ export class App {
     this.kv = createKvStore();
     this.progressStore = new ProgressStore(this.kv);
     void this.progressStore.load().then((loaded) => {
-      // A mission may have been won (or the difficulty changed) before the read finished.
-      this.progress = mergeProgress(this.progress, loaded.progress);
+      // A mission may have been won (or the difficulty changed) before the read finished. The
+      // stored difficulty stands unless the player picked one since start-up.
+      const merged = mergeProgress(this.progress, loaded.progress);
+      this.progress = this.difficultyPicked ? merged : { ...merged, difficulty: loaded.progress.difficulty };
       if (loaded.source === 'backup') {
         pushLog('warn', 'Campaign progress recovered from its backup copy');
       } else if (loaded.source === 'unreadable') {
@@ -517,6 +522,7 @@ export class App {
       getCampaign: () => this.campaignValue,
       getDifficulty: () => this.progress.difficulty,
       setDifficulty: (difficulty) => {
+        this.difficultyPicked = true;
         this.progress = setCampaignDifficulty(this.progress, difficulty);
         this.persistProgress();
       },
@@ -1234,17 +1240,22 @@ export class App {
   }
 
   dropQueue(): DropQueueView[] {
-    return this.world.dropQueue
-      .filter((order) => order.owner === 1)
-      .sort((a, b) => a.id - b.id)
-      .map((order) => ({
-        id: order.id,
-        itemId: order.itemId,
-        name: this.itemName(order.itemId),
-        remainingSec: order.remainingSec,
-        totalSec: order.totalSec,
-        progress: order.totalSec > 0 ? 1 - order.remainingSec / order.totalSec : 1,
-      }));
+    const pads = this.world.structures
+      .filter((item) => item.owner === 1 && item.hp > 0 && this.world.structureTypes.get(item.typeId)?.kind === 'pad')
+      .map((item) => item.id);
+    const orders = this.world.dropQueue.filter((order) => order.owner === 1).sort((a, b) => a.id - b.id);
+    // Each pad is its own line: an order behind another on its pad waits for that one to land.
+    const lines = padLines(orders, pads);
+    return orders.map((order, index) => ({
+      id: order.id,
+      itemId: order.itemId,
+      name: this.itemName(order.itemId),
+      remainingSec: order.remainingSec,
+      totalSec: order.totalSec,
+      progress: order.totalSec > 0 ? 1 - order.remainingSec / order.totalSec : 1,
+      padId: order.padId,
+      ...lines[index],
+    }));
   }
 
   dropState(): {
@@ -1584,13 +1595,18 @@ export class App {
     });
   }
 
+  /** The deposit nearest the point within the pick radius (not the first one listed: sites sit close). */
   depositAt(x: number, z: number): { id: number; kind: 'ore' | 'metal' } | null {
+    let best: { id: number; kind: 'ore' | 'metal' } | null = null;
+    let bestDistance = DEPOSIT_PICK_RADIUS;
     for (const deposit of this.world.deposits) {
-      if (Math.hypot(deposit.x - x, deposit.z - z) <= DEPOSIT_PICK_RADIUS) {
-        return { id: deposit.id, kind: deposit.kind };
+      const distance = Math.hypot(deposit.x - x, deposit.z - z);
+      if (distance <= bestDistance) {
+        best = { id: deposit.id, kind: deposit.kind };
+        bestDistance = distance;
       }
     }
-    return null;
+    return best;
   }
 
   structureAt(x: number, z: number): { id: number; owner: PlayerId; kind: string } | null {
@@ -2033,6 +2049,7 @@ export class App {
       difficulty: row?.campaign === 'training' ? undefined : (mission.def.difficulty ?? 'normal'),
       medal: won ? (this.lastMedal?.medal ?? (row ? medalFor(this.progress.completed[row.id], row) : null)) : null,
       newMedal: won && (this.lastMedal?.isNew ?? false),
+      parSec: row ? parTimeSec(row) : undefined,
     };
   }
 
