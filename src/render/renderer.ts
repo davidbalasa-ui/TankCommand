@@ -767,7 +767,8 @@ const THUMB_HEIGHT = 104;
 export function createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: true,
+    // At two device pixels per CSS pixel the edges are already fine; MSAA on top is costly on phones.
+    antialias: (globalThis.devicePixelRatio || 1) < 2,
     powerPreference: 'high-performance',
   });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -911,7 +912,8 @@ export class RenderView {
   private basePixelRatio = 1;
   private shadowsEnabled = true;
   private frame = 0;
-  // Structures seen so far, and when the ones that appeared mid-game came up (performance.now()),
+  // Structures seen so far, and when the ones that appeared mid-game came up (drawn-time ms, which
+  // stands still while the game is paused),
   // for the unfold animation. Kept outside the visuals, which are rebuilt when models load.
   private readonly structureSeen = new Set<number>();
   private readonly structureBorn = new Map<number, number>();
@@ -993,7 +995,9 @@ export class RenderView {
     });
 
     this.scene.add(this.wrecksGroup);
-    this.ready = this.loadTemplate().catch(() => undefined);
+    this.ready = this.loadTemplate().catch((error: unknown) => {
+      console.warn('Battlefield models failed to load', error);
+    });
   }
 
   /**
@@ -1503,6 +1507,7 @@ export class RenderView {
     this.frustumMatrix.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.frustumMatrix);
     this.updateLight();
+    this.easeFog();
     this.syncUnits(alpha);
     this.syncStructures(world);
     this.landscape?.sync(world, this.rtsCamera.targetX, this.rtsCamera.targetZ, this.rtsCamera.distance);
@@ -1538,27 +1543,65 @@ export class RenderView {
     }
     if (this.fogCells !== fog.cells) {
       this.fogCells = fog.cells;
-      const data = new Uint8Array(fog.cols * fog.rows);
+      const size = fog.cols * fog.rows;
+      if (!this.fogTarget || this.fogTarget.length !== size) {
+        this.fogTarget = new Uint8Array(size);
+      }
+      const data = this.fogTarget;
       for (let i = 0; i < data.length; i += 1) {
-        const ch = fog.cells.charAt(i);
-        data[i] = ch === '2' ? 255 : ch === '1' ? 105 : 0;
+        const ch = fog.cells.charCodeAt(i);
+        data[i] = ch === 50 ? 255 : ch === 49 ? 105 : 0;
       }
       let texture = this.fogTexture;
-      if (!texture || texture.image.width !== fog.cols) {
+      if (!texture || texture.image.width !== fog.cols || texture.image.height !== fog.rows) {
+        // A new map: the fog starts where it is, no easing.
         texture?.dispose();
-        texture = new THREE.DataTexture(data, fog.cols, fog.rows, THREE.RedFormat, THREE.UnsignedByteType);
+        texture = new THREE.DataTexture(new Uint8Array(data), fog.cols, fog.rows, THREE.RedFormat, THREE.UnsignedByteType);
         texture.magFilter = THREE.LinearFilter;
         texture.minFilter = THREE.LinearFilter;
         texture.wrapS = THREE.ClampToEdgeWrapping;
         texture.wrapT = THREE.ClampToEdgeWrapping;
         this.fogTexture = texture;
         this.fogUniforms.uFog.value = texture;
+        texture.needsUpdate = true;
       } else {
-        (texture.image.data as Uint8Array).set(data);
+        // Revealed ground fades in (and the fog rolls back) over about a third of a second
+        // instead of popping cell by cell; see easeFog.
+        this.fogEasing = true;
       }
-      texture.needsUpdate = true;
     }
     this.fogUniforms.uFogOn.value = 1;
+  }
+
+  private fogTarget: Uint8Array | null = null;
+  private fogEasing = false;
+
+  /** Moves the fog texture toward the latest vision a step per frame (full change in ~0.3 s). */
+  private easeFog(): void {
+    const texture = this.fogTexture;
+    const target = this.fogTarget;
+    if (!this.fogEasing || !texture || !target) {
+      return;
+    }
+    const data = texture.image.data as Uint8Array;
+    if (data.length !== target.length) {
+      data.set(target.subarray(0, data.length));
+      texture.needsUpdate = true;
+      this.fogEasing = false;
+      return;
+    }
+    const step = Math.max(1, Math.round((255 * this.motionDt) / 0.3));
+    let moving = false;
+    for (let i = 0; i < data.length; i += 1) {
+      const have = data[i] ?? 0;
+      const want = target[i] ?? 0;
+      if (have !== want) {
+        data[i] = have < want ? Math.min(want, have + step) : Math.max(want, have - step);
+        moving = true;
+      }
+    }
+    texture.needsUpdate = moving;
+    this.fogEasing = moving;
   }
 
   // Mission goal areas (sim/triggers missionMarkers): a pulsing ring on the ground plus a tall beam
@@ -2175,8 +2218,10 @@ export class RenderView {
   }
 
   private updateLight(): void {
-    const targetX = this.rtsCamera.targetX;
-    const targetZ = this.rtsCamera.targetZ;
+    // Snapped to whole shadow-map texels, so shadow edges hold still while the camera pans.
+    const texel = 60 / Math.max(256, this.directional.shadow.mapSize.x);
+    const targetX = Math.round(this.rtsCamera.targetX / texel) * texel;
+    const targetZ = Math.round(this.rtsCamera.targetZ / texel) * texel;
     const targetY = heightAt(this.world.map, targetX, targetZ);
     this.lightTarget.position.set(targetX, targetY, targetZ);
     const [sunX, sunY, sunZ] = this.mood.sunOffset;
@@ -2357,6 +2402,8 @@ export class RenderView {
       // A new match or a loaded save: the old battlefield's wrecks and shots go (without bursting).
       this.wreckField.clear();
       this.clearProjectiles();
+      // Buildings already standing in the loaded world were not just built: no unfold or dust.
+      this.frame = 0;
       this.beamsSeen.clear();
       this.arrivalsSeen.clear();
       this.oreGathered = null;
@@ -2449,7 +2496,7 @@ export class RenderView {
   private async loadUnitModels(): Promise<void> {
     const ids = new Set<string>();
     for (const type of this.world.unitTypes.values()) {
-      if (type.modelId && type.modelId !== TANK_ASSET_ID) {
+      if (type.modelId && type.modelId !== TANK_ASSET_ID && this.registry.has(type.modelId)) {
         ids.add(type.modelId);
       }
     }
@@ -2729,7 +2776,7 @@ export class RenderView {
     if (born === undefined || !visual.model) {
       return;
     }
-    const t = (performance.now() - born) / UNFOLD_MS;
+    const t = (this.clock * 1000 - born) / UNFOLD_MS;
     if (t >= 1) {
       visual.model.scale.setScalar(visual.modelScale);
       this.structureBorn.delete(id);
@@ -3128,11 +3175,11 @@ export class RenderView {
         // Anything already there on the first frame was placed with the map, not deployed.
         const start = this.frame > 1 ? this.foldStart(structure, type, visual) : null;
         if (start) {
-          this.structureFolding.set(structure.id, { born: performance.now(), start });
+          this.structureFolding.set(structure.id, { born: this.clock * 1000, start });
         }
         if (this.frame > 1) {
           if (!start) {
-            this.structureBorn.set(structure.id, performance.now());
+            this.structureBorn.set(structure.id, this.clock * 1000);
           }
           const size = Math.max(type.footprint.cellsX, type.footprint.cellsZ) * world.map.cellSize;
           const gy = heightAt(world.map, structure.x, structure.z);
@@ -3163,7 +3210,7 @@ export class RenderView {
           this.structureFolding.set(structure.id, { born: Number.NEGATIVE_INFINITY, start });
         }
       } else if (folding && unfoldData && inner) {
-        const t = (performance.now() - folding.born) / TOWER_UNFOLD_MS;
+        const t = (this.clock * 1000 - folding.born) / TOWER_UNFOLD_MS;
         if (applyUnfold(inner, unfoldData, t, folding.start, -structure.turretHeading)) {
           this.structureFolding.delete(structure.id);
         }
@@ -3346,7 +3393,7 @@ export class RenderView {
         (mesh.material as THREE.Material).dispose();
       }
     }
-    const now = performance.now();
+    const now = this.clock * 1000;
     for (let i = this.ruins.length - 1; i >= 0; i -= 1) {
       const ruin = this.ruins[i];
       if (!ruin) {
@@ -3431,7 +3478,7 @@ export class RenderView {
       body,
       x,
       z,
-      born: performance.now(),
+      born: this.clock * 1000,
       restScaleY: visual.modelScale,
       tiltX: (Math.random() - 0.5) * 0.3,
       tiltZ: (Math.random() - 0.5) * 0.3,

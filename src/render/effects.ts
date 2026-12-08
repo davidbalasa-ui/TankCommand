@@ -999,9 +999,14 @@ export class Effects {
     const burner: Burner = { x, y, z, size, age: 0, fireSec, smokeSec, alive: true, acc: 0, xylos };
     this.burners.push(burner);
     if (this.burners.length > MAX_BURNERS) {
-      const oldest = this.burners.shift();
-      if (oldest) {
-        oldest.alive = false;
+      // Make room: the oldest one already down to smoke goes first, so fresh wrecks keep burning.
+      let drop = this.burners.findIndex((item) => item.age >= item.fireSec);
+      if (drop < 0) {
+        drop = 0;
+      }
+      const [gone] = this.burners.splice(drop, 1);
+      if (gone) {
+        gone.alive = false;
       }
     }
     return burner;
