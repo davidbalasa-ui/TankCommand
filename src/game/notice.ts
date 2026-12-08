@@ -1,7 +1,8 @@
 /**
  * A short line at the top of the screen for things the player must know but that have no screen
  * of their own: a save that could not be written, a purchase that went through while away.
- * Read out by screen readers (role=status); gone after a few seconds or on a tap.
+ * Read out by screen readers (role=status); gone after a few seconds. It never takes a tap, so it
+ * cannot block a button under it.
  */
 
 const NOTICE_MS = 5000;
@@ -35,7 +36,7 @@ export function showNotice(text: string, ms = NOTICE_MS): void {
     textAlign: 'center',
     zIndex: '10000',
     boxShadow: '0 4px 16px rgba(0, 0, 0, 0.45)',
-    pointerEvents: 'auto',
+    pointerEvents: 'none',
   });
   const close = (): void => {
     if (current?.node === node) {
@@ -44,7 +45,6 @@ export function showNotice(text: string, ms = NOTICE_MS): void {
     }
     node.remove();
   };
-  node.addEventListener('pointerdown', close);
   document.body.append(node);
   current = { node, timer: window.setTimeout(close, ms) };
 }
