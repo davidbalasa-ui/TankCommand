@@ -25,7 +25,7 @@ function mergeable(object: THREE.Object3D): object is THREE.Mesh {
 
 /** Same material and the same vertex layout: these meshes can share one geometry. */
 function layoutKey(mesh: THREE.Mesh): string {
-  const geometry = mesh.geometry as THREE.BufferGeometry;
+  const geometry = mesh.geometry;
   const attributes = Object.keys(geometry.attributes)
     .sort()
     .map((name) => {
@@ -66,7 +66,7 @@ export function mergeStaticMeshes(root: THREE.Object3D): number {
       }
       const baked = list.map((mesh) => {
         mesh.updateMatrix();
-        const geometry = (mesh.geometry as THREE.BufferGeometry).clone();
+        const geometry = (mesh.geometry).clone();
         geometry.applyMatrix4(mesh.matrix);
         return geometry;
       });
