@@ -4683,15 +4683,31 @@ export class RenderView {
     this.wreckField.update(dt, this.shadowsEnabled);
   }
 
+  private readonly claimedWrecks = new Map<string, number>();
+
   /** A unit just left the world: if the sim left a fresh wreck where it was, it was destroyed. */
   private unitDied(visual: UnitVisual): void {
     const at = visual.root.position;
-    const wreck = this.world.wrecks.find(
-      (item) => item.ttl > WRECK_TTL_SEC - 4 && Math.hypot(item.x - at.x, item.z - at.z) < 4,
-    );
+    // Its own fresh wreck, close to where it was drawn and not already taken by another death (a
+    // unit slipping into the fog beside a comrade that just died must not blow up too).
+    for (const [key, when] of this.claimedWrecks) {
+      if (this.clock - when > 5) {
+        this.claimedWrecks.delete(key);
+      }
+    }
+    let wreck: (typeof this.world.wrecks)[number] | undefined;
+    let best = 2.5;
+    for (const item of this.world.wrecks) {
+      const d = Math.hypot(item.x - at.x, item.z - at.z);
+      if (item.ttl > WRECK_TTL_SEC - 4 && d < best && !this.claimedWrecks.has(`${item.x.toFixed(2)},${item.z.toFixed(2)}`)) {
+        wreck = item;
+        best = d;
+      }
+    }
     if (!wreck || !visual.root.visible) {
       return;
     }
+    this.claimedWrecks.set(`${wreck.x.toFixed(2)},${wreck.z.toFixed(2)}`, this.clock);
     const size = visual.root.scale.y;
     const gy = this.unitGroundAt(wreck.x, wreck.z);
     const air = visual.lift > 0.5;
