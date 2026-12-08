@@ -23,6 +23,8 @@ import { mountSettings } from './settingsScreen';
 import { mountUnlock } from './unlockScreen';
 import { SIM_SPEED_FAST, SIM_SPEED_NORMAL, SIM_SPEED_SLOW } from '../sim/tuning';
 import { SIM_TICK_HZ } from '../sim/constants';
+import { editionText, factionNames, humanTint } from './editionText';
+import { loadBest, matchStats, parSeconds, recordBest, starsFor } from './results';
 
 /** Full screen plus a landscape lock, where the browser allows it. */
 async function lockLandscape(): Promise<void> {
@@ -37,20 +39,80 @@ async function lockLandscape(): Promise<void> {
   }
 }
 
-// Working faction names (C-03). Final public names need David's approval.
-export const FACTION_NAMES = { human: 'Terran Coalition', alien: 'Arcadians' } as const;
+// Working faction names (C-03). Final public names need David's approval. The Fun edition draws
+// the human side as purple Xylos, so the names come from the edition (editionText.ts).
+export const FACTION_NAMES = factionNames();
 
 const MAX_AI_OPPONENTS = 2;
 
 const DIFFICULTY_LABELS: Record<CampaignDifficulty, string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 // Matches DIFFICULTY_TUNING in src/data/missions.ts.
 const DIFFICULTY_NOTES: Record<CampaignDifficulty, string> = {
-  easy: 'You start with 25% more ore, and enemy commanders of normal skill play one level easier.',
+  easy: 'You start with 25% more ore and the enemy plays a level easier.',
   normal: 'Every mission as designed. Training is the same on every difficulty.',
   hard: 'Enemy commanders play one level harder and start with 25% more ore and metal. You start with 20% less ore.',
 };
 
 type Build = (root: HTMLElement, ctx: ScreenContext) => void | (() => void);
+
+/**
+ * The first training mission, when no lesson has been finished on this device yet (the title's
+ * lit button then reads "Play training"); null for a returning player.
+ */
+function firstLesson(ctx: ScreenContext): string | null {
+  if (!ctx.chooseCampaign || !ctx.getMissionList || !ctx.chooseMission) {
+    return null;
+  }
+  const previous = ctx.getCampaign?.() ?? null;
+  ctx.chooseCampaign('training');
+  const list = ctx.getMissionList();
+  if (previous) {
+    ctx.chooseCampaign(previous);
+  }
+  const first = list[0];
+  return first && list.every((item) => item.status !== 'done') && first.status !== 'locked' ? first.id : null;
+}
+
+/** Quick battle: you against one Normal enemy, on the first open map with room for two. */
+function startQuickBattle(ctx: ScreenContext): void {
+  const maps = ctx.getSkirmishMaps?.() ?? [];
+  const open = maps.filter((map) => !map.fullGame);
+  const pick = open.find((map) => (map.preview?.starts.length ?? 2) === 2) ?? open[0] ?? maps[0];
+  const current = ctx.getSkirmishConfig?.();
+  ctx.setSkirmishConfig?.({
+    mapId: pick?.id ?? current?.mapId ?? '',
+    faction: current?.faction ?? 'human',
+    opponents: [{ faction: current?.faction === 'alien' ? 'human' : 'alien', difficulty: 'normal' }],
+    resources: 'normal',
+    force: 'padForce',
+    fog: true,
+  });
+  ctx.beginSkirmish?.();
+  ctx.go('loading');
+}
+
+/** Counts a number up from zero (a short flourish); the final text is there from the start for readers. */
+function countUp(node: HTMLElement, value: number, format: (n: number) => string, delayMs: number): void {
+  node.textContent = format(value);
+  if (value <= 0 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    return;
+  }
+  const duration = 700;
+  const startAt = performance.now() + delayMs;
+  node.textContent = format(0);
+  const step = (now: number): void => {
+    if (!node.isConnected && now > startAt + 50) {
+      return;
+    }
+    const t = Math.min(1, Math.max(0, (now - startAt) / duration));
+    const eased = 1 - (1 - t) ** 3;
+    node.textContent = format(Math.round(value * eased));
+    if (t < 1) {
+      window.requestAnimationFrame(step);
+    }
+  };
+  window.requestAnimationFrame(step);
+}
 
 function makeScreen(id: ScreenId, title: string, build?: Build): ScreenModule {
   return {
@@ -211,13 +273,15 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
           .latestAutosave()
           .then((latest) => {
             if (latest) {
-              const parts = [latest.title ?? (latest.mode === 'mission' ? 'Campaign' : 'Skirmish')];
+              const parts = [editionText(latest.title ?? (latest.mode === 'mission' ? 'Campaign' : 'Skirmish'))];
               if (latest.playSeconds !== undefined) {
                 parts.push(`${formatClock(latest.playSeconds)} played`);
               }
               setMenuButtonSubtitle(resume, parts.join(' · '));
               resume.style.display = '';
               campaign.classList.remove('lead');
+              // A player with a game to continue is not new: no training nudge.
+              training?.remove();
             } else {
               resume.remove();
             }
@@ -227,13 +291,32 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
           });
       }
       // With no game to continue, Campaign is the lit entry.
-      const campaign = menuButton('title', 'campaign', 'Campaign', `Training · ${FACTION_NAMES.human.split(' ')[0]} · ${FACTION_NAMES.alien}`, 'flag', () => {
+      const campaign = menuButton('title', 'campaign', 'Campaign', `Training · ${FACTION_NAMES.humanShort} · ${FACTION_NAMES.alien}`, 'flag', () => {
         ctx.go('campaignSelect');
       });
       campaign.classList.add('lead');
+      // First launch: the lit button goes straight to the first lesson's briefing.
+      const lesson = firstLesson(ctx);
+      const training = lesson
+        ? menuButton('title', 'training', 'Play training', 'Five short lessons, one tap away', 'help', () => {
+            ctx.chooseCampaign?.('training');
+            if (ctx.chooseMission?.(lesson)) {
+              ctx.go('briefing');
+            }
+          }, true)
+        : null;
+      if (training) {
+        campaign.classList.remove('lead');
+        menu.append(training);
+      }
+      // One tap to a fight: a skirmish on a good map against one Normal enemy.
+      const quick = menuButton('title', 'quickBattle', 'Quick battle', 'One enemy, Normal, straight in', 'swords', () => {
+        startQuickBattle(ctx);
+      });
       menu.append(
         campaign,
-        menuButton('title', 'skirmish', 'Skirmish', 'You vs 1 or 2 AI opponents', 'swords', () => {
+        quick,
+        menuButton('title', 'skirmish', 'Skirmish', 'Pick the map, sides and enemies', 'gear', () => {
           ctx.go('skirmishSetup');
         }),
       );
@@ -250,7 +333,7 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
         iconButton('title', 'help', 'Help', 'help', () => {
           ctx.go('help');
         }),
-        iconButton('title', 'credits', 'Credits', 'star', () => {
+        iconButton('title', 'credits', 'Credits', 'list', () => {
           ctx.go('credits');
         }),
         iconButton('title', 'intro', 'Intro', 'play', () => {
@@ -299,7 +382,7 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
       const choices: Array<[CampaignId, string, string, IconName, string]> = [
         ['training', 'Training', 'Five short lessons: drops, mining, combat, research, air', 'help', 'training'],
         ['human', FACTION_NAMES.human, 'Hold the line with heavy armour', 'unit', 'human'],
-        ['alien', FACTION_NAMES.alien, 'Strike fast with hover craft', 'star', 'alien'],
+        ['alien', FACTION_NAMES.alien, 'Strike fast with hover craft', 'flag', 'alien'],
       ];
       const cards = document.createElement('div');
       cards.className = 'choice-cards';
@@ -345,8 +428,14 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
       });
     }),
 
-    missionSelect: makeScreen('missionSelect', 'Select Mission', (root, ctx) => {
-      const list = ctx.getMissionList?.() ?? [];
+    missionSelect: makeScreen('missionSelect', 'Missions', (root, ctx) => {
+      const campaignId = ctx.getCampaign?.() ?? null;
+      const heading = root.querySelector('h1');
+      if (heading && campaignId) {
+        heading.textContent =
+          campaignId === 'training' ? 'Training' : `${campaignId === 'human' ? FACTION_NAMES.human : FACTION_NAMES.alien} missions`;
+      }
+      const list = (ctx.getMissionList?.() ?? []).map((item) => ({ ...item, title: editionText(item.title) }));
       const rows = document.createElement('div');
       rows.className = 'mission-list';
       for (const item of list) {
@@ -398,7 +487,15 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
     }),
 
     briefing: makeScreen('briefing', 'Briefing', (root, ctx) => {
-      const view = ctx.getBriefing?.() ?? null;
+      const raw = ctx.getBriefing?.() ?? null;
+      const view = raw
+        ? {
+            ...raw,
+            title: editionText(raw.title),
+            text: editionText(raw.text),
+            objectives: raw.objectives.map((objective) => ({ ...objective, text: editionText(objective.text) })),
+          }
+        : null;
       const heading = root.querySelector('h1');
       if (view && heading) {
         heading.textContent = view.title;
@@ -485,7 +582,7 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
         render();
       };
       const factionOptions = [
-        { value: 'human' as const, label: FACTION_NAMES.human.split(' ')[0] ?? 'Terran', dot: '#3fd8ff' },
+        { value: 'human' as const, label: FACTION_NAMES.humanShort, dot: humanTint() },
         { value: 'alien' as const, label: FACTION_NAMES.alien, dot: '#ffc24a' },
       ];
       const levelOptions = [
@@ -595,7 +692,7 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
             'skirmishSetup',
             'opponents',
             'Opponents',
-            Array.from({ length: seatsFor(config.mapId) }, (_, i) => ({ value: i + 1, label: `${i + 1} AI` })),
+            Array.from({ length: seatsFor(config.mapId) }, (_, i) => ({ value: i + 1, label: i === 0 ? '1 enemy' : `${i + 1} enemies` })),
             config.opponents.length,
             (count) => {
               const opponents = Array.from(
@@ -645,8 +742,8 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
             'force',
             'Start with',
             [
-              { value: 'padOnly' as const, label: 'Pad only' },
-              { value: 'padForce' as const, label: 'Pad + force' },
+              { value: 'padOnly' as const, label: 'Base only' },
+              { value: 'padForce' as const, label: 'Base and army' },
             ],
             config.force,
             (force) => {
@@ -707,7 +804,7 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
       const hintText = document.createElement('span');
       hintText.textContent = 'Turn your phone sideways to play';
       const hintSub = document.createElement('small');
-      hintSub.textContent = 'The battlefield and controls are laid out for landscape.';
+      hintSub.textContent = 'Or open the menu.';
       const hintActions = document.createElement('div');
       hintActions.className = 'rotate-hint-actions';
       // Phones only allow an orientation lock in full screen; best effort.
@@ -810,9 +907,8 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
             ctx.salvageSelected?.();
           },
           getAlerts: () => ctx.api?.alerts() ?? [],
-          simSpeed: () => ctx.api?.simSpeed() ?? 1,
-          cycleSpeed: () => {
-            ctx.api?.cycleSpeed();
+          notify: (message) => {
+            ctx.api?.raiseAlert('refused', 0, 0, message);
           },
           thumbnail: (kind, typeId) => ctx.thumbnail?.(kind, typeId) ?? null,
           itemName: (typeId) => ctx.itemName?.(typeId) ?? typeId,
@@ -836,16 +932,24 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
           return;
         }
         if (world.result && !resultShown) {
-          resultShown = true;
           ctx.go('results');
+          // Counted as shown only once the router really is there (an overlay such as Pause
+          // opened in the same moment could have held the move back; the next poll retries).
+          resultShown = ctx.router.current() === 'results';
         }
       };
 
       const showError = (message: string): void => {
         canvas.remove();
-        const errorEl = document.createElement('p');
+        const errorEl = document.createElement('div');
         errorEl.className = 'render-error';
-        errorEl.textContent = message;
+        const text = document.createElement('p');
+        text.textContent = message;
+        // Never a dead end: a way back to the menu.
+        const back = button('inGame', 'errorTitle', 'Main menu', () => {
+          ctx.go('title');
+        });
+        errorEl.append(text, back);
         root.prepend(errorEl);
       };
 
@@ -869,17 +973,26 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
             showError(resolved.error);
             return;
           }
-          void (resolved.ready ?? Promise.resolve()).then(() => {
-            veil.classList.add('done');
-            window.setTimeout(() => {
-              veil.remove();
-            }, 500);
-          });
+          void (resolved.ready ?? Promise.resolve())
+            .then(() => {
+              veil.classList.add('done');
+              // The HUD's first hint and objective start their time now, when they can be seen.
+              hud?.reveal();
+              window.setTimeout(() => {
+                veil.remove();
+              }, 500);
+            })
+            .catch(() => {
+              if (!disposed) {
+                veil.remove();
+                showError("The battlefield didn't load. Try again from the menu.");
+              }
+            });
         })
         .catch(() => {
           if (!disposed) {
             veil.remove();
-            showError('3D rendering is unavailable on this device.');
+            showError("3D graphics don't work on this device.");
           }
         });
 
@@ -922,7 +1035,7 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
         if (objective) {
           const goal = document.createElement('p');
           goal.className = 'pause-goal';
-          goal.append(icon('flag'), document.createTextNode(objective.text));
+          goal.append(icon('flag'), document.createTextNode(editionText(objective.text)));
           head.append(goal);
         }
       }
@@ -999,10 +1112,8 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
       add('help', 'Help', 'help', () => {
         ctx.go('help');
       });
-      add('save', 'Save game', 'save', () => {
-        ctx.go('saveSlots');
-      });
-      add('load', 'Load game', 'list', () => {
+      // One entry: the save slots screen both saves and loads.
+      add('save', 'Save / Load', 'save', () => {
         ctx.go('saveSlots');
       });
       add('settings', 'Settings', 'gear', () => {
@@ -1054,7 +1165,7 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
         add('restart', world?.mission ? 'Restart mission' : 'Restart match', 'restart', restart);
       }
 
-      const quit = add('quit', 'Quit to title', 'x', () => {
+      const quit = add('quit', 'Quit to menu', 'x', () => {
         if (confirmPanel) {
           return;
         }
@@ -1081,7 +1192,7 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
           })();
         });
         quitNow.classList.add('danger');
-        const question = confirm('Quit this match? Save & quit lets you continue it from the title screen.', [saveQuit, quitNow], 'cancelQuit');
+        const question = confirm('Quit this match? Save & quit lets you continue it from the main menu.', [saveQuit, quitNow], 'cancelQuit');
       });
       quit.classList.add('pause-quit');
       return () => {
@@ -1102,28 +1213,27 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
         ['unit', 'Units', [
           'Tap a unit to select it; tap the ground to move.',
           'Double-tap selects every unit of that type on screen.',
-          'Long-press and drag draws a selection box.',
-          'Two-finger tap clears the selection.',
+          'Hold until the ring fills, then drag, to draw a selection box.',
+          'With units selected, tap an enemy to attack it.',
         ]],
         ['attack', 'Orders', [
           'Attack: move, but fight anything met on the way.',
           'Hold: stay put and fire at anything in range.',
           'Waypoints: queue several moves in a row.',
-          'Buttons only appear when the selection can use them.',
-          'Hold a group tile to save the selection in it; tap the tile to pick them, double-tap to look at them.',
+          'Hold a group tile to save the selection. Tap it to pick them.',
         ]],
         ['build', 'Base', [
-          'Tap your landing pad to open Build: units and structure kits arrive by orbital drop.',
+          'Tap Build (or your landing pad): units and structure kits arrive by orbital drop.',
           'Structure kits drive to the spot you tap and unpack there; they are weak until unpacked.',
           'Tap any other building of yours to open Base: research, upgrades, pack up or dismantle.',
         ]],
         ['worker', 'Ore and metal', [
           'Ore pays for everything you buy. Metal pays only for research and upgrades.',
-          'Miners dig pink ore and pop it out in sealed canisters beside the deposit.',
-          'Haulers carry the canisters to your pad (and steal enemy ones), and carry metal home from metal stations.',
+          'Miners dig pink ore into canisters beside the field. Tap an ore field to send them.',
+          'Haulers carry canisters to your pad (and steal enemy ones), and metal from stations.',
           'Build a metal station on a blue metal site so haulers have metal to fetch.',
         ]],
-        ['star', 'Research', [
+        ['lock', 'Research', [
           'Locked cards in Build show what research unlocks them.',
           'Tap a locked card to research it. Research costs ore and metal and takes time.',
           'Research also opens upgrades: select vehicles, tap Upgrade, and buy one for each vehicle.',
@@ -1166,7 +1276,7 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
         const item = document.createElement('li');
         item.dataset.status = objective.status;
         const mark = objective.status === 'done' ? '✓' : objective.status === 'failed' ? '✗' : '•';
-        item.textContent = `${mark} ${objective.kind === 'optional' ? 'Optional: ' : ''}${objective.text}`;
+        item.textContent = `${mark} ${objective.kind === 'optional' ? 'Optional: ' : ''}${editionText(objective.text)}`;
         list.append(item);
       }
       root.append(list);
@@ -1184,6 +1294,7 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
       const world = ctx.getWorld?.();
       const winner = world?.result?.winner ?? null;
       const view = ctx.getResultView?.() ?? null;
+      const won = Boolean(view?.mission ? view.won : winner === 1);
       const heading = root.querySelector('h1');
       if (heading) {
         heading.textContent = view?.mission
@@ -1198,10 +1309,41 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
               ? 'Draw'
               : 'Defeat';
       }
+      const stats = world ? matchStats(world) : null;
+      // Stars and a stored best, for wins.
+      if (won && stats && world) {
+        const key = world.mission ? world.mission.def.id : `skirmish.${ctx.getSkirmishConfig?.().mapId ?? 'map'}`;
+        const stars = starsFor(true, stats, parSeconds(world.mission?.def.timeLimitTicks));
+        const before = loadBest(key);
+        const better = recordBest(key, { timeSec: stats.timeSec, stars });
+        const rating = document.createElement('div');
+        rating.className = 'results-stars';
+        rating.dataset.stars = String(stars);
+        rating.setAttribute('aria-label', `${stars} of 3 stars`);
+        for (let i = 1; i <= 3; i += 1) {
+          const star = icon('star', i <= stars ? 'results-star on' : 'results-star');
+          star.style.animationDelay = `${200 + i * 220}ms`;
+          rating.append(star);
+        }
+        root.append(rating);
+        if (before && better) {
+          const best = document.createElement('p');
+          best.className = 'results-best';
+          best.textContent = 'New best';
+          root.append(best);
+        }
+      }
       if (view?.mission) {
         const note = document.createElement('p');
         note.className = 'results-mission';
-        note.textContent = view.won ? (view.title ?? '') : (view.reason ?? 'Try again.');
+        // On a win the mission's debrief line (when it has one) says how it ended.
+        const debrief = typeof view.debrief === 'string' && view.debrief.trim() ? view.debrief : null;
+        note.textContent = editionText(
+          view.won ? (debrief ?? view.title ?? '') : (view.reason ?? 'The mission failed. Try again.'),
+        );
+        if (view.won && debrief) {
+          note.classList.add('results-debrief');
+        }
         root.append(note);
         if (view.difficulty) {
           const level = document.createElement('p');
@@ -1220,7 +1362,7 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
         if (view.campaignComplete && view.epilogue) {
           const epilogue = document.createElement('p');
           epilogue.className = 'results-epilogue';
-          epilogue.textContent = view.epilogue;
+          epilogue.textContent = editionText(view.epilogue);
           root.append(epilogue);
         }
       }
@@ -1236,27 +1378,25 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
             : `Wins on this map: ${wins}${streak > 1 ? ` · ${streak} in a row` : ''}`;
         root.append(line);
       }
-      if (world) {
-        const stats = world.resources.find((item) => item.player === 1);
+      if (world && stats) {
         const detail = document.createElement('div');
         detail.className = 'results-stats';
-        const tiles: Array<[string, string]> = [
-          ['Time', formatClock(world.tick / SIM_TICK_HZ)],
-          ['Units built', String(stats?.unitsBuilt ?? 0)],
-          ['Units lost', String(stats?.unitsLost ?? 0)],
-          ['Ore gathered', String(stats?.oreGathered ?? 0)],
-          ['Metal gathered', String(stats?.metalGathered ?? 0)],
+        const tiles: Array<[string, number, (n: number) => string]> = [
+          ['Time', stats.timeSec, (n) => formatClock(n)],
+          ['Enemies destroyed', stats.kills, String],
+          ['Units lost', stats.lost, String],
+          ['Ore mined', stats.ore, String],
         ];
-        for (const [label, value] of tiles) {
+        tiles.forEach(([label, value, format], index) => {
           const tile = document.createElement('div');
           tile.className = 'stat-tile panel';
           const number = document.createElement('b');
-          number.textContent = value;
           const caption = document.createElement('span');
           caption.textContent = label;
           tile.append(number, caption);
           detail.append(tile);
-        }
+          countUp(number, value, format, index * 120);
+        });
         root.append(detail);
       }
       const actions = document.createElement('div');
@@ -1299,10 +1439,10 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
           ctx.go('loading');
         }, true);
       }
-      action('title', 'Title', () => {
+      action('title', 'Main menu', () => {
         ctx.go('title');
       });
-      root.classList.toggle('won', Boolean(view?.mission ? view.won : winner === 1));
+      root.classList.toggle('won', won);
     }),
 
     credits: makeScreen('credits', 'Credits', (root, ctx) => {
@@ -1331,7 +1471,7 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
         })
         .catch(() => {
           if (!cancelled) {
-            text.textContent = 'Credits are unavailable in this environment.';
+            text.textContent = "Credits couldn't load. Check your connection and try again.";
           }
         });
       addButton(root, 'credits', 'back', 'Back', () => {
@@ -1342,13 +1482,18 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
       };
     }),
 
-    bugReport: makeScreen('bugReport', 'Report Bug', (root, ctx) => mountBugReport(root, ctx)),
+    bugReport: makeScreen('bugReport', 'Report a bug', (root, ctx) => mountBugReport(root, ctx)),
 
     saveSlots: makeScreen('saveSlots', 'Save / Load', (root, ctx) => mountSaveSlots(root, ctx)),
 
     unlock: makeScreen('unlock', 'Full game', (root, ctx) => mountUnlock(root, ctx)),
 
-    recovery: makeScreen('recovery', 'Recovery', (root) => {
+    recovery: makeScreen('recovery', 'The game stopped', (root) => {
+      const note = document.createElement('p');
+      note.className = 'recovery-note';
+      note.textContent =
+        'The game stopped responding. Resume tries to carry on; Load autosave goes back to your last autosave; the report sends us what happened.';
+      root.append(note);
       addButton(root, 'recovery', 'resume', 'Resume', () => {
         emit('recovery-resume');
       });

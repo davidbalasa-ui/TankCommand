@@ -8,9 +8,13 @@ import type { WorldState } from '../sim/types';
 import { button } from './controls';
 import { BasePanel, type BaseAction, type BaseView } from './basePanel';
 import { BuildDrawer } from './buildDrawer';
+import { armConfirm } from './widgets';
 import { QueueStrip } from './queueStrip';
 import { ensureIconSprite, icon, resourceIcon, type IconName } from './icons';
-import type { AlertSnapshot } from './alerts';
+import { GOOD_ALERT_KINDS, type AlertSnapshot } from './alerts';
+import { CLEAR_ARMED_AFTER_MS, GROUP_DOUBLE_TAP_MS, GROUP_LONG_PRESS_MS } from './inputTuning';
+import { CLOCK_URGENT_SEC, clockText, missionClock } from './missionClock';
+import { editionText } from './editionText';
 import type {
   BuildItemView,
   DropQueueView,
@@ -25,6 +29,12 @@ import { SELECT_HINT_TEXT } from './textLimits';
 
 /** How long a new mission message keeps the objective line open. */
 const MESSAGE_SHOW_MS = 8000;
+/** With more messages waiting, each still stays at least this long, so it can be read. */
+const MESSAGE_MIN_MS = 4500;
+/** How long the one-time selection hint stays (counted from when the battlefield shows). */
+const HINT_SHOW_MS = 12000;
+/** If the battlefield never says it is ready, the HUD starts its clocks after this long anyway. */
+const REVEAL_FALLBACK_MS = 30000;
 /** How long a changed objective keeps the objective line open. */
 const OBJECTIVE_SHOW_MS = 6000;
 
@@ -78,8 +88,8 @@ export interface HudContext {
   baseAction?: (action: BaseAction) => boolean;
   /** Recent alerts (newest last) for the bell and its unread badge. */
   getAlerts?: () => AlertSnapshot[];
-  simSpeed?: () => number;
-  cycleSpeed?: () => void;
+  /** A one-line reason on the alert line ("Need 40 more ore"). */
+  notify?: (message: string) => void;
   thumbnail?: (kind: 'unit' | 'structure', typeId: string) => string | null;
   itemName?: (typeId: string) => string;
   itemRole?: (typeId: string) => string | undefined;
@@ -187,6 +197,7 @@ const ORDER_TEXT: Record<string, string> = {
   move: 'Moving',
   attackMove: 'Attack-moving',
   attack: 'Attacking',
+  patrol: 'Patrolling',
 };
 
 const ROLE_TEXT: Record<string, string> = {
@@ -284,9 +295,24 @@ export class Hud implements HudHandle {
   private lastObjectiveText = '';
   private readonly stopButton: HTMLButtonElement;
   private readonly queueButton: HTMLButtonElement;
-  private readonly mineButton: HTMLButtonElement;
-  private readonly assignButton: HTMLButtonElement;
   private readonly salvageButton: HTMLButtonElement;
+  private readonly buildButton: HTMLButtonElement;
+  private readonly idleButton: HTMLButtonElement;
+  private readonly idleCount: HTMLSpanElement;
+  private idleCursor = 0;
+  private readonly armedBanner: HTMLDivElement;
+  private readonly armedText: HTMLSpanElement;
+  /** When Attack or Patrol was armed (they turn themselves off if not used). */
+  private armedSince = 0;
+  private lastSelectionKey = '';
+  /** Mission messages not shown yet (two can fire on the same tick). */
+  private readonly messageQueue: Array<{ speaker: string | null; text: string }> = [];
+  private messageShownAt = 0;
+  private readonly objectiveClock: HTMLSpanElement;
+  /** False while the battlefield is still loading under its veil (timers wait for it). */
+  private revealed = false;
+  private readonly createdAt = performance.now();
+  private terrainCache: { map: unknown; canvas: HTMLCanvasElement } | null = null;
   private readonly deployButton: HTMLButtonElement;
   private readonly patrolButton: HTMLButtonElement;
   private readonly upgradeButton: HTMLButtonElement;
@@ -310,6 +336,11 @@ export class Hud implements HudHandle {
 
   constructor(host: HTMLElement, ctx: HudContext) {
     this.ctx = ctx;
+    // A new match starts with no armed order and no special mode left over from the last one.
+    ctx.setAttackMoveArmed(false);
+    ctx.setPatrolArmed?.(false);
+    ctx.setQueueMode(false);
+    ctx.setSelectMode?.(false);
     ensureIconSprite();
     this.root = document.createElement('div');
     this.root.className = 'hud-shell';
@@ -330,6 +361,30 @@ export class Hud implements HudHandle {
     this.metalValue = stat(resourceIcon('metal', 16), 'Metal');
     this.workersValue = stat(icon('worker', 'hud-res-ico'), 'Workers');
     this.unitsValue = stat(icon('unit', 'hud-res-ico'), 'Units');
+    // A tap on the bar names the four numbers (the names are otherwise only tooltips).
+    const legend = el('div', 'hud-res-legend', 'Ore buys everything · Metal pays for research · Workers · Army / cap');
+    legend.hidden = true;
+    resources.append(legend);
+    resources.addEventListener('click', (event) => {
+      if (event.target instanceof Node && this.idleButton.contains(event.target)) {
+        return;
+      }
+      legend.hidden = !legend.hidden;
+      if (!legend.hidden) {
+        window.setTimeout(() => {
+          legend.hidden = true;
+        }, 4000);
+      }
+    });
+    // Idle workers: a count beside the workers; each tap picks the next one and looks at it.
+    this.idleButton = button('inGame', 'idleWorkers', 'Idle workers', () => {
+      this.cycleIdleWorker();
+    });
+    this.idleButton.classList.add('hud-idle');
+    this.idleCount = el('span', 'hud-idle-count', '0');
+    this.idleButton.replaceChildren(icon('worker'), this.idleCount, el('span', 'hud-idle-label', 'idle'));
+    this.idleButton.hidden = true;
+    resources.append(this.idleButton);
 
     // Top-right: pause. The clock and game speed live in the pause menu.
     const corner = el('div', 'hud-corner');
@@ -342,8 +397,8 @@ export class Hud implements HudHandle {
     pause.replaceChildren(icon('pause'));
     corner.append(pause);
 
-    // Top-centre: the build queue, and under it one line for mission messages and the current
-    // objective (tap it for the full list).
+    // Top-centre: the build queue. Top right, under Pause: one line for mission messages and the
+    // current objective (tap it for the full list).
     this.queueStrip = new QueueStrip({
       getDropQueue: () => this.ctx.getDropQueue?.() ?? [],
       getKits: () => this.ctx.getKits?.() ?? [],
@@ -355,7 +410,7 @@ export class Hud implements HudHandle {
         this.ctx.baseAction?.({ kind: 'cancelResearch' });
       },
       research: (nodeId) => this.ctx.baseAction?.({ kind: 'research', nodeId }) ?? false,
-      buyItem: (itemId) => this.ctx.buyItem?.(itemId) ?? false,
+      buyItem: (itemId) => this.tryBuy(itemId),
       startPlacement: (kitId) => {
         const started = this.ctx.startPlacement?.(kitId) ?? false;
         if (started) {
@@ -380,7 +435,10 @@ export class Hud implements HudHandle {
     this.objectiveLine.setAttribute('aria-label', 'Objectives');
     this.objectiveLine.dataset.hudItem = 'objective';
     this.objectiveText = el('span', 'hud-objective-text');
-    this.objectiveLine.replaceChildren(icon('list'), this.objectiveText);
+    // The mission clock (a hold timer or the time limit) stays in view even when the line folds.
+    this.objectiveClock = el('span', 'hud-objective-clock');
+    this.objectiveClock.hidden = true;
+    this.objectiveLine.replaceChildren(icon('list'), this.objectiveText, this.objectiveClock);
     this.objectiveLine.hidden = true;
 
     // Left edge: select mode.
@@ -459,12 +517,8 @@ export class Hud implements HudHandle {
       ctx.setAttackMoveArmed(!ctx.isAttackMoveArmed());
       this.refresh();
     });
-    this.mineButton = commandButton('mine', 'Mine', 'mine', () => {
-      this.refresh();
-    });
-    this.assignButton = commandButton('assign', 'Haul', 'haul', () => {
-      this.refresh();
-    });
+    // Mine and Haul are not buttons: tapping an ore field or a metal station with workers
+    // selected gives that order (the status line says so).
     this.stopButton = commandButton('stop', 'Stop', 'stop', () => {
       this.issueStop();
     });
@@ -473,7 +527,13 @@ export class Hud implements HudHandle {
       this.refresh();
     });
     this.holdButton = commandButton('hold', 'Hold', 'hold', () => {
-      this.issueHold();
+      // A toggle: lit while every selected unit holds; a second tap releases them.
+      if (this.selectionHolds()) {
+        this.issueStop();
+      } else {
+        this.issueHold();
+      }
+      this.refresh();
     });
     this.queueButton = commandButton('queue', 'Waypoints', 'way', () => {
       ctx.setQueueMode(!ctx.isQueueMode());
@@ -483,6 +543,8 @@ export class Hud implements HudHandle {
       ctx.salvageSelected?.();
       this.refresh();
     });
+    // Scrapping workers can't be undone: the first tap asks, the second scraps.
+    armConfirm(this.salvageButton, 'Sure?');
     this.deployButton = commandButton('deploy', 'Deploy', 'deploy', () => {
       this.issueDeploy();
     });
@@ -500,8 +562,6 @@ export class Hud implements HudHandle {
     this.commandBar.append(
       this.airInfo,
       this.attackButton,
-      this.mineButton,
-      this.assignButton,
       this.stopButton,
       this.holdButton,
       this.queueButton,
@@ -524,6 +584,28 @@ export class Hud implements HudHandle {
     deselect.replaceChildren(icon('x'));
     this.selectionPanel.append(this.selectionBody, deselect);
 
+    // Bottom-right: Build, always there. It glows when something is affordable and nothing is
+    // on order. The pad can still be tapped too.
+    this.buildButton = button('inGame', 'build', 'Build', () => {
+      this.openBuild();
+    });
+    this.buildButton.classList.add('hud-build-button');
+    this.buildButton.dataset.hudItem = 'build';
+    this.buildButton.replaceChildren(icon('build'), el('span', 'hud-build-label', 'Build'));
+
+    // While Attack, Patrol or Select is armed, a banner says what the next tap does.
+    this.armedBanner = el('div', 'hud-armed panel');
+    this.armedBanner.dataset.hudItem = 'armed';
+    this.armedText = el('span', 'hud-armed-text');
+    const disarm = button('inGame', 'armedCancel', 'Cancel', () => {
+      this.ctx.setAttackMoveArmed(false);
+      this.ctx.setPatrolArmed?.(false);
+      this.ctx.setSelectMode?.(false);
+      this.refresh();
+    });
+    this.armedBanner.append(this.armedText, disarm);
+    this.armedBanner.hidden = true;
+
     this.buildDrawer = new BuildDrawer({
       getBuildItems: () => this.ctx.getBuildItems?.() ?? [],
       getOwnPads: () => this.ctx.getOwnPads?.() ?? [],
@@ -531,13 +613,16 @@ export class Hud implements HudHandle {
       setSelectedPad: (id) => {
         this.ctx.setSelectedPad?.(id);
       },
-      buyItem: (itemId) => this.ctx.buyItem?.(itemId) ?? false,
+      buyItem: (itemId) => this.tryBuy(itemId),
       getDropQueue: () => this.ctx.getDropQueue?.() ?? [],
       cancelOrder: (orderId) => {
         this.ctx.cancelOrder?.(orderId);
       },
       getKits: () => this.ctx.getKits?.() ?? [],
       startPlacement: (kitId) => this.ctx.startPlacement?.(kitId) ?? false,
+      notify: (message) => {
+        this.ctx.notify?.(message);
+      },
       baseAction: (action) => this.ctx.baseAction?.(action) ?? false,
       getResources: () => {
         const stats = this.ctx.getWorld().resources.find((item) => item.player === 1);
@@ -587,17 +672,39 @@ export class Hud implements HudHandle {
       minimapWrap,
       this.selectionPanel,
       this.commandBar,
+      this.buildButton,
+      this.armedBanner,
       this.buildDrawer.element,
       this.basePanel.element,
       this.placementBar,
     );
     host.append(this.root);
 
-    this.showSelectHintOnce();
     this.update();
     this.timer = window.setInterval(() => {
       this.update();
     }, MINIMAP_INTERVAL_MS);
+  }
+
+  /**
+   * The battlefield is on screen (its loading veil lifted): start the clocks that must be seen,
+   * the first objective's open time and the one-time hint.
+   */
+  reveal(): void {
+    if (this.revealed) {
+      return;
+    }
+    this.revealed = true;
+    if (this.lastObjectiveText) {
+      this.expandedUntil = Math.max(this.expandedUntil, Date.now() + OBJECTIVE_SHOW_MS);
+    }
+    if (this.objectiveText.dataset.showing === 'message') {
+      this.messageShownAt = Date.now();
+      this.messageUntil = this.messageShownAt + MESSAGE_SHOW_MS;
+      this.expandedUntil = Math.max(this.expandedUntil, this.messageUntil);
+    }
+    this.showSelectHintOnce();
+    this.refreshMission();
   }
 
   /** A one-time hint for the selection gestures, beside the select mode button. */
@@ -611,7 +718,6 @@ export class Hud implements HudHandle {
       if (window.localStorage.getItem(key)) {
         return;
       }
-      window.localStorage.setItem(key, '1');
     } catch {
       return;
     }
@@ -619,10 +725,19 @@ export class Hud implements HudHandle {
     hint.type = 'button';
     hint.dataset.hudItem = 'selectHint';
     const close = (): void => {
+      if (!hint.isConnected) {
+        return;
+      }
       hint.remove();
+      // Seen: it was on screen and was closed, or stayed its full time.
+      try {
+        window.localStorage.setItem(key, '1');
+      } catch {
+        // No storage: it shows again next match, which is harmless.
+      }
     };
     hint.addEventListener('click', close);
-    window.setTimeout(close, 9000);
+    window.setTimeout(close, HINT_SHOW_MS);
     this.root.append(hint);
   }
 
@@ -664,7 +779,141 @@ export class Hud implements HudHandle {
 
   dispose(): void {
     window.clearInterval(this.timer);
+    this.closeGroupMenu();
     this.root.remove();
+  }
+
+  /** A tap on open ground closes an open drawer (the selection stays). */
+  closeDrawers(): void {
+    if (this.buildMenuOpen) {
+      this.setBuildMenu(false);
+    }
+    if (this.baseOpen) {
+      this.setBase(false);
+    }
+  }
+
+  private openBuild(): void {
+    const pads = this.ctx.getOwnPads?.() ?? [];
+    if (pads.length === 0) {
+      this.ctx.notify?.('No landing pad: nothing can land');
+      return;
+    }
+    if (this.buildMenuOpen) {
+      this.setBuildMenu(false);
+      return;
+    }
+    this.setBuildMenu(true);
+  }
+
+  /** Buys after checking what the sim would refuse, so a refusal always says why. */
+  private tryBuy(itemId: string): boolean {
+    const item = (this.ctx.getBuildItems?.() ?? []).find((entry) => entry.id === itemId);
+    const world = this.ctx.getWorld();
+    const stats = world.resources.find((entry) => entry.player === 1);
+    const ore = stats?.ore ?? 0;
+    const metal = stats?.metal ?? 0;
+    if ((this.ctx.getOwnPads?.() ?? []).length === 0) {
+      this.ctx.notify?.('No landing pad: nothing can land');
+      return false;
+    }
+    if (item) {
+      if (item.ore > ore) {
+        this.ctx.notify?.(`Need ${item.ore - ore} more ore`);
+        return false;
+      }
+      if (item.metal > metal) {
+        this.ctx.notify?.(`Need ${item.metal - metal} more metal`);
+        return false;
+      }
+      if (item.kind === 'unit' && this.armyCount(world) + this.queuedUnits() >= UNIT_CAP) {
+        this.ctx.notify?.(`Unit cap reached (${UNIT_CAP})`);
+        return false;
+      }
+    }
+    return this.ctx.buyItem?.(itemId) ?? false;
+  }
+
+  private armyCount(world: WorldState): number {
+    return world.units.filter((unit) => unit.owner === 1 && unit.hp > 0 && !world.unitTypes.get(unit.typeId)?.deploysTo)
+      .length;
+  }
+
+  private queuedUnits(): number {
+    const items = this.ctx.getBuildItems?.() ?? [];
+    return (this.ctx.getDropQueue?.() ?? []).filter(
+      (order) => items.find((item) => item.id === order.itemId)?.kind === 'unit',
+    ).length;
+  }
+
+  /** Own miners and haulers with nothing to do. */
+  private idleWorkers(world: WorldState): number[] {
+    const ids: number[] = [];
+    for (const unit of world.units) {
+      if (unit.owner !== 1 || unit.hp <= 0 || unit.job || unit.order.kind !== 'idle') {
+        continue;
+      }
+      if (world.unitTypes.get(unit.typeId)?.workerKind) {
+        ids.push(unit.id);
+      }
+    }
+    return ids;
+  }
+
+  private cycleIdleWorker(): void {
+    const world = this.ctx.getWorld();
+    const idle = this.idleWorkers(world);
+    if (idle.length === 0) {
+      return;
+    }
+    this.idleCursor = (this.idleCursor + 1) % idle.length;
+    const id = idle[this.idleCursor] ?? idle[0];
+    const unit = world.units.find((item) => item.id === id);
+    if (unit) {
+      this.ctx.setSelection([unit.id]);
+      this.ctx.setCameraTarget(unit.x, unit.z);
+    }
+    this.refresh();
+  }
+
+  /** True when every selected unit is holding its ground. */
+  private selectionHolds(): boolean {
+    const world = this.ctx.getWorld();
+    const units = this.ctx
+      .getSelection()
+      .map((id) => world.units.find((unit) => unit.id === id && unit.hp > 0))
+      .filter((unit) => unit !== undefined);
+    return units.length > 0 && units.every((unit) => unit.stance === 'hold');
+  }
+
+  /**
+   * Armed orders and modes never outlive their use: Attack and Patrol turn off after a while or
+   * when the selection changes; Waypoints when the selection changes; Select mode when the
+   * selection is cleared.
+   */
+  private settleModes(selection: readonly number[]): void {
+    const key = selection.slice().sort((a, b) => a - b).join(',');
+    const changed = key !== this.lastSelectionKey;
+    const cleared = changed && selection.length === 0 && this.lastSelectionKey !== '';
+    this.lastSelectionKey = key;
+    const armed = this.ctx.isAttackMoveArmed() || (this.ctx.isPatrolArmed?.() ?? false);
+    const now = performance.now();
+    if (!armed) {
+      this.armedSince = 0;
+    } else if (this.armedSince === 0) {
+      this.armedSince = now;
+    }
+    if (armed && (changed || now - this.armedSince > CLEAR_ARMED_AFTER_MS)) {
+      this.ctx.setAttackMoveArmed(false);
+      this.ctx.setPatrolArmed?.(false);
+      this.armedSince = 0;
+    }
+    if (changed && this.ctx.isQueueMode()) {
+      this.ctx.setQueueMode(false);
+    }
+    if (cleared && (this.ctx.isSelectMode?.() ?? false)) {
+      this.ctx.setSelectMode?.(false);
+    }
   }
 
   private baseView(): BaseView {
@@ -703,6 +952,7 @@ export class Hud implements HudHandle {
 
   refresh(): void {
     const selection = this.ctx.getSelection();
+    this.settleModes(selection);
     const hasSelection = selection.length > 0;
     const kinds = this.selectionKinds(selection);
     const actions: WorkerActions = this.ctx.getWorkerActions?.() ?? {
@@ -721,8 +971,6 @@ export class Hud implements HudHandle {
     show(this.patrolButton, combat);
     show(this.queueButton, combat);
     show(this.stopButton, hasSelection);
-    show(this.mineButton, actions.canMine);
-    show(this.assignButton, actions.canAssign);
     show(this.salvageButton, actions.canSalvage);
     show(this.deployButton, hasSelection && this.deployableSelected(selection).length > 0);
     show(this.upgradeButton, hasSelection && this.canUpgrade(selection));
@@ -730,9 +978,28 @@ export class Hud implements HudHandle {
     this.refreshMission();
     this.queueStrip.refresh();
     this.queueButton.classList.toggle('active', this.ctx.isQueueMode());
-    this.attackButton.classList.toggle('active', this.ctx.isAttackMoveArmed());
-    this.patrolButton.classList.toggle('active', this.ctx.isPatrolArmed?.() ?? false);
+    const attackArmed = this.ctx.isAttackMoveArmed();
+    const patrolArmed = this.ctx.isPatrolArmed?.() ?? false;
+    this.attackButton.classList.toggle('active', attackArmed);
+    this.patrolButton.classList.toggle('active', patrolArmed);
+    this.holdButton.classList.toggle('active', combat && this.selectionHolds());
+    // More than six commands: a third column, so the grid never climbs into the objective line.
+    const visibleCommands = [...this.commandBar.children].filter(
+      (node) => node instanceof HTMLButtonElement && !node.hidden,
+    ).length;
+    this.commandBar.classList.toggle('wide', visibleCommands > 6);
     const selectMode = this.ctx.isSelectMode?.() ?? false;
+    const banner = attackArmed
+      ? 'Attack: tap where to go, fighting on the way'
+      : patrolArmed
+        ? 'Patrol: tap the far end of the beat'
+        : selectMode
+          ? 'Select: tap units to add or drop them'
+          : '';
+    this.armedBanner.hidden = banner === '' || (!hasSelection && !selectMode);
+    if (this.armedText.textContent !== banner) {
+      this.armedText.textContent = banner;
+    }
     this.selectModeButton.classList.toggle('active', selectMode);
     this.selectModeButton.setAttribute('aria-pressed', selectMode ? 'true' : 'false');
     this.root.classList.toggle('select-mode', selectMode);
@@ -754,11 +1021,38 @@ export class Hud implements HudHandle {
       this.confirmPlacement.disabled = !placement.valid;
     }
     this.refreshGroups(selection);
+    this.refreshBuildButton();
     this.buildDrawer.refresh();
     this.basePanel.refresh();
   }
 
+  /** Build glows when the cheapest open unit is affordable and nothing is on order. */
+  private refreshBuildButton(): void {
+    const world = this.ctx.getWorld();
+    const ore = world.resources.find((item) => item.player === 1)?.ore ?? 0;
+    let cheapest = Number.POSITIVE_INFINITY;
+    for (const item of this.ctx.getBuildItems?.() ?? []) {
+      if (item.kind === 'unit' && !item.research && (item.disabledReason === null || item.disabledReason === 'Cannot afford')) {
+        cheapest = Math.min(cheapest, item.ore);
+      }
+    }
+    const pads = (this.ctx.getOwnPads?.() ?? []).length > 0;
+    const ready = pads && ore >= cheapest && (this.ctx.getDropQueue?.() ?? []).length === 0;
+    this.buildButton.classList.toggle('ready', ready);
+    this.buildButton.classList.toggle('no-pad', !pads);
+    const idle = this.idleWorkers(world).length;
+    this.idleButton.hidden = idle === 0;
+    if (this.idleCount.textContent !== String(idle)) {
+      this.idleCount.textContent = String(idle);
+      this.idleButton.setAttribute('aria-label', `${idle} idle worker${idle === 1 ? '' : 's'}`);
+    }
+  }
+
   private update(): void {
+    // A veil that never reports (a lost promise) must not hold the timers back for good.
+    if (!this.revealed && performance.now() - this.createdAt > REVEAL_FALLBACK_MS) {
+      this.reveal();
+    }
     const world = this.ctx.getWorld();
     this.refreshMission();
     const selection = this.ctx.getSelection();
@@ -772,7 +1066,7 @@ export class Hud implements HudHandle {
     this.metalValue.textContent = String(stats?.metal ?? 0);
     this.workersValue.textContent = String(workers);
     // Packed buildings on their way don't count toward the unit cap, so they aren't shown here.
-    const army = ownUnits.filter((unit) => !world.unitTypes.get(unit.typeId)?.deploysTo).length;
+    const army = this.armyCount(world);
     this.unitsValue.replaceChildren(String(army), el('small', 'hud-res-cap', `/${UNIT_CAP}`));
     this.refresh();
     this.renderSelection(world, selection);
@@ -818,7 +1112,7 @@ export class Hud implements HudHandle {
     const now = performance.now();
     this.ctx.setSelection(ids);
     // A second tap soon after centres the camera on the army.
-    if (now - this.lastAllTap < 600 && ids.length > 0) {
+    if (now - this.lastAllTap < GROUP_DOUBLE_TAP_MS && ids.length > 0) {
       const world = this.ctx.getWorld();
       const units = world.units.filter((unit) => ids.includes(unit.id));
       this.ctx.setCameraTarget(
@@ -845,7 +1139,6 @@ export class Hud implements HudHandle {
     return `${n} ${n === 1 ? words[0] : words[1]}`;
   }
 
-  /** Selected units that can unfold into a structure right now. */
   /** True when a selected vehicle has an upgrade it doesn't own yet and its research is done. */
   private canUpgrade(selection: readonly number[]): boolean {
     const world = this.ctx.getWorld();
@@ -861,6 +1154,7 @@ export class Hud implements HudHandle {
     });
   }
 
+  /** Selected units that can unfold into a structure right now. */
   private deployableSelected(selection: readonly number[]): number[] {
     // Cheap check first: the full base view is only built when a selected unit
     // is of a type that unfolds into a structure.
@@ -888,17 +1182,21 @@ export class Hud implements HudHandle {
     if (structure.owner !== 1) {
       return false;
     }
-    this.ctx.setSelection([]);
+    // The selection is kept: closing the drawer gives the army back as it was.
     if (structure.kind === 'pad') {
       this.ctx.setSelectedPad?.(structure.id);
       this.setBuildMenu(true);
     } else {
+      this.basePanel.focus(structure.id);
       this.setBase(true);
     }
     return true;
   }
 
   private setBase(open: boolean): void {
+    if (!open) {
+      this.basePanel.focus(null);
+    }
     this.baseOpen = open;
     if (open) {
       this.buildMenuOpen = false;
@@ -1040,8 +1338,13 @@ export class Hud implements HudHandle {
     tile.type = 'button';
     tile.dataset.unitId = String(unit.id);
     tile.setAttribute('aria-label', `Centre on ${this.unitLabel(unit.typeId)}`);
+    const unitId = unit.id;
     tile.addEventListener('click', () => {
-      this.ctx.setCameraTarget(unit.x, unit.z);
+      // Where the unit is now, not where it was when the panel was built.
+      const now = this.ctx.getWorld().units.find((item) => item.id === unitId);
+      if (now) {
+        this.ctx.setCameraTarget(now.x, now.z);
+      }
     });
     const img = this.portrait('selection-thumb', unit.typeId);
     const hpBar = el('span', 'selection-hp');
@@ -1084,7 +1387,12 @@ export class Hud implements HudHandle {
     const fraction = clamp01(unit.hp / Math.max(1, type?.hp ?? unit.hp));
     refs.hp.style.width = `${fraction * 100}%`;
     refs.hp.style.background = hpColour(fraction);
-    let status = unit.stance === 'hold' ? 'Holding position' : (ORDER_TEXT[unit.order.kind] ?? 'Idle');
+    let status =
+      unit.stance === 'hold'
+        ? 'Holding · tap Hold to release'
+        : unit.patrol
+          ? 'Patrolling'
+          : (ORDER_TEXT[unit.order.kind] ?? 'Idle');
     let cargo: { have: number; max: number; colour: string; noun: string } | null = null;
     if (unit.job) {
       status = WORKER_STAGE_TEXT[unit.job.stage] ?? status;
@@ -1094,7 +1402,7 @@ export class Hud implements HudHandle {
         cargo = { have: Math.floor(unit.job.load), max, colour: noun === 'ore' ? 'var(--ore)' : '#b8c7d9', noun };
       }
     } else if (type?.workerKind) {
-      status = type.workerKind === 'oreMiner' ? 'Idle · tap Mine, then an ore field' : 'Idle · tap Haul, then a station';
+      status = type.workerKind === 'oreMiner' ? 'Idle · tap an ore field' : 'Idle · tap ore canisters or a station';
     }
     if (unit.air) {
       status = `${unit.air.mode === 'flying' ? 'Flying' : unit.air.mode === 'returning' ? 'Returning' : unit.air.mode === 'rearming' ? 'Rearming' : 'Landed'}`;
@@ -1128,34 +1436,44 @@ export class Hud implements HudHandle {
     const offY = (height - size) / 2;
     const half = map.size / 2;
 
-    let minHeight = Number.POSITIVE_INFINITY;
-    let maxHeight = Number.NEGATIVE_INFINITY;
-    for (let index = 0; index < map.heights.length; index += 1) {
-      const value = map.heights[index] ?? 0;
-      if (value < minHeight) {
-        minHeight = value;
-      }
-      if (value > maxHeight) {
-        maxHeight = value;
-      }
-    }
-    const span = Math.max(0.001, maxHeight - minHeight);
-
     const cells = 32;
-    for (let iz = 0; iz < cells; iz += 1) {
-      for (let ix = 0; ix < cells; ix += 1) {
-        const x = -half + ((ix + 0.5) / cells) * map.size;
-        const z = -half + ((iz + 0.5) / cells) * map.size;
-        const h = heightAt(map, x, z);
-        context.fillStyle = heightColour(clamp01((h - minHeight) / span));
-        context.fillRect(
-          offX + (ix / cells) * size,
-          offY + (iz / cells) * size,
-          Math.ceil(size / cells) + 1,
-          Math.ceil(size / cells) + 1,
-        );
+    // The ground never changes during a match: draw it once and copy it every redraw.
+    if (!this.terrainCache || this.terrainCache.map !== map) {
+      const layer = document.createElement('canvas');
+      layer.width = width;
+      layer.height = height;
+      const paint = layer.getContext('2d');
+      if (paint) {
+        let minHeight = Number.POSITIVE_INFINITY;
+        let maxHeight = Number.NEGATIVE_INFINITY;
+        for (let index = 0; index < map.heights.length; index += 1) {
+          const value = map.heights[index] ?? 0;
+          if (value < minHeight) {
+            minHeight = value;
+          }
+          if (value > maxHeight) {
+            maxHeight = value;
+          }
+        }
+        const span = Math.max(0.001, maxHeight - minHeight);
+        for (let iz = 0; iz < cells; iz += 1) {
+          for (let ix = 0; ix < cells; ix += 1) {
+            const x = -half + ((ix + 0.5) / cells) * map.size;
+            const z = -half + ((iz + 0.5) / cells) * map.size;
+            const h = heightAt(map, x, z);
+            paint.fillStyle = heightColour(clamp01((h - minHeight) / span));
+            paint.fillRect(
+              offX + (ix / cells) * size,
+              offY + (iz / cells) * size,
+              Math.ceil(size / cells) + 1,
+              Math.ceil(size / cells) + 1,
+            );
+          }
+        }
       }
+      this.terrainCache = { map, canvas: layer };
     }
+    context.drawImage(this.terrainCache.canvas, 0, 0);
 
     const toMap = (x: number, z: number): { x: number; y: number } => ({
       x: offX + ((x + half) / map.size) * size,
@@ -1164,7 +1482,8 @@ export class Hud implements HudHandle {
 
     for (const deposit of world.deposits) {
       const point = toMap(deposit.x, deposit.z);
-      context.fillStyle = deposit.kind === 'ore' ? '#f2c94c' : '#cfd8e3';
+      // The same ore pink and metal blue as everywhere else.
+      context.fillStyle = deposit.kind === 'ore' ? '#ff5fc8' : '#8fc8ff';
       context.fillRect(point.x - 2, point.y - 2, 4, 4);
     }
 
@@ -1194,7 +1513,8 @@ export class Hud implements HudHandle {
     for (const structure of world.structures) {
       const point = toMap(structure.x, structure.z);
       const type = world.structureTypes.get(structure.typeId);
-      context.fillStyle = structure.owner === 1 ? '#6cf58a' : '#ff5c5c';
+      context.fillStyle =
+        structure.owner === 1 ? '#6cf58a' : isHostile(world, 1, structure.owner) ? '#ff5c5c' : '#8fe0a8';
       const radius = type?.kind === 'pad' ? 4 : 2.5;
       context.beginPath();
       context.arc(point.x, point.y, radius, 0, Math.PI * 2);
@@ -1224,7 +1544,7 @@ export class Hud implements HudHandle {
 
     for (const unit of world.units) {
       const point = toMap(unit.x, unit.z);
-      context.fillStyle = unit.owner === 1 ? '#4ea3ff' : '#ff5c5c';
+      context.fillStyle = unit.owner === 1 ? '#4ea3ff' : isHostile(world, 1, unit.owner) ? '#ff5c5c' : '#9fd8a8';
       context.beginPath();
       context.arc(point.x, point.y, unit.owner === 1 ? 3 : 2.5, 0, Math.PI * 2);
       context.fill();
@@ -1234,12 +1554,14 @@ export class Hud implements HudHandle {
     const now = performance.now();
     for (const alert of this.ctx.getAlerts?.() ?? []) {
       const age = now - alert.at;
-      if (age < 0 || age > PING_MS || alert.kind === 'notEnoughResources' || alert.kind === 'researchDone') {
+      if (age < 0 || age > PING_MS || alert.kind === 'notEnoughResources' || alert.kind === 'refused') {
         continue;
       }
       const point = toMap(alert.x, alert.z);
       const phase = (age % 1000) / 1000;
-      context.strokeStyle = `rgba(255, 80, 80, ${1 - phase})`;
+      context.strokeStyle = GOOD_ALERT_KINDS.has(alert.kind)
+        ? `rgba(95, 224, 138, ${1 - phase})`
+        : `rgba(255, 80, 80, ${1 - phase})`;
       context.lineWidth = 2;
       context.beginPath();
       context.arc(point.x, point.y, 4 + phase * 14, 0, Math.PI * 2);
@@ -1279,40 +1601,72 @@ export class Hud implements HudHandle {
    * never sits over the battlefield. Tapping it always opens the full objectives sheet.
    */
   private refreshMission(): void {
-    const mission = this.ctx.getWorld().mission;
+    const world = this.ctx.getWorld();
+    const mission = world.mission;
     this.objectiveLine.hidden = !mission;
     if (!mission) {
       return;
     }
     const now = Date.now();
-    const latest = mission.messages[mission.messages.length - 1];
-    if (latest && latest.seq > this.messageSeq) {
-      this.messageSeq = latest.seq;
+    // Queue every new message: two can fire on the same tick (a step and its top-up), and each
+    // must stay long enough to read.
+    for (const message of mission.messages) {
+      if (message.seq > this.messageSeq) {
+        this.messageSeq = message.seq;
+        this.messageQueue.push({ speaker: message.speaker, text: message.text });
+      }
+    }
+    const showingMessage = this.objectiveText.dataset.showing === 'message';
+    // Under the loading veil a message waits; its time starts when the battlefield shows.
+    const shownFor = now - this.messageShownAt;
+    const due =
+      !showingMessage ||
+      now > this.messageUntil ||
+      (this.messageQueue.length > 0 && shownFor >= MESSAGE_MIN_MS);
+    const next = this.revealed || !showingMessage ? (due ? this.messageQueue.shift() : undefined) : undefined;
+    if (next) {
+      this.messageShownAt = now;
       this.messageUntil = now + MESSAGE_SHOW_MS;
       this.expandedUntil = Math.max(this.expandedUntil, this.messageUntil);
       const message = el('span', 'hud-toast');
-      if (latest.speaker) {
-        message.append(el('strong', '', `${latest.speaker}: `));
+      if (next.speaker) {
+        message.append(el('strong', '', `${editionText(next.speaker)}: `));
       }
-      message.append(document.createTextNode(latest.text));
+      message.append(document.createTextNode(editionText(next.text)));
       this.objectiveText.replaceChildren(message);
       this.objectiveLine.classList.add('message');
       this.objectiveText.dataset.showing = 'message';
-    } else if (!(this.objectiveText.dataset.showing === 'message' && now <= this.messageUntil)) {
+    } else if (!(showingMessage && (now <= this.messageUntil || !this.revealed))) {
       const current =
         mission.objectives.find((objective) => objective.kind === 'primary' && objective.status === 'active') ??
         mission.objectives.find((objective) => objective.status === 'active');
-      const text = current ? current.text : 'Objectives complete';
+      const text = current ? editionText(current.text) : 'All objectives done';
       if (this.objectiveText.dataset.showing !== text) {
         // A changed objective is new information; going back to the same one after a message is not.
         if (text !== this.lastObjectiveText) {
           this.lastObjectiveText = text;
-          this.expandedUntil = Math.max(this.expandedUntil, now + OBJECTIVE_SHOW_MS);
+          if (this.revealed) {
+            this.expandedUntil = Math.max(this.expandedUntil, now + OBJECTIVE_SHOW_MS);
+          }
         }
         this.objectiveText.dataset.showing = text;
         this.objectiveText.textContent = text;
         this.objectiveLine.classList.remove('message');
       }
+    }
+    // The mission clock: a hold timer, or the time limit; red in the last minute.
+    const clock = missionClock(world);
+    this.objectiveClock.hidden = clock === null;
+    this.objectiveLine.classList.toggle('timed', clock !== null);
+    if (clock) {
+      const text = clockText(clock);
+      if (this.objectiveClock.textContent !== text) {
+        this.objectiveClock.textContent = text;
+      }
+      const urgent = clock.secondsLeft <= CLOCK_URGENT_SEC;
+      this.objectiveClock.classList.toggle('urgent', urgent);
+      this.objectiveClock.dataset.kind = clock.kind;
+      this.objectiveClock.title = clock.kind === 'hold' ? 'Time left to hold' : 'Time left in the mission';
     }
     const expanded = now < this.expandedUntil;
     if (this.objectiveLine.classList.contains('expanded') !== expanded) {
@@ -1344,12 +1698,23 @@ export class Hud implements HudHandle {
       this.airButton.setAttribute('aria-label', label);
     }
     this.airButton.disabled = false;
-    const first = craft[0]?.air;
-    if (first) {
-      this.airInfo.textContent = `Ammo ${first.ammo} · Fuel ${Math.max(0, Math.round(first.fuelLeft))}s${
-        first.mode === 'rearming' ? ' · rearming' : ''
-      }`;
+    // Every selected craft counts: total ammo, and the fuel of the one that runs dry first.
+    let ammo = 0;
+    let fuel = Number.POSITIVE_INFINITY;
+    let rearming = 0;
+    for (const unit of craft) {
+      if (!unit.air) {
+        continue;
+      }
+      ammo += unit.air.ammo;
+      fuel = Math.min(fuel, unit.air.fuelLeft);
+      if (unit.air.mode === 'rearming') {
+        rearming += 1;
+      }
     }
+    const fuelText = `${craft.length > 1 ? 'lowest fuel' : 'Fuel'} ${Math.max(0, Math.round(fuel))}s`;
+    const head = craft.length > 1 ? `${craft.length} craft · ammo ${ammo}` : `Ammo ${ammo}`;
+    this.airInfo.textContent = `${head} · ${fuelText}${rearming > 0 ? ' · rearming' : ''}`;
   }
 
   private issueAir(): void {
@@ -1452,10 +1817,17 @@ export class Hud implements HudHandle {
         const filled = this.ctx.groupMembers(group).length > 0;
         if (filled) {
           this.openGroupMenu(group, element);
-        } else {
+        } else if (this.ctx.getSelection().length > 0) {
           this.assignGroup(group, element);
+        } else {
+          // Nothing to save: say how instead of flashing "saved".
+          this.ctx.notify?.('Select units first, then hold a tile to save them');
         }
-      }, 450);
+      }, GROUP_LONG_PRESS_MS);
+    });
+    element.addEventListener('pointerleave', () => {
+      // Sliding off the tile is not a hold.
+      clear();
     });
     element.addEventListener('pointerup', (event) => {
       event.preventDefault();
@@ -1468,7 +1840,7 @@ export class Hud implements HudHandle {
       if (
         this.lastGroupTap &&
         this.lastGroupTap.group === group &&
-        now - this.lastGroupTap.time < 600
+        now - this.lastGroupTap.time < GROUP_DOUBLE_TAP_MS
       ) {
         this.ctx.centerGroup(group);
         this.lastGroupTap = null;
@@ -1520,8 +1892,11 @@ export class Hud implements HudHandle {
   private worldFromMinimap(clientX: number, clientY: number): { x: number; z: number } {
     const world = this.ctx.getWorld();
     const rect = this.minimap.getBoundingClientRect();
-    const u = clamp01((clientX - rect.left) / Math.max(1, rect.width));
-    const v = clamp01((clientY - rect.top) / Math.max(1, rect.height));
+    // The map is drawn inside a margin; taps are mapped the same way.
+    const marginX = (MINIMAP_MARGIN / this.minimap.width) * rect.width;
+    const marginY = (MINIMAP_MARGIN / this.minimap.height) * rect.height;
+    const u = clamp01((clientX - rect.left - marginX) / Math.max(1, rect.width - marginX * 2));
+    const v = clamp01((clientY - rect.top - marginY) / Math.max(1, rect.height - marginY * 2));
     return {
       x: (u - 0.5) * world.map.size,
       z: (v - 0.5) * world.map.size,

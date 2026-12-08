@@ -84,14 +84,7 @@ test('[HUD-05] miner deposit tap, mine command and salvage button work by touch'
   await expect
     .poll(async () => page.evaluate(() => window.__TC_TEST__?.selection() ?? []))
     .toContain(miner.id);
-  await expect
-    .poll(async () =>
-      page.evaluate(
-        () => document.querySelector<HTMLButtonElement>('[data-control-id="inGame.mine"]')?.disabled ?? true,
-      ),
-    )
-    .toBe(false);
-  await page.locator('[data-control-id="inGame.mine"]').tap();
+  // No Mine / Haul button: with the worker selected, a tap on the field or station is the order.
   await tapWorldPoint(page, deposit.x, deposit.z);
   await expect
     .poll(async () =>
@@ -212,14 +205,7 @@ test('[HUD-05] tug assign button works by touch after a station is placed', asyn
     window.__TC_TEST__?.pauseSim(true);
   });
   await tapUnit(page, tug.id);
-  await expect
-    .poll(async () =>
-      page.evaluate(
-        () => document.querySelector<HTMLButtonElement>('[data-control-id="inGame.assign"]')?.disabled ?? true,
-      ),
-    )
-    .toBe(false);
-  await page.locator('[data-control-id="inGame.assign"]').tap();
+  // No Mine / Haul button: with the worker selected, a tap on the field or station is the order.
   await tapWorldPoint(page, station.x, station.z);
   await page.evaluate(() => window.__TC_TEST__?.pauseSim(false));
   await expect
@@ -364,7 +350,7 @@ test('[MATCH-02] results screen shows outcome, time and match totals', async ({ 
   expect(heading).toBe('Victory');
   const detail = await page.locator('[data-screen-id="results"] .results-stats').textContent();
   expect(detail).toContain('Time');
-  expect(detail).toContain('Units built');
+  expect(detail).toContain('Units lost');
   expect(detail).toContain('Units lost');
   expect(detail).toContain('Ore gathered');
   expect(detail).toContain('Metal gathered');

@@ -280,7 +280,7 @@ test('[TCH-02] pinch zooms while twist rotates; lifting one finger never orders 
   ).toHaveLength(1);
 });
 
-test('[TCH-03] two-finger tap deselects', async ({ page }, testInfo) => {
+test('[TCH-03] a quick two-finger touch (an aborted pinch) keeps the selection', async ({ page }, testInfo) => {
   requirePhone(testInfo);
   await enterGame(page);
   await page.evaluate(() => window.__TC_TEST__?.pauseSim(true));
@@ -319,9 +319,10 @@ test('[TCH-03] two-finger tap deselects', async ({ page }, testInfo) => {
     fire('pointerup', 32, 0);
   });
 
+  // The Deselect button clears a selection; a two-finger touch is only ever a camera gesture.
   await expect
     .poll(async () => (await page.evaluate(() => window.__TC_TEST__?.selection() ?? [])).length)
-    .toBe(0);
+    .toBe(1);
 });
 
 test('[TCH-03] double-tap selects every same-type unit on screen', async ({ page }, testInfo) => {

@@ -160,11 +160,15 @@ export function mountSettings(root: HTMLElement, ctx: ScreenContext): () => void
   const exportButton = button('settings', 'export', 'Export save', () => {
     void (async () => {
       if (!api) {
-        status.textContent = 'Saves are unavailable in this environment.';
+        status.textContent = "Saving isn't available in this browser.";
         return;
       }
-      // Says where the file went (Documents/TankCommand on a phone), or why there was nothing to export.
-      status.textContent = (await api.exportSaveFile()).message;
+      try {
+        // Says where the file went (Documents/TankCommand on a phone), or why there was nothing to export.
+        status.textContent = (await api.exportSaveFile()).message;
+      } catch {
+        status.textContent = "Couldn't export the save.";
+      }
     })();
   });
 
@@ -184,10 +188,15 @@ export function mountSettings(root: HTMLElement, ctx: ScreenContext): () => void
     if (!file || !api) {
       return;
     }
-    void file.text().then(async (text) => {
-      const result = await api.importSave(text);
-      status.textContent = result.message;
-    });
+    void file
+      .text()
+      .then(async (text) => {
+        const result = await api.importSave(text);
+        status.textContent = result.message;
+      })
+      .catch(() => {
+        status.textContent = "That file couldn't be read.";
+      });
   });
 
   // Restore purchases: asks Google Play again for the full game unlock (a new phone, a reinstall).
@@ -195,7 +204,7 @@ export function mountSettings(root: HTMLElement, ctx: ScreenContext): () => void
   const restorePurchases = button('settings', 'restorePurchases', 'Restore purchases', () => {
     const purchases = ctx.purchases;
     if (!purchases) {
-      status.textContent = 'Purchases are unavailable in this environment.';
+      status.textContent = "Buying isn't available here. Use the Android app.";
       return;
     }
     if (restoring) {

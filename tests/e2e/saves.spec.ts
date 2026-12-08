@@ -72,7 +72,7 @@ test('[SAVE-06] a manual save loads from the title screen, and deleting a slot a
   // Back to the slots from the match: delete it for real.
   await tap(page, 'inGame.pause');
   await waitScreen(page, 'pause');
-  await tap(page, 'pause.load');
+  await tap(page, 'pause.save');
   await waitScreen(page, 'saveSlots');
   await tap(page, 'saveSlots.delete2');
   await tap(page, 'saveSlots.confirmDelete');

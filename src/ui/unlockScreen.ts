@@ -46,7 +46,7 @@ export function mountUnlock(root: HTMLElement, ctx: ScreenContext): () => void {
   const run = (job: () => Promise<{ status: string; message: string }>, pendingText: string): void => {
     if (busy || !purchases) {
       if (!purchases) {
-        status.textContent = 'Purchases are unavailable in this environment.';
+        status.textContent = "Buying isn't available here. Use the Android app.";
       }
       return;
     }

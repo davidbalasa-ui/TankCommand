@@ -18,9 +18,10 @@
  * inventory keep working. Every tab is built and inactive tabs are hidden, so a
  * locked item can be found (and checked) without switching tabs.
  *
- * Like the old sheet it is rebuilt only when its structural signature changes;
- * live values (queue progress, ETA) are updated in place every HUD tick, so a
- * button is never detached under a finger or a test's tap.
+ * Like the old sheet it is rebuilt only when its structural signature changes (never for ore or
+ * metal: a card going short or affordable is restyled in place); live values (research progress,
+ * thumbnails, short prices) are updated in place every HUD tick, so a button is never detached
+ * under a finger and the row's scroll is never reset mid-swipe.
  */
 import { button } from './controls';
 import { icon, resourceIcon } from './icons';
@@ -42,7 +43,11 @@ export interface BuildDrawerHost {
   getResources: () => { ore: number; metal: number };
   thumbnail: (kind: 'unit' | 'structure', typeId: string) => string | null;
   close: () => void;
+  /** A one-line reason for a tap that did nothing ("Need 40 more ore"). */
+  notify?: (message: string) => void;
 }
+
+const SHORT = 'Cannot afford';
 
 type Tab = 'unit' | 'structure';
 
@@ -89,6 +94,8 @@ export class BuildDrawer {
   private open = false;
   /** Progress bars on locked cards whose research is running. */
   private readonly researchBars = new Map<string, HTMLElement>();
+  /** Every card, for restyling in place when ore or metal changes. */
+  private readonly cards = new Map<string, HTMLButtonElement>();
 
   constructor(host: BuildDrawerHost) {
     this.host = host;
@@ -180,7 +187,7 @@ export class BuildDrawer {
   /** Items in their fixed card order (unlocked ones first the first time they are seen). */
   private ordered(items: BuildItemView[]): BuildItemView[] {
     const fresh = items.filter((item) => !this.order.has(item.id));
-    const open = fresh.filter((item) => item.disabledReason === null || item.disabledReason === 'Cannot afford');
+    const open = fresh.filter((item) => item.disabledReason === null || item.disabledReason === SHORT);
     const locked = fresh.filter((item) => !open.includes(item));
     for (const item of [...open, ...locked]) {
       this.order.set(item.id, this.order.size);
@@ -194,15 +201,15 @@ export class BuildDrawer {
     const queue = this.host.getDropQueue();
     const parts: string[] = [`pad:${this.host.getSelectedPadId() ?? ''}`, pads.map((pad) => pad.id).join(',')];
     for (const item of items) {
-      parts.push(`${item.id}|${item.name}|${item.ore}|${item.metal}|${item.deliverySec}|${item.disabledReason ?? ''}`);
+      // Short of ore is not a change of structure: the card is restyled in place.
+      const reason = item.disabledReason === SHORT ? '' : (item.disabledReason ?? '');
+      parts.push(`${item.id}|${item.name}|${item.ore}|${item.metal}|${item.deliverySec}|${reason}`);
       if (item.research) {
-        parts.push(`r:${item.research.label}|${item.research.state}`);
+        const state = item.research.state === 'short' ? 'ready' : item.research.state;
+        parts.push(`r:${item.research.label}|${state}`);
       }
     }
     parts.push('::queue::', ...queue.map((order) => order.itemId));
-    // Affordability changes which reason a locked card shows.
-    const res = this.host.getResources();
-    parts.push(`res:${items.filter((item) => item.disabledReason === 'Cannot afford').map(() => `${res.ore}/${res.metal}`).join(',')}`);
     return parts.join(';');
   }
 
@@ -219,10 +226,20 @@ export class BuildDrawer {
   }
 
   private updateLive(): void {
+    const res = this.host.getResources();
     for (const item of this.host.getBuildItems()) {
       const bar = this.researchBars.get(item.id);
       if (bar && item.research) {
         bar.style.width = `${Math.round(item.research.progress * 100)}%`;
+      }
+      const card = this.cards.get(item.id);
+      if (card) {
+        const short = item.research
+          ? item.research.state === 'short'
+          : item.disabledReason === SHORT || item.ore > res.ore || item.metal > res.metal;
+        if (card.classList.contains('short') !== short) {
+          card.classList.toggle('short', short);
+        }
       }
     }
     for (const entry of this.thumbSlots) {
@@ -247,6 +264,7 @@ export class BuildDrawer {
   private rebuild(): void {
     this.thumbSlots.length = 0;
     this.researchBars.clear();
+    this.cards.clear();
     const items = this.ordered(this.host.getBuildItems());
     const queue = this.host.getDropQueue();
     const res = this.host.getResources();
@@ -288,31 +306,35 @@ export class BuildDrawer {
         const card = el('button', 'build-item build-card');
         card.type = 'button';
         card.dataset.controlId = `build.item.${item.id}`;
-        card.disabled = item.disabledReason !== null;
+        // A card you can't afford stays tappable: the tap says how much is missing.
+        card.disabled = item.disabledReason !== null && item.disabledReason !== SHORT;
         card.append(this.thumb('card-thumb', kind, item.id), el('span', 'card-name build-item-name', item.name));
         card.append(el('span', 'card-role', item.roleLabel ?? ''));
         const cost = costRow(item.ore, item.metal, item.deliverySec);
         // Short of ore or metal: the card dims and its price turns red, but it stays put.
-        const short = item.disabledReason === 'Cannot afford' || item.ore > res.ore || item.metal > res.metal;
+        const short = item.disabledReason === SHORT || item.ore > res.ore || item.metal > res.metal;
         card.classList.toggle('short', short);
         card.append(cost);
         const count = queued.get(item.id);
         if (count) {
           card.append(el('span', 'card-count', `×${count}`));
         }
-        if (item.disabledReason !== null && item.disabledReason !== 'Cannot afford') {
+        if (item.disabledReason !== null && item.disabledReason !== SHORT) {
           const chip = el('span', 'card-reason build-reason');
           chip.append(icon('lock'), item.disabledReason);
           card.append(chip);
         }
         card.addEventListener('click', () => {
-          this.host.buyItem(item.id);
+          if (!this.host.buyItem(item.id)) {
+            this.shake(card);
+          }
           this.refresh();
         });
+        this.cards.set(item.id, card);
         pane.append(card);
       }
       if (pane.childElementCount === 0) {
-        pane.append(el('p', 'build-empty', 'Nothing to order here yet.'));
+        pane.append(el('p', 'build-empty', kind === 'unit' ? 'No units to order in this mission.' : 'No buildings to order in this mission.'));
       }
     }
     this.restoreScroll();
@@ -339,7 +361,7 @@ export class BuildDrawer {
       research.state === 'running'
         ? 'Researching'
         : research.state === 'busy'
-          ? 'Research busy'
+          ? 'After current research'
           : research.label;
     chip.append(icon('lock'), text);
     card.append(chip);
@@ -352,9 +374,34 @@ export class BuildDrawer {
       card.append(track);
     }
     card.addEventListener('click', () => {
+      const res = this.host.getResources();
+      if (research.ore > res.ore || research.metal > res.metal) {
+        // Checked here: the sim's refusal can't be told apart from the enemy's.
+        const parts: string[] = [];
+        if (research.ore > res.ore) {
+          parts.push(`${research.ore - res.ore} more ore`);
+        }
+        if (research.metal > res.metal) {
+          parts.push(`${research.metal - res.metal} more metal`);
+        }
+        this.host.notify?.(`Need ${parts.join(' and ')}`);
+        this.shake(card);
+        return;
+      }
       this.host.baseAction({ kind: 'research', nodeId: research.nodeId });
       this.refresh();
     });
+    this.cards.set(item.id, card);
     return card;
+  }
+
+  /** A short shake on a card whose tap was refused. */
+  private shake(card: HTMLElement): void {
+    card.classList.remove('refused');
+    void card.offsetWidth;
+    card.classList.add('refused');
+    window.setTimeout(() => {
+      card.classList.remove('refused');
+    }, 450);
   }
 }
