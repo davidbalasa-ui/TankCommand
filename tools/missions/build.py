@@ -1821,8 +1821,9 @@ def act3_human():
 
     # 17: Discs. Waves only come while an Aerie stands, and never more than six at once (both Aeries
     # house eight), so no Disc is ever left without a home to fall out of the sky by itself.
-    # The first pair takes off at once, so there is always a Disc to clear.
-    disc_waves = [T(f's{i}', all_of(at(5 + i * 90), built(2, E['air_base']),
+    # The first pair takes off after a minute (at once, it broke the colony before a player could
+    # turn round); the sky objective counts Discs by type, so it is met even if none ever flew.
+    disc_waves = [T(f's{i}', all_of(at(60 + i * 90), built(2, E['air_base']),
                                     {'t': 'unitsAlive', 'tag': 'saucers', 'op': '<=', 'count': 4}),
                     *([msg('Discs! Two of them, coming straight in!', f, 'field')] if i == 0 else []),
                     spawn(2, E['saucer'], 2, ex - 10, ez + 10, tag='saucers', launch=True), attack('saucers', hx, hz))
@@ -1837,8 +1838,10 @@ def act3_human():
             + [U(1, R['fighter'], hx + 6, hz - 6), U(1, R['fighter'], hx + 8, hz - 2)]
             + [U(1, R['light'], x, z, -0.785) for x, z in spread(hx + 20, hz - 2, 2)]
             + [U(1, R['miner'], hx - 10, hz - 2), U(1, R['tug'], hx - 4, hz + 10)],
+            # The Aeries are guarded: bare, three Javelins burned both in 45 s before a Disc flew.
             [S(1, R['pad'], hx, hz), S(1, R['air_base'], hx + 10, hz - 18), S(2, E['air_base'], ex, ez),
-             S(2, E['air_base'], ex - 14, ez + 6)],
+             S(2, E['air_base'], ex - 14, ez + 6), S(2, E['turret'], ex - 22, ez + 16), S(2, E['turret'], ex - 6, ez + 22),
+             S(2, E['battery'], ex - 26, ez - 2)],
             [('roosts', 'Destroy both Aeries the Discs fly from', 'primary'),
              ('saucers', 'Clear every Disc from the sky', 'primary')],
             [
@@ -1848,7 +1851,7 @@ def act3_human():
                 T('roost1', standing(2, E['air_base'], 2), msg('One Aerie down. Their waves are thinning.', f, 'ops')),
                 T('roosts', {'t': 'allDestroyed', 'side': 2, 'unitType': E['air_base']},
                   msg('Both Aeries burning. Nothing left to launch them!', f, 'field'), done('roosts')),
-                T('saucers', all_of(obj_done('roosts'), gone('saucers')),
+                T('saucers', all_of(obj_done('roosts'), {'t': 'allDestroyed', 'side': 2, 'unitType': E['saucer']}),
                   msg('Sky is clear. Not a Disc left.', f), done('saucers')),
                 pad_lost(f),
             ],
@@ -2361,7 +2364,7 @@ def act3_alien():
             'swarm needs it whole.',
             'map.c_rift',
             [player_side(f, 2000, available=avail(f, *units3, 'saucer'), research_done=disc_research),
-             FINALE_AI(e), enemy_side('alien', player=3)],
+             FINALE_AI(e, ore=300), enemy_side('alien', player=3)],
             [U(1, R['light'], x, z, -0.785) for x, z in spread(hx + 16, hz - 14, 4)]
             + [U(1, R['heavy'], x, z, -0.785) for x, z in spread(hx + 26, hz - 4, 4)]
             + [U(1, R['artillery'], x, z, -0.785) for x, z in spread(hx + 10, hz - 24, 3)]
@@ -2377,7 +2380,7 @@ def act3_alien():
             [
                 T('intro', at(0), msg('Two towers carry the citadel\'s voice. Silence them, then break every pad.', f)),
                 hint_at(4, 'Go round the Shard. It fires on anything near it.'),
-                *pressure(f, (b_x - 8, b_z + 8), (hx, hz), start=420, every=60, cond=built(2, E['pad'])),
+                *pressure(f, (b_x - 8, b_z + 8), (hx, hz), start=480, every=55, cond=built(2, E['pad'])),
                 contact(f, hx, hz, 40, 'Coalition tanks at the Ring!'),
                 T('reserves', standing(2, E['tower_radar'], 2),
                   msg('One tower is silent. The brood reserves hatch at your Ring!', f, 'ops'),

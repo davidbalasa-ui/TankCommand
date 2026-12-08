@@ -47,7 +47,7 @@
       "player": 2,
       "faction": "human",
       "controller": "ai",
-      "ore": 500,
+      "ore": 300,
       "metal": 200,
       "difficulty": "hard"
     },
@@ -347,7 +347,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 8400
+            "tick": 9600
           },
           {
             "t": "structureBuilt",
@@ -388,7 +388,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 9600
+            "tick": 10700
           },
           {
             "t": "structureBuilt",
@@ -424,7 +424,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 10800
+            "tick": 11800
           },
           {
             "t": "structureBuilt",
@@ -478,7 +478,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 12000
+            "tick": 12900
           },
           {
             "t": "structureBuilt",
@@ -523,7 +523,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 13200
+            "tick": 14000
           },
           {
             "t": "structureBuilt",
@@ -568,7 +568,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 14400
+            "tick": 15100
           },
           {
             "t": "structureBuilt",
@@ -622,7 +622,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 15600
+            "tick": 16200
           },
           {
             "t": "structureBuilt",
@@ -676,7 +676,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 16800
+            "tick": 17300
           },
           {
             "t": "structureBuilt",
