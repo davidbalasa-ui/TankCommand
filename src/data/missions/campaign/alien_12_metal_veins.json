@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 12,
   "title": "Metal Veins",
-  "briefing": "Three rich metal seams lie east of the nest, and the Terrans mine two of them for their research. Tear their Metal Stations down and grow our siphons on all three.",
+  "briefing": "All three metal veins near the nest are drained by Terran Metal Stations. Tear the stations down, then grow our own siphons on any two of the veins.",
   "mapId": "map.c_quiet_fields",
   "sides": [
     {
@@ -50,120 +50,107 @@
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -50.0,
-      "z": 42.0,
-      "heading": -0.7
+      "x": 50.0,
+      "z": -54.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -46.0,
-      "z": 42.0,
-      "heading": -0.7
+      "x": 54.0,
+      "z": -54.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -50.0,
-      "z": 46.0,
-      "heading": -0.7
+      "x": 50.0,
+      "z": -50.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -46.0,
-      "z": 46.0,
-      "heading": -0.7
+      "x": 54.0,
+      "z": -50.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
-      "x": -42.0,
-      "z": 52.0,
-      "heading": -0.7
+      "x": 42.0,
+      "z": -64.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
-      "x": -38.0,
-      "z": 52.0,
-      "heading": -0.7
+      "x": 46.0,
+      "z": -64.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.ore_miner",
-      "x": -72,
-      "z": 54,
+      "x": 74,
+      "z": -60,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.tug",
-      "x": -58,
-      "z": 68,
+      "x": 70,
+      "z": -54,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.tug",
-      "x": -54,
-      "z": 66,
+      "x": 76,
+      "z": -56,
       "heading": 0.0
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 44,
-      "z": -2,
-      "heading": 3.14
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 64,
-      "z": 50,
-      "heading": 3.14
     },
     {
       "side": 2,
       "unitType": "unit.human.light_tank",
       "x": 32,
-      "z": -10,
-      "heading": 3.14
+      "z": 0,
+      "heading": 0.0
     },
     {
       "side": 2,
       "unitType": "unit.human.light_tank",
       "x": 52,
-      "z": 42,
-      "heading": 3.14
+      "z": 40,
+      "heading": 0.0
     },
     {
       "side": 2,
       "unitType": "unit.human.light_tank",
+      "x": 64,
+      "z": 40,
+      "heading": 0.0
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.heavy_tank",
       "x": 2,
-      "z": -62,
-      "heading": 3.14
+      "z": -52,
+      "heading": 0.0
     }
   ],
   "structures": [
     {
       "side": 1,
       "structureType": "structure.alien.landing_pad",
-      "x": -62,
-      "z": 58
-    },
-    {
-      "side": 1,
-      "structureType": "structure.alien.metal_station",
-      "x": -42,
-      "z": 72
-    },
-    {
-      "side": 1,
-      "structureType": "structure.alien.metal_station",
-      "x": -76,
-      "z": 30
+      "x": 66,
+      "z": -66
     },
     {
       "side": 2,
@@ -176,16 +163,33 @@
       "structureType": "structure.human.metal_station",
       "x": 58,
       "z": 46
+    },
+    {
+      "side": 2,
+      "structureType": "structure.human.metal_station",
+      "x": 8,
+      "z": -58
+    },
+    {
+      "side": 2,
+      "structureType": "structure.human.turret",
+      "x": 30,
+      "z": -10
     }
   ],
   "objectives": [
     {
-      "id": "sites",
-      "text": "Grow a Metal Siphon on all three eastern seams",
+      "id": "stations",
+      "text": "Destroy the three Terran Metal Stations",
       "kind": "primary"
     },
     {
-      "id": "keep",
+      "id": "veins",
+      "text": "Grow Metal Siphons on two of the three veins",
+      "kind": "primary"
+    },
+    {
+      "id": "ring",
       "text": "Keep your Landing Ring",
       "kind": "primary"
     }
@@ -201,7 +205,21 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "Our home seams are full, so new siphons crawl east. Tap a marked seam to steer one."
+          "text": "Terran siphons drink from all three veins. Break them, then drink."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Destroy a Metal Station, then grow a Siphon and steer it to that vein."
         }
       ]
     },
@@ -209,12 +227,12 @@
       "id": "shard",
       "when": {
         "t": "time",
-        "tick": 2400
+        "tick": 3000
       },
       "do": [
         {
           "t": "message",
-          "speaker": "Matriarch",
+          "speaker": "Hive",
           "text": "Something sings beneath the rift. Crystal grows there, and it is not ours."
         }
       ]
@@ -223,21 +241,21 @@
       "id": "r1",
       "when": {
         "t": "time",
-        "tick": 4800
+        "tick": 4000
       },
       "do": [
         {
           "t": "message",
-          "speaker": "Matriarch",
-          "text": "Terran raiders are making for the seams."
+          "speaker": "Thorn",
+          "text": "Outriders, making for the near vein!"
         },
         {
           "t": "spawn",
           "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 3,
-          "x": 80,
-          "z": -30,
+          "unitType": "unit.human.scout",
+          "count": 2,
+          "x": -62,
+          "z": 30,
           "tag": "r1"
         },
         {
@@ -250,36 +268,55 @@
       ]
     },
     {
+      "id": "r300",
+      "when": {
+        "t": "time",
+        "tick": 6000
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Col. Daska",
+          "text": "These seams feed our colonies. You will get nothing here."
+        }
+      ]
+    },
+    {
       "id": "r2",
       "when": {
         "t": "time",
-        "tick": 9600
+        "tick": 8400
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Lancers and a Javelin coming for the Ring."
+        },
         {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.human.light_tank",
           "count": 2,
-          "x": 20,
-          "z": -85,
+          "x": -62,
+          "z": 30,
           "tag": "r2"
         },
         {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.human.missile_tank",
-          "count": 2,
-          "x": 26,
-          "z": -85,
+          "count": 1,
+          "x": -56,
+          "z": 26,
           "tag": "r2"
         },
         {
           "t": "aiOrder",
           "tag": "r2",
           "mode": "attack",
-          "x": 8,
-          "z": -58
+          "x": 66,
+          "z": -66
         }
       ]
     },
@@ -287,79 +324,146 @@
       "id": "r3",
       "when": {
         "t": "time",
-        "tick": 14400
+        "tick": 12800
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Two Bulwarks! They want their veins back!"
+        },
         {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.human.heavy_tank",
           "count": 2,
-          "x": 80,
-          "z": 60,
-          "tag": "r3"
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 2,
-          "x": 84,
-          "z": 54,
+          "x": -62,
+          "z": 30,
           "tag": "r3"
         },
         {
           "t": "aiOrder",
           "tag": "r3",
           "mode": "attack",
-          "x": 58,
-          "z": 46
+          "x": 8,
+          "z": -58
         }
       ]
     },
     {
-      "id": "sites",
+      "id": "station1",
       "when": {
-        "t": "and",
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.human.metal_station",
+          "count": 3
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "One Terran siphon is broken!"
+        }
+      ]
+    },
+    {
+      "id": "stations",
+      "when": {
+        "t": "allDestroyed",
+        "side": 2,
+        "unitType": "structure.human.metal_station"
+      },
+      "do": [
+        {
+          "t": "setObjective",
+          "id": "stations",
+          "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "veins",
+      "when": {
+        "t": "or",
         "conds": [
           {
-            "t": "structureBuilt",
-            "side": 1,
-            "structureType": "structure.alien.metal_station",
-            "count": 1,
-            "x": 38,
-            "z": -6,
-            "radius": 10
+            "t": "and",
+            "conds": [
+              {
+                "t": "structureBuilt",
+                "side": 1,
+                "structureType": "structure.alien.metal_station",
+                "count": 1,
+                "x": 38,
+                "z": -6,
+                "radius": 10
+              },
+              {
+                "t": "structureBuilt",
+                "side": 1,
+                "structureType": "structure.alien.metal_station",
+                "count": 1,
+                "x": 58,
+                "z": 46,
+                "radius": 10
+              }
+            ]
           },
           {
-            "t": "structureBuilt",
-            "side": 1,
-            "structureType": "structure.alien.metal_station",
-            "count": 1,
-            "x": 58,
-            "z": 46,
-            "radius": 10
+            "t": "and",
+            "conds": [
+              {
+                "t": "structureBuilt",
+                "side": 1,
+                "structureType": "structure.alien.metal_station",
+                "count": 1,
+                "x": 38,
+                "z": -6,
+                "radius": 10
+              },
+              {
+                "t": "structureBuilt",
+                "side": 1,
+                "structureType": "structure.alien.metal_station",
+                "count": 1,
+                "x": 8,
+                "z": -58,
+                "radius": 10
+              }
+            ]
           },
           {
-            "t": "structureBuilt",
-            "side": 1,
-            "structureType": "structure.alien.metal_station",
-            "count": 1,
-            "x": 8,
-            "z": -58,
-            "radius": 10
+            "t": "and",
+            "conds": [
+              {
+                "t": "structureBuilt",
+                "side": 1,
+                "structureType": "structure.alien.metal_station",
+                "count": 1,
+                "x": 58,
+                "z": 46,
+                "radius": 10
+              },
+              {
+                "t": "structureBuilt",
+                "side": 1,
+                "structureType": "structure.alien.metal_station",
+                "count": 1,
+                "x": 8,
+                "z": -58,
+                "radius": 10
+              }
+            ]
           }
         ]
       },
       "do": [
         {
           "t": "setObjective",
-          "id": "sites",
-          "status": "done"
-        },
-        {
-          "t": "setObjective",
-          "id": "keep",
+          "id": "veins",
           "status": "done"
         }
       ]
@@ -374,7 +478,7 @@
       "do": [
         {
           "t": "setObjective",
-          "id": "keep",
+          "id": "ring",
           "status": "failed"
         },
         {
@@ -382,10 +486,54 @@
           "reason": "padLost"
         }
       ]
+    },
+    {
+      "id": "ringKept",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "stations"
+          },
+          {
+            "t": "objectiveDone",
+            "id": "veins"
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "The veins drink for us now. Good."
+        },
+        {
+          "t": "setObjective",
+          "id": "ring",
+          "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 5
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Lumen falls. They guard their veins well!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1500,
+  "debrief": "The veins feed the brood now. That voice on the radio was their colonel, Daska, and he is out in the open.",
   "relations": [
     {
       "a": 1,

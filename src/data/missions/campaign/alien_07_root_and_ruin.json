@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 7,
   "title": "Root and Ruin",
-  "briefing": "The colonies land their supplies in Kessra Valley. Flares are ready to grow. Tear down their Landing Pad, and the plains are ours to feed on.",
+  "briefing": "The colonies land their supplies at Kessra, and their Radar Tower calls new Lancers from the sky every two minutes. Flares are ready to grow. Tear down their Landing Pad.",
   "mapId": "map.c_kessra_valley",
   "sides": [
     {
@@ -35,7 +35,7 @@
       "player": 2,
       "faction": "human",
       "controller": "ai",
-      "ore": 100,
+      "ore": 200,
       "metal": 0,
       "difficulty": "easy"
     }
@@ -44,106 +44,105 @@
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -58.0,
-      "z": 50.0,
-      "heading": -0.785
+      "x": 44.0,
+      "z": -52.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -54.0,
-      "z": 50.0,
-      "heading": -0.785
+      "x": 48.0,
+      "z": -52.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -50.0,
-      "z": 50.0,
-      "heading": -0.785
+      "x": 52.0,
+      "z": -52.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -58.0,
-      "z": 54.0,
-      "heading": -0.785
+      "x": 44.0,
+      "z": -48.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -54.0,
-      "z": 54.0,
-      "heading": -0.785
+      "x": 48.0,
+      "z": -48.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
-      "unitType": "unit.alien.light_tank",
-      "x": -50.0,
-      "z": 54.0,
-      "heading": -0.785
+      "unitType": "unit.alien.heavy_tank",
+      "x": 42,
+      "z": -54,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.ore_miner",
-      "x": -70,
-      "z": 64,
+      "x": 64,
+      "z": -58,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.tug",
-      "x": -66,
-      "z": 70,
+      "x": 60,
+      "z": -64,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.radar",
-      "x": -60,
-      "z": 58,
+      "x": 54,
+      "z": -52,
       "heading": 0.0
     },
     {
-      "side": 1,
-      "unitType": "unit.alien.heavy_tank",
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": -56.0,
+      "z": 52.0,
+      "heading": -0.785
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": -52.0,
+      "z": 52.0,
+      "heading": -0.785
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.heavy_tank",
       "x": -48,
       "z": 60,
       "heading": -0.785
     },
     {
       "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 46.0,
-      "z": -50.0,
-      "heading": 2.356
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 50.0,
-      "z": -50.0,
-      "heading": 2.356
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 46.0,
-      "z": -46.0,
-      "heading": 2.356
-    },
-    {
-      "side": 2,
       "unitType": "unit.human.ore_miner",
-      "x": 62,
-      "z": -60,
+      "x": -68,
+      "z": 66,
       "heading": 0.0
     },
     {
       "side": 2,
       "unitType": "unit.human.tug",
-      "x": 58,
-      "z": -64,
+      "x": -64,
+      "z": 70,
       "heading": 0.0
     }
   ],
@@ -151,20 +150,26 @@
     {
       "side": 1,
       "structureType": "structure.alien.landing_pad",
-      "x": -62,
-      "z": 62
-    },
-    {
-      "side": 2,
-      "structureType": "structure.human.landing_pad",
       "x": 56,
       "z": -56
     },
     {
       "side": 2,
+      "structureType": "structure.human.landing_pad",
+      "x": -62,
+      "z": 62
+    },
+    {
+      "side": 2,
       "structureType": "structure.human.turret",
-      "x": 34,
-      "z": -52
+      "x": -44,
+      "z": 64
+    },
+    {
+      "side": 2,
+      "structureType": "structure.human.radar",
+      "x": -66,
+      "z": 42
     }
   ],
   "objectives": [
@@ -172,6 +177,11 @@
       "id": "pad",
       "text": "Destroy the Terran Landing Pad",
       "kind": "primary"
+    },
+    {
+      "id": "radar",
+      "text": "Destroy the Radar Tower that calls their drops",
+      "kind": "optional"
     }
   ],
   "triggers": [
@@ -185,7 +195,211 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "Feed first, then swarm. Two paths lead into the valley."
+          "text": "Their tower calls Lancers from the sky. Feed first, then swarm."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Destroy the Radar Tower first, and their drops stop."
+        }
+      ]
+    },
+    {
+      "id": "rContact",
+      "when": {
+        "t": "areaEntered",
+        "side": 2,
+        "x": 56,
+        "z": -56,
+        "radius": 35
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Terrans in the valley mouth!"
+        }
+      ]
+    },
+    {
+      "id": "drop1",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 2400
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Something falls from their sky. Two more Lancers."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 2,
+          "x": -50,
+          "z": 54,
+          "tag": "drop1",
+          "drop": true
+        },
+        {
+          "t": "aiOrder",
+          "tag": "drop1",
+          "mode": "attack",
+          "x": 56,
+          "z": -56
+        }
+      ]
+    },
+    {
+      "id": "drop2",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 4800
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 2,
+          "x": -50,
+          "z": 54,
+          "tag": "drop2",
+          "drop": true
+        },
+        {
+          "t": "aiOrder",
+          "tag": "drop2",
+          "mode": "attack",
+          "x": 56,
+          "z": -56
+        }
+      ]
+    },
+    {
+      "id": "drop3",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 7200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 2,
+          "x": -50,
+          "z": 54,
+          "tag": "drop3",
+          "drop": true
+        },
+        {
+          "t": "aiOrder",
+          "tag": "drop3",
+          "mode": "attack",
+          "x": 56,
+          "z": -56
+        }
+      ]
+    },
+    {
+      "id": "drop4",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 9600
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 2,
+          "x": -50,
+          "z": 54,
+          "tag": "drop4",
+          "drop": true
+        },
+        {
+          "t": "aiOrder",
+          "tag": "drop4",
+          "mode": "attack",
+          "x": 56,
+          "z": -56
+        }
+      ]
+    },
+    {
+      "id": "radar",
+      "when": {
+        "t": "allDestroyed",
+        "side": 2,
+        "unitType": "structure.human.radar"
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Their tower is dark. No more gifts from the sky."
+        },
+        {
+          "t": "setObjective",
+          "id": "radar",
+          "status": "done"
         }
       ]
     },
@@ -198,15 +412,36 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Their pad burns! The plains are open!"
+        },
+        {
           "t": "setObjective",
           "id": "pad",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 5
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Lumen falls. Gather, then strike!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 2400,
+  "debrief": "The colony pad at Kessra is ash and the plains are open. Now the brood needs metal to grow new forms.",
   "relations": [
     {
       "a": 1,

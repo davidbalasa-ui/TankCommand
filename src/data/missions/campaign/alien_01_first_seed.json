@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 1,
   "title": "First Seed",
-  "briefing": "The rift is open, and the first seeds of the swarm have fallen on Vesper. Wake, young brood-mind. A Terran outpost watches our landing field: take four Lumens across and silence its three guards.",
+  "briefing": "The rift is open, and the first seeds of the swarm have fallen on Vesper. Wake, young brood-mind. A Terran survey camp lies south of you; its tower sees us. Put out its eye.",
   "mapId": "map.c_halden",
   "sides": [
     {
@@ -26,63 +26,90 @@
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -54.0,
-      "z": 46.0,
-      "heading": -0.764
+      "x": -60.0,
+      "z": -60.0,
+      "heading": 1.477,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -50.0,
-      "z": 46.0,
-      "heading": -0.764
+      "x": -56.0,
+      "z": -60.0,
+      "heading": 1.477,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -54.0,
-      "z": 50.0,
-      "heading": -0.764
+      "x": -60.0,
+      "z": -56.0,
+      "heading": 1.477,
+      "tag": "army"
     },
     {
       "side": 1,
-      "unitType": "unit.alien.light_tank",
-      "x": -50.0,
-      "z": 50.0,
-      "heading": -0.764
+      "unitType": "unit.alien.light_skimmer",
+      "x": -70.0,
+      "z": -54.0,
+      "heading": 1.477,
+      "tag": "army"
+    },
+    {
+      "side": 1,
+      "unitType": "unit.alien.light_skimmer",
+      "x": -66.0,
+      "z": -54.0,
+      "heading": 1.477,
+      "tag": "army"
+    },
+    {
+      "side": 1,
+      "unitType": "unit.alien.light_skimmer",
+      "x": -70.0,
+      "z": -50.0,
+      "heading": 1.477,
+      "tag": "army"
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": -44,
+      "z": 40,
+      "heading": -1.477
     },
     {
       "side": 2,
       "unitType": "unit.human.scout",
-      "x": 39,
-      "z": -41,
-      "heading": 0.764
+      "x": -60,
+      "z": 42,
+      "heading": -1.477
     },
     {
       "side": 2,
       "unitType": "unit.human.scout",
-      "x": 49,
-      "z": -51,
-      "heading": 0.764
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.scout",
-      "x": 47,
-      "z": -39,
-      "heading": 0.764
+      "x": -46,
+      "z": 56,
+      "heading": -1.477
     }
   ],
-  "structures": [],
+  "structures": [
+    {
+      "side": 2,
+      "structureType": "structure.human.radar",
+      "x": -52,
+      "z": 48
+    }
+  ],
   "objectives": [
     {
-      "id": "reach",
-      "text": "Reach the outpost",
+      "id": "mast",
+      "text": "Destroy the survey camp's Radar Tower",
       "kind": "primary"
     },
     {
       "id": "clear",
-      "text": "Destroy the three guards",
+      "text": "Destroy its guards",
       "kind": "primary"
     }
   ],
@@ -97,49 +124,153 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "The outpost is north-east. Tap All army, then tap the ground to move."
+          "text": "Wake, little one. A Terran camp lies south. Its tower sees us."
         }
       ]
     },
     {
-      "id": "reach",
+      "id": "hint4",
       "when": {
-        "t": "areaEntered",
-        "side": 1,
-        "x": 45,
-        "z": -45,
-        "radius": 16
+        "t": "time",
+        "tick": 80
       },
       "do": [
         {
-          "t": "setObjective",
-          "id": "reach",
-          "status": "done"
-        },
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Tap All army, then tap the ground to move. Darters are the fast ones."
+        }
+      ]
+    },
+    {
+      "id": "warn",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 1200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "Its guards are weak and alone. Tap one to attack it."
+          "text": "Their tower is calling the sky. Silence it, quickly."
+        }
+      ]
+    },
+    {
+      "id": "relief",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 2000
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Their tower called the sky. More are falling!"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 2,
+          "x": -48,
+          "z": 52,
+          "tag": "relief",
+          "drop": true
+        }
+      ]
+    },
+    {
+      "id": "mast",
+      "when": {
+        "t": "allDestroyed",
+        "side": 2,
+        "unitType": "structure.human.radar"
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "The tower is dark. They are deaf now."
+        },
+        {
+          "t": "setObjective",
+          "id": "mast",
+          "status": "done"
         }
       ]
     },
     {
       "id": "clear",
       "when": {
-        "t": "allDestroyed",
-        "side": 2
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "mast"
+          },
+          {
+            "t": "unitsAlive",
+            "side": 2,
+            "op": "<=",
+            "count": 0
+          }
+        ]
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "The camp is silent. The field is ours."
+        },
         {
           "t": "setObjective",
           "id": "clear",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 5
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A seed is lost. Do not scatter!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 900,
+  "debrief": "The Terrans' eye is put out, and their landing field is ours to feed on. Now the brood must eat.",
   "relations": [
     {
       "a": 1,

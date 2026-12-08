@@ -200,6 +200,11 @@ export const missionSchema = z.object({
   timeLimitSec: z.number().positive().optional(),
   /** Closing text for a campaign's last mission, shown on the results screen when it is won. */
   epilogue: z.string().min(1).optional(),
+  /**
+   * One or two sentences in the briefing speaker's voice, shown on the results screen when the
+   * mission is won: what the player just did, and what comes next.
+   */
+  debrief: z.string().min(1).optional(),
   placeholder: z.boolean(),
 });
 

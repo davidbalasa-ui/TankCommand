@@ -138,11 +138,6 @@
       },
       "do": [
         {
-          "t": "message",
-          "speaker": "Command",
-          "text": "Command has topped up your ore for this step."
-        },
-        {
           "t": "grant",
           "side": 1,
           "ore": 200
@@ -224,11 +219,6 @@
       },
       "do": [
         {
-          "t": "message",
-          "speaker": "Command",
-          "text": "Command has topped up your ore for this step."
-        },
-        {
           "t": "grant",
           "side": 1,
           "ore": 50
@@ -307,11 +297,6 @@
         ]
       },
       "do": [
-        {
-          "t": "message",
-          "speaker": "Command",
-          "text": "Command has topped up your ore for this step."
-        },
         {
           "t": "grant",
           "side": 1,
@@ -392,11 +377,6 @@
       },
       "do": [
         {
-          "t": "message",
-          "speaker": "Command",
-          "text": "Command has topped up your ore for this step."
-        },
-        {
           "t": "grant",
           "side": 1,
           "ore": 60
@@ -468,11 +448,6 @@
       },
       "do": [
         {
-          "t": "message",
-          "speaker": "Command",
-          "text": "Command has topped up your ore for this step."
-        },
-        {
           "t": "grant",
           "side": 1,
           "ore": 200
@@ -482,5 +457,6 @@
     }
   ],
   "relations": [],
-  "placeholder": false
+  "placeholder": false,
+  "debrief": "Research done and a Lancer upgraded. One lesson left: aircraft."
 }

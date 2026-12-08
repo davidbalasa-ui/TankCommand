@@ -2,8 +2,8 @@
   "id": "mission.human.20_brood_war",
   "campaign": "human",
   "order": 20,
-  "title": "Brood War",
-  "briefing": "Without the Matriarch two broods hold the rift, each on its own: one to the east, one to the north. Destroy both of their Landing Rings.",
+  "title": "Rival Broods",
+  "briefing": "Without the Matriarch two broods hold the rift, and they hate each other almost as much as they hate us: one to the east, one to the north. Let them bleed each other, then destroy both of their Landing Rings.",
   "mapId": "map.c_rift",
   "sides": [
     {
@@ -18,10 +18,10 @@
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar",
         "unit.human.heavy_tank",
+        "structure.human.metal_station",
         "unit.human.missile_tank",
         "unit.human.repair",
         "unit.human.artillery",
@@ -48,8 +48,7 @@
       "controller": "ai",
       "ore": 300,
       "metal": 100,
-      "difficulty": "hard",
-      "team": 2
+      "difficulty": "hard"
     },
     {
       "player": 3,
@@ -58,8 +57,7 @@
       "ore": 200,
       "metal": 100,
       "difficulty": "easy",
-      "hardDifficulty": "easy",
-      "team": 2
+      "hardDifficulty": "easy"
     }
   ],
   "units": [
@@ -68,63 +66,72 @@
       "unitType": "unit.human.light_tank",
       "x": -86.0,
       "z": 84.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -82.0,
       "z": 84.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -86.0,
       "z": 88.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -82.0,
       "z": 88.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -76.0,
       "z": 94.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -72.0,
       "z": 94.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -76.0,
       "z": 98.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.artillery",
       "x": -90,
       "z": 78,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.missile_tank",
       "x": -80,
       "z": 80,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -266,7 +273,52 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Two broods, one each side of the rift. The northern one is weaker: take it first."
+          "text": "Two broods, and they hate each other almost as much as us."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "The northern brood is weaker. Take it first, or let them fight."
+        }
+      ]
+    },
+    {
+      "id": "r240",
+      "when": {
+        "t": "time",
+        "tick": 4800
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Scouts say the broods are clashing near the rift. Good."
+        }
+      ]
+    },
+    {
+      "id": "rContact",
+      "when": {
+        "t": "areaEntered",
+        "side": 2,
+        "x": -100,
+        "z": 100,
+        "radius": 40
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Here they come! Hold at the pad!"
         }
       ]
     },
@@ -278,6 +330,11 @@
         "unitType": "structure.alien.landing_pad"
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Eastern Ring down!"
+        },
         {
           "t": "setObjective",
           "id": "a",
@@ -294,15 +351,59 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Northern Ring down!"
+        },
+        {
           "t": "setObjective",
           "id": "b",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "both",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "a"
+          },
+          {
+            "t": "objectiveDone",
+            "id": "b"
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Col. Daska",
+          "text": "Both broods broken. Now only the spires hold the rift open."
+        }
+      ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 8
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! Keep together!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 3000,
+  "debrief": "Both broods are broken. Five spires anchor the rift to Vesper; shatter them and it starts to fail.",
   "relations": [
     {
       "a": 1,
@@ -322,6 +423,16 @@
     {
       "a": 3,
       "b": 1,
+      "relation": "hostile"
+    },
+    {
+      "a": 2,
+      "b": 3,
+      "relation": "hostile"
+    },
+    {
+      "a": 3,
+      "b": 2,
       "relation": "hostile"
     }
   ]

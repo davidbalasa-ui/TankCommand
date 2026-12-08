@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 3,
   "title": "Thorns",
-  "briefing": "The outpost is ours, and the Terrans want it back. Hold it for six minutes. Grow a Sentinel where they attack.",
+  "briefing": "The Terrans are digging in at Halden outpost, and their relief lands in eight minutes. Break their landing pad before it does. Lumens and Darters are ready, and a Sentinel can guard the Ring.",
   "mapId": "map.c_halden",
   "sides": [
     {
@@ -35,51 +35,132 @@
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": 37,
-      "z": -37,
-      "heading": 0.764
+      "x": -44.0,
+      "z": 38.0,
+      "heading": -0.764,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": 43,
-      "z": -35,
-      "heading": 0.764
+      "x": -40.0,
+      "z": 38.0,
+      "heading": -0.764,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": 35,
-      "z": -43,
-      "heading": 0.764
+      "x": -44.0,
+      "z": 42.0,
+      "heading": -0.764,
+      "tag": "army"
+    },
+    {
+      "side": 1,
+      "unitType": "unit.alien.light_tank",
+      "x": -40.0,
+      "z": 42.0,
+      "heading": -0.764,
+      "tag": "army"
+    },
+    {
+      "side": 1,
+      "unitType": "unit.alien.light_skimmer",
+      "x": -52.0,
+      "z": 32.0,
+      "heading": -0.764,
+      "tag": "army"
+    },
+    {
+      "side": 1,
+      "unitType": "unit.alien.light_skimmer",
+      "x": -48.0,
+      "z": 32.0,
+      "heading": -0.764,
+      "tag": "army"
+    },
+    {
+      "side": 1,
+      "unitType": "unit.alien.light_skimmer",
+      "x": -52.0,
+      "z": 36.0,
+      "heading": -0.764,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.ore_miner",
-      "x": 53,
-      "z": -41,
+      "x": -58,
+      "z": 46,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.tug",
-      "x": 51,
-      "z": -37,
+      "x": -56,
+      "z": 52,
       "heading": 0.0
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": 35,
+      "z": -39,
+      "heading": 0.764
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": 39,
+      "z": -35,
+      "heading": 0.764
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": 49,
+      "z": -33,
+      "heading": 0.764
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.scout",
+      "x": 55,
+      "z": -47,
+      "heading": 0.764
     }
   ],
   "structures": [
     {
       "side": 1,
       "structureType": "structure.alien.landing_pad",
+      "x": -52,
+      "z": 48
+    },
+    {
+      "side": 2,
+      "structureType": "structure.human.landing_pad",
       "x": 45,
       "z": -45
+    },
+    {
+      "side": 2,
+      "structureType": "structure.human.turret",
+      "x": 29,
+      "z": -41
+    },
+    {
+      "side": 2,
+      "structureType": "structure.human.turret",
+      "x": 43,
+      "z": -29
     }
   ],
   "objectives": [
     {
-      "id": "hold",
-      "text": "Hold the outpost for 6 minutes",
+      "id": "pad",
+      "text": "Destroy the outpost's landing pad within 8 minutes",
       "kind": "primary"
     }
   ],
@@ -94,168 +175,165 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "They come in one minute. Grow a Sentinel facing south-west."
+          "text": "The outpost must fall before their relief lands. Eight minutes."
         }
       ]
     },
     {
-      "id": "w1",
+      "id": "hint4",
       "when": {
         "t": "time",
-        "tick": 1200
-      },
-      "do": [
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.scout",
-          "count": 2,
-          "x": -52,
-          "z": 48,
-          "tag": "w1"
-        },
-        {
-          "t": "aiOrder",
-          "tag": "w1",
-          "mode": "attack",
-          "x": 45,
-          "z": -45
-        }
-      ]
-    },
-    {
-      "id": "w2",
-      "when": {
-        "t": "time",
-        "tick": 2800
-      },
-      "do": [
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.scout",
-          "count": 2,
-          "x": -70,
-          "z": -40,
-          "tag": "w2"
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 1,
-          "x": -66,
-          "z": -44,
-          "tag": "w2"
-        },
-        {
-          "t": "aiOrder",
-          "tag": "w2",
-          "mode": "attack",
-          "x": 45,
-          "z": -45
-        }
-      ]
-    },
-    {
-      "id": "w3",
-      "when": {
-        "t": "time",
-        "tick": 4400
+        "tick": 80
       },
       "do": [
         {
           "t": "message",
-          "speaker": "Matriarch",
-          "text": "A bigger pack is coming. Hold."
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 4,
-          "x": -46,
-          "z": 42,
-          "tag": "w3"
-        },
-        {
-          "t": "aiOrder",
-          "tag": "w3",
-          "mode": "attack",
-          "x": 45,
-          "z": -45
+          "speaker": "Hint",
+          "text": "A Sentinel can guard the Ring while the brood marches."
         }
       ]
     },
     {
-      "id": "w4",
+      "id": "r120",
       "when": {
         "t": "time",
-        "tick": 6000
+        "tick": 2400
       },
       "do": [
         {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 3,
-          "x": 20,
-          "z": 70,
-          "tag": "w4"
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Their pad hums. Six minutes, little one."
+        }
+      ]
+    },
+    {
+      "id": "raid",
+      "when": {
+        "t": "time",
+        "tick": 3000
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Outriders slipping past us, going for the Ring!"
         },
         {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.human.scout",
           "count": 2,
-          "x": 26,
-          "z": 66,
-          "tag": "w4"
+          "x": 20,
+          "z": 70,
+          "tag": "raid"
         },
         {
           "t": "aiOrder",
-          "tag": "w4",
+          "tag": "raid",
           "mode": "attack",
-          "x": 45,
-          "z": -45
+          "x": -52,
+          "z": 48
         }
       ]
     },
     {
-      "id": "padLost",
+      "id": "relief",
       "when": {
-        "t": "allDestroyed",
-        "side": 1,
-        "unitType": "structure.alien.landing_pad"
+        "t": "time",
+        "tick": 4800
       },
       "do": [
         {
-          "t": "setObjective",
-          "id": "hold",
-          "status": "failed"
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Two more Lancers fell from their sky. Hurry."
         },
         {
-          "t": "lose",
-          "reason": "padLost"
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 2,
+          "x": 49,
+          "z": -55,
+          "tag": "relief",
+          "drop": true
         }
       ]
     },
     {
-      "id": "held",
+      "id": "r360",
       "when": {
         "t": "time",
         "tick": 7200
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "Two minutes. Break it now!"
+        }
+      ]
+    },
+    {
+      "id": "gun1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.human.turret",
+          "count": 2
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "One gun is silent!"
+        }
+      ]
+    },
+    {
+      "id": "pad",
+      "when": {
+        "t": "allDestroyed",
+        "side": 2,
+        "unitType": "structure.human.landing_pad"
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Their pad is broken! The outpost is ours!"
+        },
+        {
           "t": "setObjective",
-          "id": "hold",
+          "id": "pad",
           "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 6
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Lumen falls. Their guns reach far."
         }
       ]
     }
   ],
   "placeholder": false,
+  "timeLimitSec": 480,
+  "debrief": "Halden outpost is ours. The survivors are loading their stores to run, and we will not let them.",
   "relations": [
     {
       "a": 1,

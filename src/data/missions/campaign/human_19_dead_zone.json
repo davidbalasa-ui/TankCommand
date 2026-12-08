@@ -3,7 +3,7 @@
   "campaign": "human",
   "order": 19,
   "title": "Dead Zone",
-  "briefing": "The Shard has grown spires across the ground near the rift, and they fire on anything that moves, Arcadian or Terran. Get a Watchman to the rift's edge in the north-east so we can see what lies beyond. Keep it alive.",
+  "briefing": "The Shard has grown spires across the ground near the rift, and they fire on anything that moves, theirs or ours. Get a Watchman to the rift's edge in the north-east so we can see what lies beyond. Keep it alive.",
   "mapId": "map.c_crystal_fields",
   "sides": [
     {
@@ -18,10 +18,10 @@
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar",
         "unit.human.heavy_tank",
+        "structure.human.metal_station",
         "unit.human.missile_tank",
         "unit.human.repair",
         "unit.human.artillery",
@@ -71,56 +71,64 @@
       "unitType": "unit.human.heavy_tank",
       "x": -74.0,
       "z": 78.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -70.0,
       "z": 78.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -74.0,
       "z": 82.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.artillery",
       "x": -82.0,
       "z": 66.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.artillery",
       "x": -78.0,
       "z": 66.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -68.0,
       "z": 66.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -64.0,
       "z": 66.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -68.0,
       "z": 70.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -226,7 +234,21 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Spires hit hard and far. Artillery can break them from outside their reach."
+          "text": "Those spires shoot anything that moves. Ours, theirs, it does not matter."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Longbows outrange the spires. Keep the Watchman behind them."
         }
       ]
     },
@@ -237,6 +259,11 @@
         "tick": 4800
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Arcadian patrol coming down from the rift!"
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -252,6 +279,25 @@
           "mode": "attack",
           "x": -90,
           "z": 90
+        }
+      ]
+    },
+    {
+      "id": "spire1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 3,
+          "structureType": "structure.alien.shard_spire",
+          "count": 5
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "One spire is down. It just shattered."
         }
       ]
     },
@@ -284,6 +330,11 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "We can see past the edge now. Colonel, it is enormous."
+        },
+        {
           "t": "setObjective",
           "id": "edge",
           "status": "done"
@@ -294,10 +345,26 @@
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 7
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "We lost one! Stay out of the spires' reach!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1500,
+  "debrief": "Beyond the edge the Shard is the size of a hill, and two broods feed on it. We break them before they grow.",
   "relations": [
     {
       "a": 1,

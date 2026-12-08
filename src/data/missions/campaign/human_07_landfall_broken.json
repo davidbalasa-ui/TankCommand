@@ -3,7 +3,7 @@
   "campaign": "human",
   "order": 7,
   "title": "Landfall Broken",
-  "briefing": "Every raid on Halden comes from the Arcadian landing nest in Kessra Valley. Javelin missile tanks are now in Build. Break the nest and everything defending it.",
+  "briefing": "Every raid on Halden comes from the Arcadian landing nest in Kessra Valley. Javelin missile tanks are now in Build, and a Bulwark lands in three minutes. Break the nest.",
   "mapId": "map.c_kessra_valley",
   "sides": [
     {
@@ -18,10 +18,10 @@
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar",
         "unit.human.heavy_tank",
+        "structure.human.metal_station",
         "unit.human.missile_tank"
       ],
       "researchDone": [
@@ -35,7 +35,7 @@
       "player": 2,
       "faction": "alien",
       "controller": "ai",
-      "ore": 100,
+      "ore": 300,
       "metal": 0,
       "difficulty": "easy"
     }
@@ -46,42 +46,48 @@
       "unitType": "unit.human.light_tank",
       "x": -58.0,
       "z": 50.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -54.0,
       "z": 50.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -50.0,
       "z": 50.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -58.0,
       "z": 54.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -54.0,
       "z": 54.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -50.0,
       "z": 54.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -103,13 +109,6 @@
       "x": -60,
       "z": 58,
       "heading": 0.0
-    },
-    {
-      "side": 1,
-      "unitType": "unit.human.heavy_tank",
-      "x": -48,
-      "z": 60,
-      "heading": -0.785
     },
     {
       "side": 2,
@@ -165,17 +164,18 @@
       "structureType": "structure.alien.turret",
       "x": 34,
       "z": -52
+    },
+    {
+      "side": 2,
+      "structureType": "structure.alien.turret",
+      "x": 60,
+      "z": -34
     }
   ],
   "objectives": [
     {
       "id": "pad",
       "text": "Destroy the Arcadian Landing Ring",
-      "kind": "primary"
-    },
-    {
-      "id": "all",
-      "text": "Destroy every enemy unit and building",
       "kind": "primary"
     }
   ],
@@ -190,7 +190,80 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Mine, build up, then strike. The valley has two ways in."
+          "text": "Every raid on Halden starts in this valley. Mine, build up, then strike."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "The valley has two ways in, and each is covered by a gun."
+        }
+      ]
+    },
+    {
+      "id": "rContact",
+      "when": {
+        "t": "areaEntered",
+        "side": 2,
+        "x": -62,
+        "z": 62,
+        "radius": 35
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lumens coming up the valley!"
+        }
+      ]
+    },
+    {
+      "id": "heavy",
+      "when": {
+        "t": "time",
+        "tick": 3600
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "A Bulwark is coming down at your pad. Use it."
+        },
+        {
+          "t": "spawn",
+          "side": 1,
+          "unitType": "unit.human.heavy_tank",
+          "count": 1,
+          "x": -48,
+          "z": 60,
+          "drop": true
+        }
+      ]
+    },
+    {
+      "id": "gun1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.alien.turret",
+          "count": 2
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "One of their guns is down!"
         }
       ]
     },
@@ -203,6 +276,11 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Their Ring is burning! Kessra is broken!"
+        },
+        {
           "t": "setObjective",
           "id": "pad",
           "status": "done"
@@ -210,22 +288,24 @@
       ]
     },
     {
-      "id": "all",
+      "id": "rFirstLoss",
       "when": {
-        "t": "allDestroyed",
-        "side": 2
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 5
       },
       "do": [
         {
-          "t": "setObjective",
-          "id": "all",
-          "status": "done"
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! Wait for the others!"
         }
       ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 2400,
+  "debrief": "The Kessra nest is ash. But the rift still hangs over Vesper, and we have to dig in for a long war.",
   "relations": [
     {
       "a": 1,

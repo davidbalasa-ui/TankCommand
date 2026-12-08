@@ -3,7 +3,7 @@
   "campaign": "human",
   "order": 1,
   "title": "Signal Lost",
-  "briefing": "Last night a rift tore open in the sky over Vesper. An hour later our Halden outpost stopped answering. Take four Lancers to the outpost and clear out whatever is there.",
+  "briefing": "Last night a rift tore open in the sky over Vesper. An hour later Halden outpost went silent. Take four Lancers north-east and find out why.",
   "mapId": "map.c_halden",
   "sides": [
     {
@@ -28,28 +28,32 @@
       "unitType": "unit.human.light_tank",
       "x": -54.0,
       "z": 46.0,
-      "heading": -0.764
+      "heading": -0.764,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -50.0,
       "z": 46.0,
-      "heading": -0.764
+      "heading": -0.764,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -54.0,
       "z": 50.0,
-      "heading": -0.764
+      "heading": -0.764,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -50.0,
       "z": 50.0,
-      "heading": -0.764
+      "heading": -0.764,
+      "tag": "army"
     },
     {
       "side": 2,
@@ -77,12 +81,12 @@
   "objectives": [
     {
       "id": "reach",
-      "text": "Reach the outpost",
+      "text": "Reach Halden outpost",
       "kind": "primary"
     },
     {
       "id": "clear",
-      "text": "Destroy the three guards",
+      "text": "Destroy the three machines at the outpost",
       "kind": "primary"
     }
   ],
@@ -97,7 +101,35 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Head north-east to the outpost. Tap All army, then tap the ground to move."
+          "text": "Halden is north-east. Stay together and keep your eyes open."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Tap All army, then tap the ground to move."
+        }
+      ]
+    },
+    {
+      "id": "r9",
+      "when": {
+        "t": "time",
+        "tick": 180
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Still nothing from Halden. Not even a carrier tone."
         }
       ]
     },
@@ -118,8 +150,38 @@
         },
         {
           "t": "message",
-          "speaker": "Col. Daska",
-          "text": "Unknown machines at the outpost. Tap one to attack it."
+          "speaker": "Sgt. Brann",
+          "text": "Contact! Machines on the outpost, and they are shooting!"
+        }
+      ]
+    },
+    {
+      "id": "hint14",
+      "when": {
+        "t": "time",
+        "tick": 280
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Tap an enemy to attack it. Tanks also fire on their own."
+        }
+      ]
+    },
+    {
+      "id": "rHalf",
+      "when": {
+        "t": "unitsAlive",
+        "side": 2,
+        "op": "<=",
+        "count": 1
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "One left. Finish it!"
         }
       ]
     },
@@ -131,15 +193,36 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Outpost clear. No colonists, Colonel. Just wreckage."
+        },
+        {
           "t": "setObjective",
           "id": "clear",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 3
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! Keep together!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 900,
+  "debrief": "Halden is ours again, and now we know the rift brought company. We need ore and reinforcements before they come back.",
   "relations": [
     {
       "a": 1,

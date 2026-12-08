@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 10,
   "title": "Over the Water",
-  "briefing": "A Terran camp sits beyond the river channels. Lumens must crawl round by the southern ford; our new Gliders skim straight over the water. Reach the far bank and raze the camp.",
+  "briefing": "A Terran camp sits beyond the river channels, and its Lab sends Skimmers across to sting the nest. Lumens must crawl round by the southern ford; our Gliders skim straight over. Raze the camp.",
   "mapId": "map.c_delta",
   "sides": [
     {
@@ -49,99 +49,107 @@
     {
       "side": 1,
       "unitType": "unit.alien.glider",
-      "x": -72.0,
-      "z": 6.0,
-      "heading": 0.0
+      "x": 58.0,
+      "z": -10.0,
+      "heading": 3.14,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.glider",
-      "x": -68.0,
-      "z": 6.0,
-      "heading": 0.0
+      "x": 62.0,
+      "z": -10.0,
+      "heading": 3.14,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.glider",
-      "x": -64.0,
-      "z": 6.0,
-      "heading": 0.0
+      "x": 66.0,
+      "z": -10.0,
+      "heading": 3.14,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.glider",
-      "x": -72.0,
-      "z": 10.0,
-      "heading": 0.0
+      "x": 58.0,
+      "z": -6.0,
+      "heading": 3.14,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.glider",
-      "x": -68.0,
-      "z": 10.0,
-      "heading": 0.0
+      "x": 62.0,
+      "z": -6.0,
+      "heading": 3.14,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.glider",
-      "x": -64.0,
-      "z": 10.0,
-      "heading": 0.0
+      "x": 66.0,
+      "z": -6.0,
+      "heading": 3.14,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -76.0,
-      "z": 20.0,
-      "heading": 0.0
+      "x": 66.0,
+      "z": -20.0,
+      "heading": 3.14,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -72.0,
-      "z": 20.0,
-      "heading": 0.0
+      "x": 70.0,
+      "z": -20.0,
+      "heading": 3.14,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.ore_miner",
-      "x": -86,
+      "x": 80,
       "z": 2,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.tug",
-      "x": -84,
+      "x": 78,
+      "z": -14,
+      "heading": 0.0
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": -66,
+      "z": 4,
+      "heading": 0.0
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": -66,
       "z": 18,
       "heading": 0.0
     },
     {
       "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 64.0,
-      "z": -8.0,
-      "heading": 3.14
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 68.0,
-      "z": -8.0,
-      "heading": 3.14
-    },
-    {
-      "side": 2,
       "unitType": "unit.human.scout",
-      "x": 50,
-      "z": -60,
+      "x": -50,
+      "z": 60,
       "heading": 0.0
     },
     {
       "side": 2,
       "unitType": "unit.human.scout",
-      "x": 54,
-      "z": 50,
+      "x": -54,
+      "z": -50,
       "heading": 0.0
     }
   ],
@@ -149,32 +157,32 @@
     {
       "side": 1,
       "structureType": "structure.alien.landing_pad",
-      "x": -78,
-      "z": 10
+      "x": 72,
+      "z": -6
     },
     {
       "side": 1,
       "structureType": "structure.alien.turret",
-      "x": -64,
-      "z": 6
+      "x": 58,
+      "z": -2
     },
     {
       "side": 2,
       "structureType": "structure.human.turret",
-      "x": 56,
-      "z": -6
+      "x": -62,
+      "z": 12
     },
     {
       "side": 2,
       "structureType": "structure.human.radar",
-      "x": 80,
-      "z": 0
+      "x": -90,
+      "z": 10
     },
     {
       "side": 2,
       "structureType": "structure.human.lab",
-      "x": 78,
-      "z": -16
+      "x": -70,
+      "z": -6
     }
   ],
   "objectives": [
@@ -185,7 +193,7 @@
     },
     {
       "id": "camp",
-      "text": "Destroy the camp",
+      "text": "Destroy the camp: its gun, Radar Tower and Lab",
       "kind": "primary"
     }
   ],
@@ -200,7 +208,170 @@
         {
           "t": "message",
           "speaker": "Matriarch",
+          "text": "Their Lab sends Skimmers over the water. Break it, and they stop."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
           "text": "Gliders ride over water. Select them and tap the far bank."
+        }
+      ]
+    },
+    {
+      "id": "skim1",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 3000
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.lab",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Skimmers on the water, coming for the nest!"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.hover_tank",
+          "count": 2,
+          "x": -64,
+          "z": 4,
+          "tag": "skim1"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "skim1",
+          "mode": "attack",
+          "x": 72,
+          "z": -6
+        }
+      ]
+    },
+    {
+      "id": "skim2",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 6000
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.lab",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.hover_tank",
+          "count": 2,
+          "x": -64,
+          "z": 4,
+          "tag": "skim2"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "skim2",
+          "mode": "attack",
+          "x": 72,
+          "z": -6
+        }
+      ]
+    },
+    {
+      "id": "skim3",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 9000
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.lab",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.hover_tank",
+          "count": 2,
+          "x": -64,
+          "z": 4,
+          "tag": "skim3"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "skim3",
+          "mode": "attack",
+          "x": 72,
+          "z": -6
+        }
+      ]
+    },
+    {
+      "id": "skim4",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 12000
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.lab",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.hover_tank",
+          "count": 2,
+          "x": -64,
+          "z": 4,
+          "tag": "skim4"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "skim4",
+          "mode": "attack",
+          "x": 72,
+          "z": -6
         }
       ]
     },
@@ -209,8 +380,8 @@
       "when": {
         "t": "areaEntered",
         "side": 1,
-        "x": 46,
-        "z": -6,
+        "x": -52,
+        "z": 10,
         "radius": 14
       },
       "do": [
@@ -221,72 +392,23 @@
         },
         {
           "t": "message",
-          "speaker": "Matriarch",
+          "speaker": "Thorn",
           "text": "The far bank is ours. Now the camp."
         }
       ]
     },
     {
-      "id": "raid",
+      "id": "labDown",
       "when": {
-        "t": "time",
-        "tick": 4000
+        "t": "allDestroyed",
+        "side": 2,
+        "unitType": "structure.human.lab"
       },
       "do": [
         {
           "t": "message",
-          "speaker": "Matriarch",
-          "text": "Raiders crossing toward the nest. The Sentinel will help."
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.scout",
-          "count": 3,
-          "x": 50,
-          "z": 10,
-          "tag": "raid"
-        },
-        {
-          "t": "aiOrder",
-          "tag": "raid",
-          "mode": "attack",
-          "x": -78,
-          "z": 10
-        }
-      ]
-    },
-    {
-      "id": "raid2",
-      "when": {
-        "t": "time",
-        "tick": 8400
-      },
-      "do": [
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.hover_tank",
-          "count": 2,
-          "x": 50,
-          "z": -20,
-          "tag": "raid2"
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 2,
-          "x": 30,
-          "z": 90,
-          "tag": "raid2"
-        },
-        {
-          "t": "aiOrder",
-          "tag": "raid2",
-          "mode": "attack",
-          "x": -78,
-          "z": 10
+          "speaker": "Thorn",
+          "text": "Their Lab is broken. No more Skimmers."
         }
       ]
     },
@@ -314,6 +436,11 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "The camp is ash. The channels are ours."
+        },
+        {
           "t": "setObjective",
           "id": "camp",
           "status": "done"
@@ -333,10 +460,26 @@
           "reason": "padLost"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 7
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Glider sinks! Keep moving!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1200,
+  "debrief": "The delta is ours, and the Terrans fall back to Tallis colony. This time the brood will be every wave that hits it.",
   "relations": [
     {
       "a": 1,

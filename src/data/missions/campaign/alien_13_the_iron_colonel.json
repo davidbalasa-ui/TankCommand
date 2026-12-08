@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 13,
   "title": "The Iron Colonel",
-  "briefing": "Colonel Daska, the one his troops call the Iron Colonel, commands the Terrans on Vesper. He is touring the valley in a Bulwark with an escort. Destroy him before he leaves through the north-east pass in ten minutes.",
+  "briefing": "Colonel Daska, the one his troops call the Iron Colonel, commands the Terrans on Vesper. He is touring the valley in a Bulwark with a fast escort. In ten minutes he leaves by the south-west pass. Destroy him first.",
   "mapId": "map.c_long_reach",
   "sides": [
     {
@@ -50,132 +50,139 @@
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -62.0,
-      "z": 60.0,
-      "heading": -0.785
+      "x": 50.0,
+      "z": -56.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -58.0,
-      "z": 60.0,
-      "heading": -0.785
+      "x": 54.0,
+      "z": -56.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -62.0,
-      "z": 64.0,
-      "heading": -0.785
+      "x": 50.0,
+      "z": -52.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -58.0,
-      "z": 64.0,
-      "heading": -0.785
+      "x": 54.0,
+      "z": -52.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
-      "x": -54.0,
-      "z": 70.0,
-      "heading": -0.785
+      "x": 42.0,
+      "z": -66.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
-      "x": -50.0,
-      "z": 70.0,
-      "heading": -0.785
+      "x": 46.0,
+      "z": -66.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.missile_tank",
-      "x": -68,
-      "z": 58,
-      "heading": -0.785
+      "x": 60,
+      "z": -50,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.radar",
-      "x": -70,
-      "z": 70,
-      "heading": -0.785
+      "x": 62,
+      "z": -62,
+      "heading": 2.356
     },
     {
       "side": 1,
       "unitType": "unit.alien.ore_miner",
-      "x": -82,
-      "z": 72,
+      "x": 74,
+      "z": -64,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.tug",
-      "x": -76,
-      "z": 82,
+      "x": 68,
+      "z": -74,
       "heading": 0.0
     },
     {
       "side": 2,
       "unitType": "unit.human.heavy_tank",
-      "x": 66,
-      "z": -66,
-      "heading": 2.356,
+      "x": -56,
+      "z": 56,
+      "heading": -0.785,
       "tag": "boss"
     },
     {
       "side": 2,
       "unitType": "unit.human.missile_tank",
-      "x": 60,
-      "z": -60,
-      "heading": 2.356,
+      "x": -62,
+      "z": 62,
+      "heading": -0.785,
       "tag": "court"
     },
     {
       "side": 2,
       "unitType": "unit.human.missile_tank",
-      "x": 72,
-      "z": -60,
-      "heading": 2.356,
+      "x": -50,
+      "z": 62,
+      "heading": -0.785,
+      "tag": "court"
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.hover_tank",
+      "x": -62,
+      "z": 50,
+      "heading": -0.785,
+      "tag": "court"
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.hover_tank",
+      "x": -50,
+      "z": 50,
+      "heading": -0.785,
       "tag": "court"
     },
     {
       "side": 2,
       "unitType": "unit.human.light_tank",
-      "x": 60,
-      "z": -72,
-      "heading": 2.356,
-      "tag": "court"
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 72,
-      "z": -72,
-      "heading": 2.356,
-      "tag": "court"
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 10,
-      "z": 10,
-      "heading": 0.0
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": -30,
-      "z": 30,
+      "x": 14,
+      "z": -14,
       "heading": 0.0
     },
     {
       "side": 2,
       "unitType": "unit.human.light_tank",
       "x": 40,
-      "z": 40,
+      "z": -30,
+      "heading": 0.0
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": -20,
+      "z": -60,
       "heading": 0.0
     }
   ],
@@ -183,20 +190,20 @@
     {
       "side": 1,
       "structureType": "structure.alien.landing_pad",
-      "x": -74,
-      "z": 74
+      "x": 66,
+      "z": -66
     },
     {
       "side": 2,
       "structureType": "structure.human.turret",
-      "x": 60,
-      "z": -40
+      "x": -62,
+      "z": 62
     }
   ],
   "objectives": [
     {
       "id": "boss",
-      "text": "Destroy the Iron Colonel's Bulwark",
+      "text": "Destroy the Iron Colonel's Bulwark within 10 minutes",
       "kind": "primary"
     }
   ],
@@ -211,14 +218,28 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "His is the only Bulwark in the escort. I will show you where he goes next."
+          "text": "His is the only Bulwark in the escort. I will show you his path."
         },
         {
           "t": "revealArea",
-          "x": 66,
-          "z": -66,
+          "x": -56,
+          "z": 56,
           "radius": 12,
           "forSec": 90
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Each lit spot is where he heads next. Gliders can get there first."
         }
       ]
     },
@@ -226,27 +247,27 @@
       "id": "leg1",
       "when": {
         "t": "time",
-        "tick": 2800
+        "tick": 2400
       },
       "do": [
         {
           "t": "aiOrder",
           "tag": "boss",
           "mode": "attack",
-          "x": 70,
-          "z": 20
+          "x": -30,
+          "z": 10
         },
         {
           "t": "aiOrder",
           "tag": "court",
           "mode": "attack",
-          "x": 70,
-          "z": 20
+          "x": -30,
+          "z": 10
         },
         {
           "t": "revealArea",
-          "x": 70,
-          "z": 20,
+          "x": -30,
+          "z": 10,
           "radius": 12,
           "forSec": 90
         }
@@ -256,7 +277,7 @@
       "id": "leg2",
       "when": {
         "t": "time",
-        "tick": 4800
+        "tick": 4200
       },
       "do": [
         {
@@ -264,19 +285,19 @@
           "tag": "boss",
           "mode": "attack",
           "x": 20,
-          "z": 70
+          "z": 40
         },
         {
           "t": "aiOrder",
           "tag": "court",
           "mode": "attack",
           "x": 20,
-          "z": 70
+          "z": 40
         },
         {
           "t": "revealArea",
           "x": 20,
-          "z": 70,
+          "z": 40,
           "radius": 12,
           "forSec": 90
         }
@@ -286,27 +307,27 @@
       "id": "leg3",
       "when": {
         "t": "time",
-        "tick": 6800
+        "tick": 6000
       },
       "do": [
         {
           "t": "aiOrder",
           "tag": "boss",
           "mode": "attack",
-          "x": -40,
-          "z": -10
+          "x": 50,
+          "z": 0
         },
         {
           "t": "aiOrder",
           "tag": "court",
           "mode": "attack",
-          "x": -40,
-          "z": -10
+          "x": 50,
+          "z": 0
         },
         {
           "t": "revealArea",
-          "x": -40,
-          "z": -10,
+          "x": 50,
+          "z": 0,
           "radius": 12,
           "forSec": 90
         }
@@ -316,27 +337,27 @@
       "id": "leg4",
       "when": {
         "t": "time",
-        "tick": 8800
+        "tick": 7800
       },
       "do": [
         {
           "t": "aiOrder",
           "tag": "boss",
           "mode": "attack",
-          "x": -70,
-          "z": -70
+          "x": 10,
+          "z": -50
         },
         {
           "t": "aiOrder",
           "tag": "court",
           "mode": "attack",
-          "x": -70,
-          "z": -70
+          "x": 10,
+          "z": -50
         },
         {
           "t": "revealArea",
-          "x": -70,
-          "z": -70,
+          "x": 10,
+          "z": -50,
           "radius": 12,
           "forSec": 90
         }
@@ -346,29 +367,87 @@
       "id": "leg5",
       "when": {
         "t": "time",
-        "tick": 10800
+        "tick": 9600
       },
       "do": [
         {
           "t": "aiOrder",
           "tag": "boss",
           "mode": "attack",
-          "x": 40,
-          "z": -70
+          "x": -50,
+          "z": -40
         },
         {
           "t": "aiOrder",
           "tag": "court",
           "mode": "attack",
-          "x": 40,
-          "z": -70
+          "x": -50,
+          "z": -40
         },
         {
           "t": "revealArea",
-          "x": 40,
-          "z": -70,
+          "x": -50,
+          "z": -40,
           "radius": 12,
           "forSec": 90
+        }
+      ]
+    },
+    {
+      "id": "r140",
+      "when": {
+        "t": "time",
+        "tick": 2800
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Col. Daska",
+          "text": "Brood-mind, is it? Come and try me."
+        }
+      ]
+    },
+    {
+      "id": "r300",
+      "when": {
+        "t": "time",
+        "tick": 6000
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Half the time is gone. He still tours."
+        }
+      ]
+    },
+    {
+      "id": "r380",
+      "when": {
+        "t": "time",
+        "tick": 7600
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Col. Daska",
+          "text": "Too slow, brood-mind. My shuttle is already warming up."
+        }
+      ]
+    },
+    {
+      "id": "court",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "court",
+        "op": "<=",
+        "count": 2
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "His escort is breaking!"
         }
       ]
     },
@@ -376,27 +455,34 @@
       "id": "flee",
       "when": {
         "t": "time",
-        "tick": 11200
+        "tick": 10400
       },
       "do": [
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "He is making for the pass!"
+          "text": "He runs for the south-west pass! Cut him off!"
         },
         {
           "t": "aiOrder",
           "tag": "boss",
           "mode": "attack",
-          "x": 96,
-          "z": -96
+          "x": -94,
+          "z": 94
         },
         {
           "t": "aiOrder",
           "tag": "court",
           "mode": "attack",
-          "x": 96,
-          "z": -96
+          "x": -94,
+          "z": 94
+        },
+        {
+          "t": "revealArea",
+          "x": -94,
+          "z": 94,
+          "radius": 14,
+          "forSec": 80
         }
       ]
     },
@@ -405,8 +491,8 @@
       "when": {
         "t": "unitEscorted",
         "tag": "boss",
-        "x": 96,
-        "z": -96,
+        "x": -94,
+        "z": 94,
         "radius": 8
       },
       "do": [
@@ -429,15 +515,37 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "The Bulwark burns. The Iron Colonel is dead."
+        },
+        {
           "t": "setObjective",
           "id": "boss",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 6
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Lumen falls. His escort bites!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 900,
+  "timeLimitSec": 600,
+  "debrief": "The Iron Colonel is dead, and the Terrans are afraid. They will come for our gate now; we will be ready.",
   "relations": [
     {
       "a": 1,

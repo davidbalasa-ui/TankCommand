@@ -18,10 +18,10 @@
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar",
         "unit.human.heavy_tank",
+        "structure.human.metal_station",
         "unit.human.missile_tank",
         "unit.human.repair",
         "unit.human.artillery",
@@ -64,63 +64,72 @@
       "unitType": "unit.human.light_tank",
       "x": -76.0,
       "z": 74.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -72.0,
       "z": 74.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -76.0,
       "z": 78.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -72.0,
       "z": 78.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -66.0,
       "z": 84.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -62.0,
       "z": 84.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -66.0,
       "z": 88.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.artillery",
       "x": -82.0,
       "z": 64.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.artillery",
       "x": -78.0,
       "z": 64.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -254,7 +263,76 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Artillery outranges the spires. Keep tanks back until they are down."
+          "text": "Five spires anchor the rift. They will throw everything at you."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Longbows outrange the spires. Keep tanks back until they are down."
+        }
+      ]
+    },
+    {
+      "id": "rContact",
+      "when": {
+        "t": "areaEntered",
+        "side": 2,
+        "x": -90,
+        "z": 90,
+        "radius": 40
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Here they come! Everything they have!"
+        }
+      ]
+    },
+    {
+      "id": "spire1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 3,
+          "structureType": "structure.alien.shard_spire",
+          "count": 5
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "First anchor is down. The rift flickered."
+        }
+      ]
+    },
+    {
+      "id": "spire3",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 3,
+          "structureType": "structure.alien.shard_spire",
+          "count": 3
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Three down. The rift is shrinking!"
         }
       ]
     },
@@ -266,6 +344,11 @@
         "unitType": "structure.alien.shard_spire"
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Last spire is gone! Look at the sky!"
+        },
         {
           "t": "setObjective",
           "id": "anchors",
@@ -286,10 +369,26 @@
           "reason": "padLost"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 8
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! Stay out of spire range!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 2700,
+  "debrief": "The anchors are shattered and the rift is failing. One last push: the Shard itself, and the hive feeding on it.",
   "relations": [
     {
       "a": 1,

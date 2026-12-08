@@ -192,11 +192,6 @@
       },
       "do": [
         {
-          "t": "message",
-          "speaker": "Command",
-          "text": "Command has topped up your ore for this step."
-        },
-        {
           "t": "grant",
           "side": 1,
           "ore": 100
@@ -241,11 +236,6 @@
         ]
       },
       "do": [
-        {
-          "t": "message",
-          "speaker": "Command",
-          "text": "Command has topped up your ore for this step."
-        },
         {
           "t": "grant",
           "side": 1,
@@ -354,11 +344,6 @@
       },
       "do": [
         {
-          "t": "message",
-          "speaker": "Command",
-          "text": "Command has topped up your ore for this step."
-        },
-        {
           "t": "grant",
           "side": 1,
           "ore": 100
@@ -368,5 +353,6 @@
     }
   ],
   "relations": [],
-  "placeholder": false
+  "placeholder": false,
+  "debrief": "The ore is flowing. Next: four Lancers, a target range and a real fight."
 }

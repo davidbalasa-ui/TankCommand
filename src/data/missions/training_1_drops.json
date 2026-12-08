@@ -120,11 +120,6 @@
       },
       "do": [
         {
-          "t": "message",
-          "speaker": "Command",
-          "text": "Command has topped up your ore for this step."
-        },
-        {
           "t": "grant",
           "side": 1,
           "ore": 100
@@ -207,11 +202,6 @@
         ]
       },
       "do": [
-        {
-          "t": "message",
-          "speaker": "Command",
-          "text": "Command has topped up your ore for this step."
-        },
         {
           "t": "grant",
           "side": 1,
@@ -318,11 +308,6 @@
       },
       "do": [
         {
-          "t": "message",
-          "speaker": "Command",
-          "text": "Command has topped up your ore for this step."
-        },
-        {
           "t": "grant",
           "side": 1,
           "ore": 150
@@ -332,5 +317,6 @@
     }
   ],
   "relations": [],
-  "placeholder": false
+  "placeholder": false,
+  "debrief": "Drops done right, Commander. Next: the ore that pays for all of it."
 }

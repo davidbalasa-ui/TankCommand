@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 15,
   "title": "Aerie",
-  "briefing": "At the heart of the rift the Shard has stirred, and its crystals now burn Arcadian and Terran alike. Terran fighters keep stinging the brood. Grow an Aerie, raise Halos and bring down the four raiders; Dragonflies hunt only fliers.",
+  "briefing": "At the heart of the rift the Shard has stirred, and its crystals burn brood and Terran alike. Terran Condors now bomb the nest from an Airfield in the south-west. Grow an Aerie, raise Dragonflies, bring the bombers down and burn their Airfield.",
   "mapId": "map.c_highwater",
   "sides": [
     {
@@ -54,86 +54,97 @@
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -62.0,
-      "z": 60.0,
-      "heading": -0.785
+      "x": 52.0,
+      "z": -58.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -58.0,
-      "z": 60.0,
-      "heading": -0.785
+      "x": 56.0,
+      "z": -58.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -62.0,
-      "z": 64.0,
-      "heading": -0.785
+      "x": 52.0,
+      "z": -54.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.missile_tank",
-      "x": -56.0,
-      "z": 68.0,
-      "heading": -0.785
+      "x": 46.0,
+      "z": -66.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.missile_tank",
-      "x": -52.0,
-      "z": 68.0,
-      "heading": -0.785
+      "x": 50.0,
+      "z": -66.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.ore_miner",
-      "x": -84,
-      "z": 72,
+      "x": 78,
+      "z": -66,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.tug",
-      "x": -78,
-      "z": 84,
+      "x": 72,
+      "z": -78,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.tug",
-      "x": -72,
-      "z": 84,
+      "x": 66,
+      "z": -78,
       "heading": 0.0
     },
     {
       "side": 2,
       "unitType": "unit.human.light_tank",
-      "x": 54.0,
-      "z": -60.0,
-      "heading": 2.356
+      "x": -64.0,
+      "z": 62.0,
+      "heading": -0.785
     },
     {
       "side": 2,
       "unitType": "unit.human.light_tank",
-      "x": 58.0,
-      "z": -60.0,
-      "heading": 2.356
+      "x": -60.0,
+      "z": 62.0,
+      "heading": -0.785
     }
   ],
   "structures": [
     {
       "side": 1,
       "structureType": "structure.alien.landing_pad",
+      "x": 68,
+      "z": -68
+    },
+    {
+      "side": 2,
+      "structureType": "structure.human.air_base",
       "x": -74,
       "z": 74
     },
     {
       "side": 2,
-      "structureType": "structure.human.air_base",
-      "x": 68,
-      "z": -68
+      "structureType": "structure.human.missile_battery",
+      "x": -58,
+      "z": 70
     }
   ],
   "objectives": [
@@ -143,8 +154,13 @@
       "kind": "primary"
     },
     {
-      "id": "sky",
-      "text": "Destroy the four enemy raiders",
+      "id": "bombers",
+      "text": "Bring down both Condor wings",
+      "kind": "primary"
+    },
+    {
+      "id": "field",
+      "text": "Destroy the Terran Airfield",
       "kind": "primary"
     }
   ],
@@ -159,64 +175,21 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "Grow an Aerie first: fliers need it to land and feed."
+          "text": "Terran bombers hunt the brood. Grow an Aerie and raise Dragonflies."
         }
       ]
     },
     {
-      "id": "raid1",
+      "id": "hint4",
       "when": {
         "t": "time",
-        "tick": 1800
+        "tick": 80
       },
       "do": [
         {
           "t": "message",
-          "speaker": "Matriarch",
-          "text": "Terran fighters, coming in fast!"
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.fighter",
-          "count": 2,
-          "x": 48,
-          "z": -68,
-          "tag": "sky",
-          "launch": true
-        },
-        {
-          "t": "aiOrder",
-          "tag": "sky",
-          "mode": "attack",
-          "x": -74,
-          "z": 74
-        }
-      ]
-    },
-    {
-      "id": "raid2",
-      "when": {
-        "t": "time",
-        "tick": 6000
-      },
-      "do": [
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.fighter",
-          "count": 2,
-          "x": 68,
-          "z": -88,
-          "tag": "sky",
-          "launch": true
-        },
-        {
-          "t": "aiOrder",
-          "tag": "sky",
-          "mode": "attack",
-          "x": -74,
-          "z": 74
+          "speaker": "Hint",
+          "text": "Dragonflies hunt only fliers. Flares can hit them too."
         }
       ]
     },
@@ -237,25 +210,152 @@
       ]
     },
     {
-      "id": "sky",
+      "id": "wing1",
+      "when": {
+        "t": "time",
+        "tick": 2000
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Condors overhead! They want the Ring!"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.bomber",
+          "count": 2,
+          "x": -54,
+          "z": 74,
+          "tag": "bombers1",
+          "launch": true
+        },
+        {
+          "t": "aiOrder",
+          "tag": "bombers1",
+          "mode": "attack",
+          "x": 68,
+          "z": -68
+        }
+      ]
+    },
+    {
+      "id": "wing2",
+      "when": {
+        "t": "or",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 5600
+          },
+          {
+            "t": "and",
+            "conds": [
+              {
+                "t": "time",
+                "tick": 2800
+              },
+              {
+                "t": "unitDestroyed",
+                "tag": "bombers1"
+              }
+            ]
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "More bombers rising from their Airfield."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.bomber",
+          "count": 2,
+          "x": -74,
+          "z": 54,
+          "tag": "bombers2",
+          "launch": true
+        },
+        {
+          "t": "aiOrder",
+          "tag": "bombers2",
+          "mode": "attack",
+          "x": 68,
+          "z": -68
+        }
+      ]
+    },
+    {
+      "id": "bombers",
       "when": {
         "t": "and",
         "conds": [
           {
-            "t": "time",
-            "tick": 6020
+            "t": "unitDestroyed",
+            "tag": "bombers1"
           },
           {
             "t": "unitDestroyed",
-            "tag": "sky"
+            "tag": "bombers2"
           }
         ]
       },
       "do": [
         {
           "t": "setObjective",
-          "id": "sky",
+          "id": "bombers",
           "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "field",
+      "when": {
+        "t": "allDestroyed",
+        "side": 2,
+        "unitType": "structure.human.air_base"
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Their Airfield burns. The bombers have no home."
+        },
+        {
+          "t": "setObjective",
+          "id": "field",
+          "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "skyOurs",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "roost"
+          },
+          {
+            "t": "objectiveDone",
+            "id": "bombers"
+          },
+          {
+            "t": "objectiveDone",
+            "id": "field"
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "The sky belongs to the brood."
         }
       ]
     },
@@ -272,10 +372,26 @@
           "reason": "padLost"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 4
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Lumen burns! Spread out!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1500,
+  "debrief": "The sky is ours. Four Harpoon Batteries guard the plain beyond; we will burn them.",
   "relations": [
     {
       "a": 1,

@@ -3,7 +3,7 @@
   "campaign": "human",
   "order": 10,
   "title": "River Run",
-  "briefing": "An Arcadian camp sits on the far side of the delta. Tanks must go the long way round by the southern ford; our new Skimmers float straight across the water. Take the far bank and destroy the camp.",
+  "briefing": "An Arcadian camp sits on the far side of the delta. Tanks must go the long way round by the southern ford; our four Skimmers float straight across. Research Hover Drive if you want more of them.",
   "mapId": "map.c_delta",
   "sides": [
     {
@@ -18,10 +18,10 @@
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar",
         "unit.human.heavy_tank",
+        "structure.human.metal_station",
         "unit.human.missile_tank",
         "unit.human.repair",
         "unit.human.artillery",
@@ -33,8 +33,7 @@
         "research.human.sensors",
         "research.human.heavy_armor",
         "research.human.heavy_ordnance",
-        "research.human.field_repair",
-        "research.human.hover_drive"
+        "research.human.field_repair"
       ]
     },
     {
@@ -49,58 +48,50 @@
     {
       "side": 1,
       "unitType": "unit.human.hover_tank",
-      "x": -72.0,
-      "z": 6.0,
-      "heading": 0.0
+      "x": -70.0,
+      "z": 8.0,
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.hover_tank",
-      "x": -68.0,
-      "z": 6.0,
-      "heading": 0.0
+      "x": -66.0,
+      "z": 8.0,
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.hover_tank",
-      "x": -64.0,
-      "z": 6.0,
-      "heading": 0.0
+      "x": -70.0,
+      "z": 12.0,
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.hover_tank",
-      "x": -72.0,
-      "z": 10.0,
-      "heading": 0.0
-    },
-    {
-      "side": 1,
-      "unitType": "unit.human.hover_tank",
-      "x": -68.0,
-      "z": 10.0,
-      "heading": 0.0
-    },
-    {
-      "side": 1,
-      "unitType": "unit.human.hover_tank",
-      "x": -64.0,
-      "z": 10.0,
-      "heading": 0.0
+      "x": -66.0,
+      "z": 12.0,
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -76.0,
       "z": 20.0,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -72.0,
       "z": 20.0,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -114,6 +105,13 @@
       "unitType": "unit.human.tug",
       "x": -84,
       "z": 18,
+      "heading": 0.0
+    },
+    {
+      "side": 1,
+      "unitType": "unit.human.tug",
+      "x": -88,
+      "z": 14,
       "heading": 0.0
     },
     {
@@ -187,6 +185,11 @@
       "id": "camp",
       "text": "Destroy the camp",
       "kind": "primary"
+    },
+    {
+      "id": "hover",
+      "text": "Research Hover Drive to buy more Skimmers",
+      "kind": "optional"
     }
   ],
   "triggers": [
@@ -200,7 +203,35 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Skimmers ride over water. Select them and tap the far bank."
+          "text": "Tanks go round by the southern ford. Skimmers go straight across."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Select the Skimmers and tap the far bank."
+        }
+      ]
+    },
+    {
+      "id": "hint10",
+      "when": {
+        "t": "time",
+        "tick": 200
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Hover Drive costs metal. A Metal Station on the seam pays for it."
         }
       ]
     },
@@ -221,7 +252,7 @@
         },
         {
           "t": "message",
-          "speaker": "Col. Daska",
+          "speaker": "Sgt. Brann",
           "text": "Far bank taken. Now the camp."
         }
       ]
@@ -235,7 +266,7 @@
       "do": [
         {
           "t": "message",
-          "speaker": "Col. Daska",
+          "speaker": "Ops",
           "text": "Raiders crossing toward the colony. The Bastion Gun will help."
         },
         {
@@ -264,6 +295,11 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Gliders on the water, coming straight at us!"
+        },
+        {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.alien.glider",
@@ -291,6 +327,26 @@
       ]
     },
     {
+      "id": "hover",
+      "when": {
+        "t": "researchDone",
+        "side": 1,
+        "node": "research.human.hover_drive"
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Hover Drive is through. More Skimmers whenever you want."
+        },
+        {
+          "t": "setObjective",
+          "id": "hover",
+          "status": "done"
+        }
+      ]
+    },
+    {
       "id": "camp",
       "when": {
         "t": "and",
@@ -314,6 +370,11 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Camp is flattened. The delta is ours."
+        },
+        {
           "t": "setObjective",
           "id": "camp",
           "status": "done"
@@ -333,10 +394,26 @@
           "reason": "padLost"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 5
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lost a Skimmer! Do not stop on the water!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1200,
+  "debrief": "The delta is ours. Five waves are gathering to hit Tallis colony, and we will be there to hold it.",
   "relations": [
     {
       "a": 1,

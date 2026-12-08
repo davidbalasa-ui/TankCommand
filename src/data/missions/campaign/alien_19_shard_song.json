@@ -3,14 +3,14 @@
   "campaign": "alien",
   "order": 19,
   "title": "Shard Song",
-  "briefing": "The brood has nested among the Shard's crystals at the rift. Learn its song and the rift will open wide for the whole swarm, but the Shard grows restless and serves no one. Hold the nest for ten minutes against the Terrans and the spires both.",
+  "briefing": "The brood has nested among the Shard's crystals at the rift; two spires grow inside the nest itself. Learn the Shard's song and the rift will open wide, but it serves no one. Hold the nest for ten minutes against the Terrans and the spires both.",
   "mapId": "map.c_crystal_fields",
   "sides": [
     {
       "player": 1,
       "faction": "alien",
       "controller": "human",
-      "ore": 1200,
+      "ore": 1400,
       "metal": 0,
       "available": [
         "unit.alien.light_tank",
@@ -64,56 +64,64 @@
       "unitType": "unit.alien.heavy_tank",
       "x": 64.0,
       "z": -70.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
       "x": 68.0,
       "z": -70.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
       "x": 64.0,
       "z": -66.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.artillery",
       "x": 72.0,
       "z": -62.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.artillery",
       "x": 76.0,
       "z": -62.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": 56.0,
       "z": -80.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": 60.0,
       "z": -80.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": 56.0,
       "z": -76.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -151,6 +159,12 @@
       "z": -80
     },
     {
+      "side": 1,
+      "structureType": "structure.alien.turret",
+      "x": 84,
+      "z": -64
+    },
+    {
       "side": 3,
       "structureType": "structure.alien.shard_spire",
       "x": -40,
@@ -179,6 +193,18 @@
       "structureType": "structure.alien.shard_spire",
       "x": 60,
       "z": -10
+    },
+    {
+      "side": 3,
+      "structureType": "structure.alien.shard_spire",
+      "x": 100,
+      "z": -76
+    },
+    {
+      "side": 3,
+      "structureType": "structure.alien.shard_spire",
+      "x": 76,
+      "z": -100
     }
   ],
   "objectives": [
@@ -189,7 +215,7 @@
     },
     {
       "id": "spires",
-      "text": "Shatter all five spires",
+      "text": "Shatter the two spires inside the nest",
       "kind": "optional"
     }
   ],
@@ -204,7 +230,21 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "The spires are quiet for the moment. Get ready."
+          "text": "The spires are quiet for now. Two grow inside the nest. Be ready."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Sunfalls can break a spire from beyond its reach."
         }
       ]
     },
@@ -236,12 +276,17 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Terrans from the north-west!"
+        },
+        {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.human.light_tank",
           "count": 2,
-          "x": -80,
-          "z": 80,
+          "x": -100,
+          "z": -70,
           "tag": "t0"
         },
         {
@@ -249,8 +294,8 @@
           "side": 2,
           "unitType": "unit.human.heavy_tank",
           "count": 1,
-          "x": -74,
-          "z": 86,
+          "x": -94,
+          "z": -76,
           "tag": "t0"
         },
         {
@@ -274,8 +319,8 @@
           "side": 2,
           "unitType": "unit.human.light_tank",
           "count": 3,
-          "x": -80,
-          "z": 80,
+          "x": -100,
+          "z": -70,
           "tag": "t1"
         },
         {
@@ -283,8 +328,8 @@
           "side": 2,
           "unitType": "unit.human.heavy_tank",
           "count": 1,
-          "x": -74,
-          "z": 86,
+          "x": -94,
+          "z": -76,
           "tag": "t1"
         },
         {
@@ -304,12 +349,17 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Another column. Heavier this time."
+        },
+        {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.human.light_tank",
           "count": 4,
-          "x": -80,
-          "z": 80,
+          "x": -100,
+          "z": -70,
           "tag": "t2"
         },
         {
@@ -317,8 +367,8 @@
           "side": 2,
           "unitType": "unit.human.heavy_tank",
           "count": 1,
-          "x": -74,
-          "z": 86,
+          "x": -94,
+          "z": -76,
           "tag": "t2"
         },
         {
@@ -342,8 +392,8 @@
           "side": 2,
           "unitType": "unit.human.light_tank",
           "count": 5,
-          "x": -80,
-          "z": 80,
+          "x": -100,
+          "z": -70,
           "tag": "t3"
         },
         {
@@ -351,8 +401,8 @@
           "side": 2,
           "unitType": "unit.human.heavy_tank",
           "count": 2,
-          "x": -74,
-          "z": 86,
+          "x": -94,
+          "z": -76,
           "tag": "t3"
         },
         {
@@ -360,8 +410,8 @@
           "side": 2,
           "unitType": "unit.human.missile_tank",
           "count": 1,
-          "x": -86,
-          "z": 74,
+          "x": -94,
+          "z": -64,
           "tag": "t3"
         },
         {
@@ -381,12 +431,17 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Their last push! Flares with it!"
+        },
+        {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.human.light_tank",
           "count": 6,
-          "x": -80,
-          "z": 80,
+          "x": -100,
+          "z": -70,
           "tag": "t4"
         },
         {
@@ -394,8 +449,8 @@
           "side": 2,
           "unitType": "unit.human.heavy_tank",
           "count": 2,
-          "x": -74,
-          "z": 86,
+          "x": -94,
+          "z": -76,
           "tag": "t4"
         },
         {
@@ -403,8 +458,8 @@
           "side": 2,
           "unitType": "unit.human.missile_tank",
           "count": 1,
-          "x": -86,
-          "z": 74,
+          "x": -94,
+          "z": -64,
           "tag": "t4"
         },
         {
@@ -417,13 +472,56 @@
       ]
     },
     {
-      "id": "spires",
+      "id": "r300",
       "when": {
-        "t": "allDestroyed",
-        "side": 3,
-        "unitType": "structure.alien.shard_spire"
+        "t": "time",
+        "tick": 6000
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Half the song is sung. Hold."
+        }
+      ]
+    },
+    {
+      "id": "spires",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "not",
+            "cond": {
+              "t": "structureBuilt",
+              "side": 3,
+              "structureType": "structure.alien.shard_spire",
+              "count": 1,
+              "x": 100,
+              "z": -76,
+              "radius": 3
+            }
+          },
+          {
+            "t": "not",
+            "cond": {
+              "t": "structureBuilt",
+              "side": 3,
+              "structureType": "structure.alien.shard_spire",
+              "count": 1,
+              "x": 76,
+              "z": -100,
+              "radius": 3
+            }
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "The nest spires are shattered!"
+        },
         {
           "t": "setObjective",
           "id": "spires",
@@ -458,14 +556,36 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "The song is ours. The rift will open wide."
+        },
+        {
           "t": "setObjective",
           "id": "hold",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 7
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "An Aegis cracks! The crystals bite!"
+        }
+      ]
     }
   ],
   "placeholder": false,
+  "debrief": "We held, and the Shard's song is ours to learn. The Coalition has hired mercenaries to keep us from the rift.",
   "relations": [
     {
       "a": 1,

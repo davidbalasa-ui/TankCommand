@@ -18,7 +18,6 @@
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar",
         "unit.human.heavy_tank"
@@ -60,21 +59,24 @@
       "unitType": "unit.human.light_tank",
       "x": -68.0,
       "z": 68.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -64.0,
       "z": 68.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -68.0,
       "z": 72.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -128,6 +130,20 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
+          "text": "Two Bulwarks for the relay. Get them there in one piece."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
           "text": "Send the Lancers ahead to spring the ambushes before the Bulwarks arrive."
         }
       ]
@@ -144,7 +160,7 @@
       "do": [
         {
           "t": "message",
-          "speaker": "Col. Daska",
+          "speaker": "Sgt. Brann",
           "text": "Ambush in the first gap!"
         },
         {
@@ -186,8 +202,8 @@
       "do": [
         {
           "t": "message",
-          "speaker": "Col. Daska",
-          "text": "More of them at the second gap."
+          "speaker": "Sgt. Brann",
+          "text": "More of them at the second gap!"
         },
         {
           "t": "spawn",
@@ -226,6 +242,11 @@
         "radius": 18
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Heavy contact near the relay. An Aegis!"
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -284,6 +305,11 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Col. Daska",
+          "text": "Both Bulwarks at the relay. Orbit can hear us again."
+        },
+        {
           "t": "setObjective",
           "id": "relay",
           "status": "done"
@@ -294,10 +320,26 @@
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 2
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! Keep the road clear for the Bulwarks!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1200,
+  "debrief": "The relay is guarded and orbit can hear us again. Now we take the fight to their nest in Kessra Valley.",
   "relations": [
     {
       "a": 1,

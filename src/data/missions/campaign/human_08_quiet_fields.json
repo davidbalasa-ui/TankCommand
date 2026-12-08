@@ -3,7 +3,7 @@
   "campaign": "human",
   "order": 8,
   "title": "Quiet Fields",
-  "briefing": "The Kessra nest is ash, but the rift still hangs over Vesper and more of them will come. We dig in for a long war. Use the quiet: put a Metal Station on the seam by Tallis colony, then research the Mender repair truck.",
+  "briefing": "The Kessra nest is ash, but the rift still hangs over Vesper. We dig in for a long war: put a Metal Station on the seam by Tallis and research the Mender repair truck. Do not expect the quiet to last.",
   "mapId": "map.c_quiet_fields",
   "sides": [
     {
@@ -18,10 +18,10 @@
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar",
         "unit.human.heavy_tank",
+        "structure.human.metal_station",
         "unit.human.missile_tank",
         "unit.human.repair"
       ],
@@ -46,35 +46,40 @@
       "unitType": "unit.human.light_tank",
       "x": -54.0,
       "z": 46.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -50.0,
       "z": 46.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -54.0,
       "z": 50.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -50.0,
       "z": 50.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -48,
       "z": 56,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -126,7 +131,7 @@
     },
     {
       "id": "raid",
-      "text": "Drive off the scouting party",
+      "text": "Break all three raids",
       "kind": "optional"
     }
   ],
@@ -141,7 +146,21 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Metal pays for research. Buy a Metal Station; it drives to the metal seam by itself."
+          "text": "Metal pays for research. Get a Metal Station on the seam."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Buy a Metal Station; it drives to the metal seam by itself."
         }
       ]
     },
@@ -161,8 +180,157 @@
         },
         {
           "t": "message",
-          "speaker": "Col. Daska",
-          "text": "Station up. Send the spare Hauler to it, then tap the locked Mender in Build to research it."
+          "speaker": "Hint",
+          "text": "Send the spare Hauler to the station, then tap the locked Mender in Build."
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "when": {
+        "t": "time",
+        "tick": 1200
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "So much for quiet. Darters heading for the seam!"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 2,
+          "x": 70,
+          "z": -10,
+          "tag": "r1"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "r1",
+          "mode": "attack",
+          "x": -42,
+          "z": 72
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "when": {
+        "t": "time",
+        "tick": 3000
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Bigger group from the east. They know what we are doing."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 3,
+          "x": 70,
+          "z": -10,
+          "tag": "r2"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 1,
+          "x": 74,
+          "z": -4,
+          "tag": "r2"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "r2",
+          "mode": "attack",
+          "x": -62,
+          "z": 58
+        }
+      ]
+    },
+    {
+      "id": "r3",
+      "when": {
+        "t": "time",
+        "tick": 4800
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Third group! Lumens and a Flare!"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 2,
+          "x": 30,
+          "z": 80,
+          "tag": "r3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 36,
+          "z": 80,
+          "tag": "r3"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "r3",
+          "mode": "attack",
+          "x": -42,
+          "z": 72
+        }
+      ]
+    },
+    {
+      "id": "raid",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "unitDestroyed",
+            "tag": "r1"
+          },
+          {
+            "t": "unitDestroyed",
+            "tag": "r2"
+          },
+          {
+            "t": "unitDestroyed",
+            "tag": "r3"
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "setObjective",
+          "id": "raid",
+          "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "haulerLost",
+      "when": {
+        "t": "unitDestroyed",
+        "tag": "metalHauler"
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "We lost the metal Hauler! Research stalls without one."
         }
       ]
     },
@@ -175,70 +343,13 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Mender plans are through. Field repairs from now on."
+        },
+        {
           "t": "setObjective",
           "id": "research",
-          "status": "done"
-        }
-      ]
-    },
-    {
-      "id": "scouts",
-      "when": {
-        "t": "time",
-        "tick": 4800
-      },
-      "do": [
-        {
-          "t": "message",
-          "speaker": "Col. Daska",
-          "text": "A small scouting party is coming in from the east."
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.alien.light_skimmer",
-          "count": 3,
-          "x": 70,
-          "z": -10,
-          "tag": "scouts"
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.alien.light_tank",
-          "count": 1,
-          "x": 74,
-          "z": -4,
-          "tag": "scouts"
-        },
-        {
-          "t": "aiOrder",
-          "tag": "scouts",
-          "mode": "attack",
-          "x": -62,
-          "z": 58
-        }
-      ]
-    },
-    {
-      "id": "raid",
-      "when": {
-        "t": "and",
-        "conds": [
-          {
-            "t": "time",
-            "tick": 5000
-          },
-          {
-            "t": "unitDestroyed",
-            "tag": "scouts"
-          }
-        ]
-      },
-      "do": [
-        {
-          "t": "setObjective",
-          "id": "raid",
           "status": "done"
         }
       ]
@@ -256,10 +367,26 @@
           "reason": "padLost"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 4
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! Keep them off the station!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1200,
+  "debrief": "Menders in the field and metal in the bank. Good timing: Arcadian guns are digging into the hill at Long Reach.",
   "relations": [
     {
       "a": 1,
