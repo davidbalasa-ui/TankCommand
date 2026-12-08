@@ -227,13 +227,23 @@ describe('[AIR-02] launch, fuel, ammo, return and rearm', () => {
     );
     const air = unitOf(state, 'unit.test.fighter').air;
     expect(air?.ammo).toBeLessThan(3);
-    state = run(state, [], 20 * SEC);
+    let flown = 0;
+    while (isAirborne(unitOf(state, 'unit.test.fighter')) && flown < 20 * SEC) {
+      state = step(state, []);
+      flown += 1;
+    }
     const back = unitOf(state, 'unit.test.fighter');
-    expect(['rearming', 'parked']).toContain(back.air?.mode);
-    state = run(state, [], 4 * SEC);
+    expect(back.air?.mode).toBe('rearming');
+    // Rearmed, it takes off again by itself to finish the strike it broke off.
+    let ticks = 0;
+    while (unitOf(state, 'unit.test.fighter').air?.mode === 'rearming' && ticks < 30 * SEC) {
+      state = step(state, []);
+      ticks += 1;
+    }
     const ready = unitOf(state, 'unit.test.fighter');
-    expect(ready.air?.mode).toBe('parked');
     expect(ready.air?.ammo).toBe(3);
+    expect(ready.air?.mode).toBe('flying');
+    expect(ready.order.kind).toBe('attackMove');
   });
 
   it('[AIR-02] recall sends a flying aircraft home', () => {

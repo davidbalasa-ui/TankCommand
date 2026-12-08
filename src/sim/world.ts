@@ -13,7 +13,16 @@ import {
 import { computePath, followPath, queuedLegs, routeThroughLegs, unitMap } from './motion';
 import { separateUnits } from './avoidance';
 import { obstacleMap, pushHullsOutOfStructures, pushOutOfObstacles } from './obstacles';
-import { applyAirCommand, assignHome, isAirborne, unitTargetKind, updateAir, weaponCanHit } from './air';
+import {
+  afterPlayerOrder,
+  applyAirCommand,
+  assignHome,
+  freeFlight,
+  isAirborne,
+  unitTargetKind,
+  updateAir,
+  weaponCanHit,
+} from './air';
 import { findPath } from './pathfinding';
 import {
   ATTACK_MOVE_ENGAGE_FACTOR,
@@ -35,6 +44,7 @@ import {
   WRECK_TTL_SEC,
 } from './tuning';
 import {
+  addAlert,
   applyAssignCommand,
   applyHaulCommand,
   applyMineCommand,
@@ -53,7 +63,7 @@ import {
 } from './drops';
 import { updateMatchResult } from './match';
 import { cloneMission, updateMission, type MissionState } from './triggers';
-import { updateVision } from './vision';
+import { canPerceiveUnit, canSeePoint, updateVision } from './vision';
 import {
   buildRelations,
   defaultSide,
@@ -83,7 +93,7 @@ import {
   updateStructureWork,
   updateTurrets,
 } from './structures';
-import { spillCargo, updateWorkers } from './workers';
+import { pauseWorkerJob, spillCargo, updateWorkers } from './workers';
 import { updatePadClearing } from './pad';
 import { addStructure, addUnit } from './spawn';
 import { deployTypeOf, nearestFreeSpot, setDeployTarget, updateAutoDeploy } from './unpack';
@@ -127,6 +137,28 @@ import type {
 const DT = 1 / SIM_TICK_HZ;
 const DEG_TO_RAD = Math.PI / 180;
 const TURRET_RETURN_TICKS = Math.round(TURRET_RETURN_DELAY_SEC * SIM_TICK_HZ);
+
+/** Veterancy: kills needed for rank 1, 2 and 3. */
+export const VETERAN_KILLS: readonly number[] = [2, 5, 9];
+/** Per rank: reload this much shorter, and aim error this much smaller. */
+const VETERAN_RELOAD_BONUS = 0.06;
+const VETERAN_AIM_BONUS = 0.2;
+/** A gun fixed to the hull (aircraft) fires when the nose is this close to the target's bearing. */
+const HULL_GUN_ALIGN_DEG = 12;
+/** Strafing: aircraft fly their attack runs at this share of top speed. */
+const AIR_RUN_SPEED = 0.8;
+/** An "under fire" alert covers this radius: no second one for the same side inside it while it lasts. */
+const UNDER_FIRE_ALERT_RADIUS = 25;
+
+export function rankForKills(kills: number): number {
+  let rank = 0;
+  for (const need of VETERAN_KILLS) {
+    if (kills >= need) {
+      rank += 1;
+    }
+  }
+  return rank;
+}
 
 export interface CreateWorldOptions {
   unitTypes?: ReadonlyMap<string, SimUnitType>;
@@ -503,6 +535,7 @@ function applyMoveCommand(
       }
     }
     unit.deployTarget = null;
+    pauseWorkerJob(unit);
     planMove(world, unit, goal.x, goal.z, command.queue ?? false, 'move');
   }
 }
@@ -529,6 +562,7 @@ function applyAttackMoveCommand(
       clamped.z + offset.z,
       UNIT_RADIUS,
     );
+    pauseWorkerJob(unit);
     planMove(world, unit, goal.x, goal.z, command.queue ?? false, 'attackMove');
   }
 }
@@ -591,13 +625,18 @@ function applyAttackCommand(
     ? undefined
     : world.structures.find((structure) => structure.id === command.targetId && structure.hp > 0);
   const targetKind = targetUnit ? unitTargetKind(targetUnit) : targetStructure ? 'structure' : null;
+  if (targetKind === null) {
+    // The target is already gone: nobody takes the order (it would leave them with nothing to do).
+    setOutcome(world, command.tick, 'attack', false, 'targetGone');
+    return;
+  }
   let refused = 0;
   let taken = 0;
   for (const unit of ownedUnits(world, command.issuer, command.unitIds)) {
     // Units that can't hurt the target (unarmed workers, ground guns against an aircraft in
     // flight) don't take the order: they keep their job or order instead of chasing it uselessly.
     const weapon = world.unitTypes.get(unit.typeId)?.weapon;
-    if (targetKind !== null && (!weapon || weapon.damage <= 0 || !weaponCanHit(weapon, targetKind))) {
+    if (!weapon || weapon.damage <= 0 || !weaponCanHit(weapon, targetKind)) {
       refused += 1;
       continue;
     }
@@ -625,6 +664,7 @@ function applyHoldCommand(
   command: Extract<Command, { kind: 'hold' }>,
 ): void {
   for (const unit of ownedUnits(world, command.issuer, command.unitIds)) {
+    pauseWorkerJob(unit);
     unit.stance = 'hold';
     unit.deployTarget = null;
     unit.order = { kind: 'idle' };
@@ -640,6 +680,7 @@ function applyStopCommand(
   command: Extract<Command, { kind: 'stop' }>,
 ): void {
   for (const unit of ownedUnits(world, command.issuer, command.unitIds)) {
+    pauseWorkerJob(unit);
     unit.stance = 'free';
     unit.deployTarget = null;
     unit.order = { kind: 'idle' };
@@ -674,20 +715,12 @@ function unitLineOfSightAt(world: WorldState, unit: UnitState, x: number, z: num
   );
 }
 
-function nearestEnemyUnit(world: WorldState, unit: UnitState): UnitState | null {
-  let best: UnitState | null = null;
-  let bestDistance = Number.POSITIVE_INFINITY;
-  for (const other of world.units) {
-    if (other.hp <= 0 || !isHostile(world, unit.owner, other.owner)) {
-      continue;
-    }
-    const distance = Math.hypot(other.x - unit.x, other.z - unit.z);
-    if (distance < bestDistance) {
-      best = other;
-      bestDistance = distance;
-    }
-  }
-  return best;
+/**
+ * A clear line to fire along. Indirect-fire weapons (artillery shells) lob over ridges, so they
+ * need none: only that their side can see the target.
+ */
+function hasFiringLine(world: WorldState, unit: UnitState, weapon: WeaponStats | null, x: number, z: number): boolean {
+  return (weapon !== null && isArcingWeapon(weapon.kind)) || unitLineOfSightAt(world, unit, x, z);
 }
 
 function selectTarget(
@@ -714,10 +747,8 @@ function selectTarget(
         kind: 'structure',
       };
     }
-    const near = nearestEnemyUnit(world, unit);
-    if (near) {
-      return { id: near.id, x: near.x, z: near.z, kind: 'unit' };
-    }
+    // The ordered target is gone: the order is over (updateOrderPath turns it idle). It never
+    // turns into a hunt for whatever enemy is nearest anywhere on the map.
     return null;
   }
 
@@ -735,12 +766,13 @@ function selectTarget(
       continue;
     }
     const distance = Math.hypot(other.x - unit.x, other.z - unit.z);
-    if (distance <= range && distance < bestDistance) {
+    // Fog and stealth count: only what the side can see is shot at.
+    if (distance <= range && distance < bestDistance && canPerceiveUnit(world, unit.owner, other)) {
       best = { id: other.id, x: other.x, z: other.z, kind: 'unit' };
       bestDistance = distance;
     }
   }
-  if (best || (type.weapon && !weaponCanHit(type.weapon, 'ground'))) {
+  if (best || (type.weapon && !weaponCanHit(type.weapon, 'structure'))) {
     return best;
   }
   // No enemy unit in reach: hostile structures are fair game (see decisions.md, structure targets).
@@ -749,7 +781,7 @@ function selectTarget(
       continue;
     }
     const distance = Math.hypot(structure.x - unit.x, structure.z - unit.z);
-    if (distance <= range && distance < bestDistance) {
+    if (distance <= range && distance < bestDistance && canSeePoint(world, unit.owner, structure.x, structure.z)) {
       best = { id: structure.id, x: structure.x, z: structure.z, kind: 'structure' };
       bestDistance = distance;
     }
@@ -781,13 +813,17 @@ function isHoldingFirePosition(
   if (!weapon || !target) {
     return false;
   }
+  if (isAirborne(unit)) {
+    // Aircraft keep flying their passes: that is fighting, not being stuck.
+    return true;
+  }
   const distance = Math.hypot(target.x - unit.x, target.z - unit.z);
-  return distance <= weapon.range && unitLineOfSightAt(world, unit, target.x, target.z);
+  return distance <= weapon.range && hasFiringLine(world, unit, weapon, target.x, target.z);
 }
 
 function fireProjectile(
   world: WorldState,
-  shooter: { owner: PlayerId; x: number; z: number; id?: number; burstLeft?: number },
+  shooter: { owner: PlayerId; x: number; z: number; id?: number; burstLeft?: number; rank?: number },
   targetX: number,
   targetZ: number,
   weapon: WeaponStats,
@@ -803,7 +839,9 @@ function fireProjectile(
     return;
   }
   const baseAngle = Math.atan2(dz, dx);
-  const error = (1 - weapon.accuracy) * MAX_AIM_ERROR * (rng.next() * 2 - 1);
+  // Veterans aim a little truer.
+  const steady = 1 - VETERAN_AIM_BONUS * Math.min(3, shooter.rank ?? 0);
+  const error = (1 - weapon.accuracy) * MAX_AIM_ERROR * steady * (rng.next() * 2 - 1);
   const angle = baseAngle + error;
   const travelTime = distance / weapon.projectileSpeed;
 
@@ -874,6 +912,33 @@ function structureRadius(world: WorldState, type: SimStructureType): number {
   );
 }
 
+/** A kill goes on the shooter's record (veterancy). Turrets and dead shooters keep none. */
+function creditKill(world: WorldState, shooterId: number | undefined): void {
+  if (shooterId === undefined) {
+    return;
+  }
+  const shooter = world.units.find((unit) => unit.id === shooterId);
+  if (!shooter) {
+    return;
+  }
+  shooter.kills = (shooter.kills ?? 0) + 1;
+  shooter.rank = rankForKills(shooter.kills);
+}
+
+/** Tell the side it is being hit here, once per area while the alert lasts. */
+function raiseUnderFire(world: WorldState, owner: PlayerId, x: number, z: number): void {
+  for (const alert of world.alerts) {
+    if (
+      alert.kind === 'underAttack' &&
+      alert.owner === owner &&
+      Math.hypot(alert.x - x, alert.z - z) <= UNDER_FIRE_ALERT_RADIUS
+    ) {
+      return;
+    }
+  }
+  addAlert(world, 'underAttack', owner, x, z);
+}
+
 function applySplash(
   world: WorldState,
   x: number,
@@ -895,6 +960,14 @@ function applySplash(
       const armor = unitArmor(unit, type);
       const damage = damageAfterArmor(projectile.damage, armor);
       unit.hp = Math.max(0, unit.hp - damage);
+      if (projectile.shooterId !== undefined) {
+        unit.lastAttackerId = projectile.shooterId;
+        unit.lastHitTick = world.tick;
+      }
+      raiseUnderFire(world, unit.owner, unit.x, unit.z);
+      if (unit.hp <= 0) {
+        creditKill(world, projectile.shooterId);
+      }
       provoke(world, unit.owner, projectile.owner);
       touchProvocation(world, unit.owner, projectile.owner);
     }
@@ -919,6 +992,10 @@ function applySplash(
     if (structure.id === directStructureId || distance <= radius + structureHitRadius) {
       const damage = damageAfterArmor(projectile.damage, structureArmor(structure.upgrades, type));
       structure.hp = Math.max(0, structure.hp - damage);
+      raiseUnderFire(world, structure.owner, structure.x, structure.z);
+      if (structure.hp <= 0) {
+        creditKill(world, projectile.shooterId);
+      }
       provoke(world, structure.owner, projectile.owner);
       touchProvocation(world, structure.owner, projectile.owner);
     }
@@ -944,6 +1021,15 @@ function updateProjectiles(world: WorldState): void {
     let hitUnit: UnitState | null = null;
     let hitStructure: StructureState | null = null;
     let hitT = Number.POSITIVE_INFINITY;
+    // An indirect-fire shell arcs over ridges and anything in between: it bursts on the aimed point
+    // when its time is up (the ttl check above), so in flight it hits nothing.
+    if (isArcingWeapon(projectile.kind)) {
+      projectile.x = nx;
+      projectile.y = ny;
+      projectile.z = nz;
+      remaining.push(projectile);
+      continue;
+    }
     for (const unit of world.units) {
       if (unit.hp <= 0 || isAllied(world, projectile.owner, unit.owner)) {
         continue;
@@ -958,7 +1044,7 @@ function updateProjectiles(world: WorldState): void {
       const py = oy + (ny - oy) * t;
       const pz = oz + (nz - oz) * t;
       const distance = Math.hypot(px - unit.x, py - unitY, pz - unit.z);
-      if (distance <= UNIT_RADIUS && t < hitT) {
+      if (distance <= (world.unitTypes.get(unit.typeId)?.radius ?? UNIT_RADIUS) && t < hitT) {
         hitT = t;
         hitUnit = unit;
         hitStructure = null;
@@ -1018,6 +1104,42 @@ function updateProjectiles(world: WorldState): void {
   world.projectiles = remaining;
 }
 
+/**
+ * An aircraft's attack run: it flies at the target nose first (its gun is fixed to the hull),
+ * passes over it, flies on until it has room, then turns round for the next pass.
+ */
+function flyAttackRun(world: WorldState, unit: UnitState, type: SimUnitType, target: TargetRef): void {
+  const air = unit.air;
+  if (!air) {
+    return;
+  }
+  const range = type.weapon?.range ?? 6;
+  const close = Math.min(4, range * 0.5);
+  const distance = Math.hypot(target.x - unit.x, target.z - unit.z);
+  if (air.runOut) {
+    if (distance >= Math.max(close + 3, range * 0.8)) {
+      air.runOut = false;
+    }
+  } else if (distance <= close) {
+    air.runOut = true;
+  }
+  if (!air.runOut) {
+    const bearing = Math.atan2(target.z - unit.z, target.x - unit.x);
+    unit.heading = rotateTowards(unit.heading, bearing, type.turnDegPerSec * DEG_TO_RAD * DT);
+  }
+  unit.path = [];
+  unit.speed = approach(unit.speed, type.topSpeed * AIR_RUN_SPEED, type.accel * DT);
+  const nextX = unit.x + Math.cos(unit.heading) * unit.speed * DT;
+  const nextZ = unit.z + Math.sin(unit.heading) * unit.speed * DT;
+  const clamped = clampToMap(world.map, nextX, nextZ, UNIT_RADIUS);
+  if (clamped.x !== nextX || clamped.z !== nextZ) {
+    // At the map edge: turn back now.
+    air.runOut = false;
+  }
+  unit.x = clamped.x;
+  unit.z = clamped.z;
+}
+
 function updateOrderPath(
   world: WorldState,
   unit: UnitState,
@@ -1027,6 +1149,13 @@ function updateOrderPath(
   if (unit.stance === 'hold') {
     unit.path = [];
     unit.speed = approach(unit.speed, 0, type.accel * DT);
+    return;
+  }
+
+  // Aircraft with something to shoot (an ordered target, or one met on an attack-move or while
+  // idle) fly strafing passes at it instead of hovering in place.
+  if (target && isAirborne(unit) && type.weapon && unit.order.kind !== 'move') {
+    flyAttackRun(world, unit, type, target);
     return;
   }
 
@@ -1059,7 +1188,7 @@ function updateOrderPath(
       target !== null &&
       weapon !== null &&
       distance <= weapon.range &&
-      unitLineOfSightAt(world, unit, target.x, target.z);
+      hasFiringLine(world, unit, weapon, target.x, target.z);
     if (inRange) {
       unit.path = [];
       unit.speed = approach(unit.speed, 0, type.accel * DT);
@@ -1098,7 +1227,7 @@ function updateOrderPath(
     const weapon = type.weapon;
     const distance = Math.hypot(target.x - unit.x, target.z - unit.z);
     const inRange = weapon ? distance <= weapon.range : false;
-    const los = weapon ? unitLineOfSightAt(world, unit, target.x, target.z) : false;
+    const los = weapon ? hasFiringLine(world, unit, weapon, target.x, target.z) : false;
     if (inRange && los) {
       unit.path = [];
       unit.speed = approach(unit.speed, 0, type.accel * DT);
@@ -1201,6 +1330,63 @@ function updateStuckUnits(world: WorldState, startPositions: ReadonlyMap<number,
   }
 }
 
+/**
+ * An ordered target that has slipped out of sight (into fog, or a stealthed unit): the unit drives
+ * on to where it was seen last, fighting what it meets. A target that is gone ends the order.
+ */
+function loseSightOfOrderedTarget(world: WorldState, unit: UnitState): void {
+  if (unit.order.kind !== 'attack') {
+    return;
+  }
+  const id = unit.order.targetId;
+  const other = world.units.find((item) => item.id === id && item.hp > 0);
+  if (!other || canPerceiveUnit(world, unit.owner, other)) {
+    return;
+  }
+  unit.order = { kind: 'attackMove', x: other.x, z: other.z, queue: false };
+  unit.path = [];
+  unit.legs = [];
+}
+
+/**
+ * An idle unit just hit by something it can't reach from where it stands (artillery, a turret,
+ * a sniper out in the fog) goes after it, attack-moving to where the shot came from.
+ */
+function retaliate(world: WorldState, unit: UnitState, type: SimUnitType): void {
+  const weapon = type.weapon;
+  if (
+    !weapon ||
+    weapon.damage <= 0 ||
+    unit.order.kind !== 'idle' ||
+    unit.stance !== 'free' ||
+    unit.lastAttackerId === undefined ||
+    unit.lastHitTick === undefined ||
+    world.tick - unit.lastHitTick > 2 ||
+    unit.deployTarget ||
+    unit.job
+  ) {
+    return;
+  }
+  const id = unit.lastAttackerId;
+  const attackerUnit = world.units.find((item) => item.id === id && item.hp > 0);
+  const attackerStructure = attackerUnit ? undefined : world.structures.find((item) => item.id === id && item.hp > 0);
+  const attacker = attackerUnit ?? attackerStructure;
+  if (!attacker || !isHostile(world, unit.owner, attacker.owner)) {
+    return;
+  }
+  if (!weaponCanHit(weapon, attackerUnit ? unitTargetKind(attackerUnit) : 'structure')) {
+    return;
+  }
+  const distance = Math.hypot(attacker.x - unit.x, attacker.z - unit.z);
+  const visible = attackerUnit
+    ? canPerceiveUnit(world, unit.owner, attackerUnit)
+    : canSeePoint(world, unit.owner, attacker.x, attacker.z);
+  if (distance <= weapon.range && visible) {
+    return; // it can answer from here
+  }
+  planMove(world, unit, attacker.x, attacker.z, false, 'attackMove');
+}
+
 function updateUnits(world: WorldState, rng: Rng): void {
   const startPositions = new Map<number, Point>();
   for (const unit of world.units) {
@@ -1222,7 +1408,7 @@ function updateUnits(world: WorldState, rng: Rng): void {
     // `updateOrderPath` runs the idle deceleration on the same `unit.speed` the
     // worker step just raised, and the worker never crawls faster than one
     // `accel * DT` step per tick.
-    if (unit.job) {
+    if (unit.job && !unit.job.paused) {
       continue;
     }
     // Deploying units stand still and can't fire; updateDeploys finishes the job.
@@ -1237,9 +1423,19 @@ function updateUnits(world: WorldState, rng: Rng): void {
     }
 
     unit.reloadLeft = tickReload(unit.reloadLeft);
+    loseSightOfOrderedTarget(world, unit);
+    retaliate(world, unit, type);
     const target = selectTarget(world, unit, type);
+    // A gun with no turret (aircraft) points where the hull points.
+    const hullGun = type.turretTurnDegPerSec <= 0;
 
-    if (target) {
+    if (hullGun) {
+      if (target && !isAirborne(unit) && unit.speed <= FIRE_MOVE_SPEED_MAX) {
+        const bearing = Math.atan2(target.z - unit.z, target.x - unit.x);
+        unit.heading = rotateTowards(unit.heading, bearing, type.turnDegPerSec * DEG_TO_RAD * DT);
+      }
+      unit.turretHeading = unit.heading;
+    } else if (target) {
       const bearing = Math.atan2(target.z - unit.z, target.x - unit.x);
       unit.turretHeading = rotateTowards(
         unit.turretHeading,
@@ -1263,20 +1459,26 @@ function updateUnits(world: WorldState, rng: Rng): void {
 
     updateOrderPath(world, unit, type, target);
     updatePatrol(world, unit);
+    if (hullGun) {
+      unit.turretHeading = unit.heading;
+    }
 
-    if (target && type.weapon && unit.reloadLeft <= 0 && (!unit.air || unit.air.ammo > 0)) {
+    const free = unit.air !== null && freeFlight(world, unit);
+    if (target && type.weapon && unit.reloadLeft <= 0 && (!unit.air || unit.air.ammo > 0 || free)) {
       const weapon = type.weapon;
       const distance = Math.hypot(target.x - unit.x, target.z - unit.z);
       const bearing = Math.atan2(target.z - unit.z, target.x - unit.x);
+      const tolerance = hullGun ? HULL_GUN_ALIGN_DEG : TURRET_ALIGN_TOLERANCE_DEG;
       const aligned =
         Math.abs(angleDiff(unit.turretHeading, bearing)) <=
-        TURRET_ALIGN_TOLERANCE_DEG * DEG_TO_RAD + 0.000001;
+        tolerance * DEG_TO_RAD + 0.000001;
+      // Aircraft always fire on the move: that is what an attack run is.
       const canFire =
         canHitTarget(world, weapon, target) &&
         aligned &&
         distance <= weapon.range &&
-        (type.fireOnMove || unit.speed <= FIRE_MOVE_SPEED_MAX) &&
-        unitLineOfSightAt(world, unit, target.x, target.z);
+        (type.fireOnMove || isAirborne(unit) || unit.speed <= FIRE_MOVE_SPEED_MAX) &&
+        hasFiringLine(world, unit, weapon, target.x, target.z);
       if (canFire) {
         fireProjectile(
           world,
@@ -1288,10 +1490,14 @@ function updateUnits(world: WorldState, rng: Rng): void {
           target.kind === 'structure' ? target.id : undefined,
         );
         // Aircraft spend one ammo per attack run: the burst's last shot uses it.
-        if (unit.air && isLastShotOfBurst(unit, weapon)) {
+        if (unit.air && !free && isLastShotOfBurst(unit, weapon)) {
           unit.air.ammo -= 1;
         }
         afterShot(unit, weapon, unit.upgrades.includes('fireRate'));
+        if ((unit.burstLeft ?? 0) === 0 && (unit.rank ?? 0) > 0) {
+          // Veterans reload a little faster (the pause between bursts only).
+          unit.reloadLeft *= 1 - VETERAN_RELOAD_BONUS * Math.min(3, unit.rank ?? 0);
+        }
       }
     }
   }
@@ -1433,6 +1639,16 @@ export function step(world: WorldState, commands: readonly Command[]): WorldStat
         case 'noop':
           break;
       }
+      if (
+        command.kind === 'move' ||
+        command.kind === 'attackMove' ||
+        command.kind === 'attack' ||
+        command.kind === 'patrol' ||
+        command.kind === 'stop' ||
+        command.kind === 'hold'
+      ) {
+        afterPlayerOrder(next, ownedUnits(next, command.issuer, command.unitIds));
+      }
     }
   }
 
@@ -1549,6 +1765,8 @@ export function hashWorld(world: WorldState): string {
         deployTarget: unit.deployTarget ?? null,
         ...(unit.patrol ? { patrol: unit.patrol } : {}),
         air: unit.air,
+        ...(unit.kills ? { kills: unit.kills, rank: unit.rank ?? 0 } : {}),
+        ...(unit.lastAttackerId !== undefined ? { lastAttackerId: unit.lastAttackerId, lastHitTick: unit.lastHitTick } : {}),
       })),
       structures: world.structures,
       deposits: world.deposits,

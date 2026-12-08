@@ -108,6 +108,12 @@ function queuedUnits(world: WorldState, player: PlayerId): number {
   ).length;
 }
 
+function queuedAircraft(world: WorldState, player: PlayerId): number {
+  return world.dropQueue.filter(
+    (order) => order.owner === player && order.itemKind === 'unit' && world.unitTypes.get(order.itemId)?.air,
+  ).length;
+}
+
 function itemCost(item: ResolvedItem): { ore: number; metal: number; deliverySec: number } {
   if (item.kind === 'unit') {
     return {
@@ -147,7 +153,7 @@ function rejection(
   ) {
     return { item: resolved.item, reason: 'cap' };
   }
-  if (resolved.item.kind === 'unit' && resolved.item.unit.air && !hasFreeAirSlot(world, player)) {
+  if (resolved.item.kind === 'unit' && resolved.item.unit.air && !hasFreeAirSlot(world, player, queuedAircraft(world, player))) {
     return { item: resolved.item, reason: 'noAirBase' };
   }
   return { item: resolved.item, reason: 'ok' };
@@ -260,23 +266,6 @@ export function applyPlaceKitCommand(
   setOutcome(world, command.tick, 'placeKit', true, 'ok');
 }
 
-function firstOwnPad(world: WorldState, player: PlayerId): number | null {
-  let best: number | null = null;
-  for (const structure of world.structures) {
-    if (structure.owner !== player || structure.hp <= 0) {
-      continue;
-    }
-    const type = world.structureTypes.get(structure.typeId);
-    if (!type || type.kind !== 'pad') {
-      continue;
-    }
-    if (best === null || structure.id < best) {
-      best = structure.id;
-    }
-  }
-  return best;
-}
-
 export function addBeam(world: WorldState, owner: PlayerId, x: number, z: number): void {
   world.dropBeams.push({ owner, x, z, ttl: DROP_BEAM_TTL_SEC });
 }
@@ -351,71 +340,122 @@ function touchDown(
   return true;
 }
 
-// Deliveries come down one at a time per side, in the order they were bought. When an order's
-// timer runs out it waits for its pad to be clear, then descends onto the pad's landing circle
-// (PAD_LAND_SEC). A unit then drives off the exit edge to the rally point; the pad stays busy
-// until it has left, so arrivals never stack up on top of each other.
+function ownPads(world: WorldState, player: PlayerId): StructureState[] {
+  return world.structures
+    .filter(
+      (structure) =>
+        structure.owner === player && structure.hp > 0 && world.structureTypes.get(structure.typeId)?.kind === 'pad',
+    )
+    .sort((a, b) => a.id - b.id);
+}
+
+/** An order that can no longer be delivered (its item left the roster) is dropped and paid back. */
+function dropAndRefund(world: WorldState, order: DropOrder): void {
+  const stats = ensureSideStats(world, order.owner);
+  stats.ore += order.costOre;
+  stats.metal += order.costMetal;
+  world.dropQueue = world.dropQueue.filter((item) => item.id !== order.id);
+}
+
+// Each landing pad is its own production line: its deliveries come down one at a time, in the
+// order they were bought, while every other pad works through its own. A pad with nothing to do
+// takes over the oldest order still waiting its turn at a busy pad. When an order's timer runs out
+// it waits for its pad to be clear, then descends onto the pad's landing circle (PAD_LAND_SEC). A
+// unit then drives off the exit edge to the rally point; the pad stays busy until it has left, so
+// arrivals never stack up on top of each other.
 export function updateDropQueues(world: WorldState): void {
   const players = [...world.players].sort((a, b) => a - b);
   for (const player of players) {
     const waiting = world.dropQueue
       .filter((order) => order.owner === player)
       .sort((a, b) => a.id - b.id);
-    const first = waiting[0];
-    if (!first) {
+    if (waiting.length === 0) {
       continue;
     }
-    let pad = world.structures.find(
-      (structure) => structure.id === first.padId && structure.owner === player && structure.hp > 0,
-    );
-    if (!pad) {
-      const replacement = firstOwnPad(world, player);
-      if (replacement === null) {
-        first.landingSec = undefined;
-        continue;
+    const pads = ownPads(world, player);
+    if (pads.length === 0) {
+      for (const order of waiting) {
+        order.landingSec = undefined;
       }
-      first.padId = replacement;
-      first.landingSec = undefined;
-      pad = world.structures.find((structure) => structure.id === replacement);
-      if (!pad) {
-        continue;
-      }
-    }
-
-    if (first.landingSec === undefined) {
-      first.remainingSec = Math.max(0, first.remainingSec - DT);
-      if (first.remainingSec > 0) {
-        continue;
-      }
-      const ready = resolveItem(world, player, first.itemId).item;
-      if (!ready) {
-        world.dropQueue = world.dropQueue.filter((order) => order.id !== first.id);
-        continue;
-      }
-      if (padOccupied(world, pad)) {
-        continue;
-      }
-      if (ready.kind === 'unit' && unitCount(world, player) >= UNIT_CAP) {
-        continue;
-      }
-      first.landingSec = 0;
       continue;
     }
-
-    first.landingSec = Math.min(PAD_LAND_SEC, first.landingSec + DT);
-    if (first.landingSec < PAD_LAND_SEC) {
-      continue;
+    const padIds = new Set(pads.map((pad) => pad.id));
+    // Orders for a pad that is gone move to the pad with the shortest line.
+    for (const order of waiting) {
+      if (!padIds.has(order.padId)) {
+        let best = pads[0]!;
+        let bestCount = Infinity;
+        for (const pad of pads) {
+          const count = waiting.filter((item) => item.padId === pad.id).length;
+          if (count < bestCount) {
+            best = pad;
+            bestCount = count;
+          }
+        }
+        order.padId = best.id;
+        order.landingSec = undefined;
+      }
     }
-    const item = resolveItem(world, player, first.itemId).item;
-    if (!item) {
-      world.dropQueue = world.dropQueue.filter((order) => order.id !== first.id);
-      continue;
+    // An idle pad takes the oldest order waiting behind another one.
+    for (const pad of pads) {
+      if (waiting.some((order) => order.padId === pad.id)) {
+        continue;
+      }
+      const heads = new Set<number>();
+      const queued = waiting.find((order) => {
+        if (heads.has(order.padId)) {
+          return true;
+        }
+        heads.add(order.padId);
+        return false;
+      });
+      if (queued) {
+        queued.padId = pad.id;
+      }
     }
-    if (!touchDown(world, player, pad, item)) {
-      continue;
+    for (const pad of pads) {
+      const first = waiting.find((order) => order.padId === pad.id);
+      if (first) {
+        advanceDelivery(world, player, pad, first);
+      }
     }
-    world.dropQueue = world.dropQueue.filter((order) => order.id !== first.id);
   }
+}
+
+function advanceDelivery(world: WorldState, player: PlayerId, pad: StructureState, first: DropOrder): void {
+  if (first.landingSec === undefined) {
+    first.remainingSec = Math.max(0, first.remainingSec - DT);
+    if (first.remainingSec > 0) {
+      return;
+    }
+    const ready = resolveItem(world, player, first.itemId).item;
+    if (!ready) {
+      dropAndRefund(world, first);
+      return;
+    }
+    if (padOccupied(world, pad)) {
+      return;
+    }
+    if (ready.kind === 'unit' && unitCount(world, player) >= UNIT_CAP) {
+      return;
+    }
+    first.landingSec = 0;
+    return;
+  }
+
+  first.landingSec = Math.min(PAD_LAND_SEC, first.landingSec + DT);
+  if (first.landingSec < PAD_LAND_SEC) {
+    return;
+  }
+  const item = resolveItem(world, player, first.itemId).item;
+  if (!item) {
+    dropAndRefund(world, first);
+    return;
+  }
+  if (!touchDown(world, player, pad, item)) {
+    return;
+  }
+  world.dropQueue = world.dropQueue.filter((order) => order.id !== first.id);
 }
 
 export function itemName(world: WorldState, itemId: string): string {
