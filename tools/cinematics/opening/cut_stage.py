@@ -146,6 +146,9 @@ class Stage(GR.Ground):
         rnd = random.Random(int(p.x * 3 + p.y * 7 + f0))
         for f in range(int(f0), int(f1), every):
             dm = GR.dust_mat(SP._uid('SmokeM'), col)
+            for nd in dm.node_tree.nodes:           # smoke is opaque soot: backlit dust glowed tan
+                if nd.type == 'BSDF_TRANSLUCENT':
+                    nd.inputs['Color'].default_value = (0.0, 0.0, 0.0, 1)
             d = C.uv_sphere(SP._uid('Smoke'), 1.0, seg=(16, 9), mat=dm)
             life = rnd.randint(70, 110)
             q = Vector(p) + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)) * size * 0.25
@@ -246,7 +249,7 @@ class Stage(GR.Ground):
         self.rift_r = r
         return root
 
-    def pod_rain(self, f0, f1, n, spread=0.6, land=None, seed=7, speed=380.0, size=2.6):
+    def pod_rain(self, f0, f1, n, spread=0.6, land=None, seed=7, speed=700.0, size=2.6):
         """Seed pods falling out of the rift as bright gold streaks with burning tails. land: (x0, x1, y0,
         y1) box they come down in. Each one flashes where it lands."""
         rnd = random.Random(seed)

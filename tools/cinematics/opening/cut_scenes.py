@@ -109,7 +109,7 @@ def t1(draft=True):
         n.keyframe_insert('scale', frame=fr(t) + 4)
         S.burn(p - V((0, 0, 3)), fr(t) + 5, END, size=6.5)
     # more are coming
-    S.pod_rain(fr(8.6), fr(12.6), 26, land=(500, 1300, -260, 380), seed=4303)
+    S.pod_rain(fr(7.8), fr(11.6), 34, land=(420, 1500, -300, 420), seed=4303)
     # cameras
     kA = []
     for f in range(1, fr(6.5) + 1, 3):
@@ -122,8 +122,8 @@ def t1(draft=True):
     kB = []
     for f in range(fr(6.5), S.nf + 1, 3):
         c = ramp(f, fr(7.4), fr(10.2))
-        tgt = lerp(S.P(N[0], N[1], 8), rift_at + V((0, 0, -120)), c)
-        kB.append((f, pos + V((-3 * c, -1.5 * c, 0)), tgt, 24 + 6 * c))
+        tgt = lerp(S.P(N[0], N[1], 8), rift_at + V((0, 0, -270)), c)
+        kB.append((f, pos + V((-3 * c, -1.5 * c, 0)), tgt, 24))
     S.cam('B', 6.5, 13.0, kB)
     return S
 
@@ -227,7 +227,7 @@ def a1(draft=True):
     S.burn(V(pads[1].location) + V((0, 0, 4)), fr(4.0), END, size=6.0)
     S.lights_out(pads + [radar], fr(6.0), 20)
     # behind the swarm: more pods rain in along the whole valley
-    S.pod_rain(fr(7.6), fr(12.6), 30, land=(120, 1300, -330, 300), seed=4314)
+    S.pod_rain(fr(7.2), fr(11.6), 40, land=(120, 1500, -330, 300), seed=4314)
     # cameras
     kA = []
     for f in range(1, fr(6.6) + 1, 3):
@@ -510,7 +510,7 @@ def a3(draft=True):
     S.lights_out(pads, f_down, 24)
     S.burn(V(pads[0].location) + V((0, 0, 4)), fr(3.4), END, size=6.0)
     # the rest of the swarm comes down
-    S.pod_rain(fr(11.4), fr(15.6), 70, land=(300, 1500, -420, 420), seed=4344, spread=0.8)
+    S.pod_rain(fr(11.0), fr(14.8), 80, land=(300, 1600, -420, 420), seed=4344, spread=0.8)
     # cameras
     kA = [(1, S.P(Cx + 34, -27, 2.6), top + V((6, 0, -15)), 20),
           (f_top, S.P(Cx + 27, -33, 2.8), top + V((0, 0, -12)), 20),
