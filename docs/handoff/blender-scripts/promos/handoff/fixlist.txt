@@ -1,0 +1,32 @@
+arcadian_star_vault: motes render as big oval blobs (need fine streaks), central dark rod visible, busy frame 2.2-2.6s
+arcadian_landing_ring: opened petals read as scattered debris/loose boards (need ordered radial bloom), units small in column
+arcadian_lumen: lifter arcs read as stilt legs (want short dense crackle under hull); Lumens oversized vs Lancer (scale ~0.8); end row lineup
+KIT: split_barrels fails on current Lancer (barrel wider than thin limit); scene retries max_frac=0.6 thin=0.65 -> make split_barrels adaptive
+arcadian_darter: last 2.5 s static hero over empty hill, no Lancers visible; end should show it mocking the picket (Lancers in bg)
+KIT: shared Arcadian lifter-skirt helper (Lumen+Darter re-solve stilt legs); muzzle hint in glTF extras for nose weapons
+arcadian_metal_siphon: still monkeypatches P.puff -> remove
+arcadian_weaver: repair threads read as white tangle mid-clip (thinner, fewer, gold not white); Weaver tilted ~10deg at end (motion roll/pitch off at rest); end shot mostly ground
+KIT: split_barrels finds nothing on Aegis at defaults (thin=0.46 works) -> adaptive; P.beam strength 10 blows out under Standard
+arcadian_ferrier: lifter arcs still leggy (long) mid-clip; motion pitch 12deg on brake (scale 0.6)
+KIT: fire() ignores colour for muzzle flash on projectile kinds (Arcadian energy cannon); recoil burst logic assumes single barrel (alternating guns); no aim helper for fixed-gun hulls
+arcadian_seer: check eye floats far above mast (model or scene?); shot D wide/small
+arcadian_flare: orb halos blob near camera (shrink seeker halo 0.75->0.5); hero lost in shot 2 tilt. KIT: P.lightning with Object endpoints crashes promo_audio recorder; glow keyed to 0 emission renders black
+- arcadian_sunfall: orb never reads fully dark on reload (pale albedo; darken base color too); sun core near-white close up; sun passes through cage rings one frame in shot 2.
+- kit: hover recoil scaled 0.55x and 0.45x within 0.35s; P.muzzle_flash fires along +X (needs pitched child empty).
+- world_ore: standoff only 0.35s and far; Sifter jaws never close up; ore chunks faceted; outcrops are clones of hero mesh.
+- kit: --frames stills runs overwrite the full stills sheet.
+- terran_skimmer: burst-1 tracers hard to see (camera behind); Glider B debris high/dark in sky; scene calls promo_fx.destroy directly as workaround.
+- kit: fracture destroy gated on find_flipbook('explo_ground') -> falls back until bake done. Add knob to flatten/shorten fracture debris flight. _collect_meshes fractures lifter bolts under model_root.
+- terran_javelin: falling-wreck smoke trails read as beaded ball chains (replace with smoke_plume flipbook/trail once baked); Halo B not in shot 1; Halo lightning thrusters too thin at distance; gap under raised pods.
+- kit: promo_fx.destroy returns no fire/smoke without flipbooks -> add procedural fallback inside promo_fx (skimmer + javelin duplicate one).
+- terran_bulwark: fracture seed changed (kit now crc32) -> check end frame at final that Aegis gun piece isn't in front of Bulwark; PYTHONHASHSEED re-exec now unneeded. Hand-built kill explosion -> swap to flipbooks; dust ring reads as soft balls; shell flight barely shows.
+- kit: promo_audio can't record P.lightning with callable endpoints, nor P.shot / W.* calls.
+- world_metal: deposit reads a bit like ice crystal (same spire mesh as ore); ask art thread for a metal-specific deposit look/shape. Siphon parts hard to read in wide shot; final shot only 1.25 s.
+- kit: P.sfx should warn on unknown sound names (world_ore had two silent cues, fixed).
+- fleet_terran_dreadnought: shield ellipsoid reads as flat hoop/ring + planet rim crossing it; gold blob from Arcadian corvette thruster glow cores in shot 2; turrets small. twinx: end frame cluttered. corvette: Arcadian is a gold glow at distance.
+- kit: shield_hit wrong on stretched/parented shield (uses x scale only); _pool_light shared lights break if scene deletes/reparents; lightning_thruster has no sound; flipbook 0000.png missing log (frame index off by one?).
+- fleet_terran_broadside: Broadside small in end shot; space smoke looks ground-like cumulus (re-check once explo_space baked). missile_ship: trails gather into grey curtain at end; kill is orange clump.
+- kit: promo_fx.destroy debris/spark scale = size/4.5 -> cap for big ships (scenes set actor.size low as workaround); P.missile has no size param; smoke_puff applies wind in space.
+- Arcadian fleet: corvette + shell previews have no audio, corvette frames 99-103 magenta (mount loss) -> re-render previews when /mnt/project-files is back. orb: lightning plumes near camera blown out 1.6-1.8s. lens: light shafts thin lines; dark smoke puff at beam contact. crescent edge-on.
+- kit: fleet models carry baked lightning bolt geometry at strength 30 (scenes delete); Orb shell material all gold; no shield-dent helper (lens uses Warp); lightning_thruster/callable lightning re-evaluates scene per frame (very slow); kit should abort if /mnt/project-files missing.
+- KIT FIX COMMIT: re-render stills of terran_skimmer, terran_bulwark, fleet_terran_dreadnought, arcadian_flare once mount back; note fx_helper skip makes emit_mat-only meshes vanish on destroy; split_barrels now gives barrels to Bastion/Mender/Arcadian lancers (check).
