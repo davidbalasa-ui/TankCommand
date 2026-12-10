@@ -2,20 +2,7 @@ import type { ScreenContext } from './router';
 import { button } from './controls';
 import { DEFAULT_SETTINGS, type SettingsState } from '../platform/settings';
 import { openPrivacyPolicy } from '../platform/links';
-
-function downloadText(fileName: string, text: string): void {
-  const blob = new Blob([text], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = fileName;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 0);
-}
+import { EDITION_LABELS, currentEdition, setEdition } from '../assets/edition';
 
 /** A phone or tablet without a mouse: edge scrolling and key bindings mean nothing there. */
 function touchOnly(): boolean {
@@ -138,7 +125,18 @@ export function mountSettings(root: HTMLElement, ctx: ScreenContext): () => void
     api?.setSetting('showFps', !current().showFps);
     refreshLabels();
   });
-  toggles.append(quality, health, ...(desktop ? [edgeScroll] : []), textSize, colourBlind, haptics, leftHanded, fog, fps);
+  // Classic or Fun art: the game restarts in the other one, so not in the middle of a match.
+  const edition = button('settings', 'edition', `Edition: ${EDITION_LABELS[currentEdition()]}`, () => {
+    if (ctx.inMatch?.()) {
+      status.textContent = 'Finish or quit the match to change the edition.';
+      return;
+    }
+    status.textContent = 'Restarting…';
+    if (!setEdition(currentEdition() === 'fun' ? 'classic' : 'fun')) {
+      status.textContent = 'The edition could not be saved on this device.';
+    }
+  });
+  toggles.append(quality, health, ...(desktop ? [edgeScroll] : []), textSize, colourBlind, haptics, leftHanded, fog, fps, edition);
 
   let listeningFor: 'move' | null = null;
   const rebind = button('settings', 'rebind', 'Rebind keys', () => {
@@ -162,12 +160,15 @@ export function mountSettings(root: HTMLElement, ctx: ScreenContext): () => void
   const exportButton = button('settings', 'export', 'Export save', () => {
     void (async () => {
       if (!api) {
-        status.textContent = 'Saves are unavailable in this environment.';
+        status.textContent = "Saving isn't available in this browser.";
         return;
       }
-      const text = await api.exportSave();
-      downloadText('tankcommand-save.json', text);
-      status.textContent = 'Save exported.';
+      try {
+        // Says where the file went (Documents/TankCommand on a phone), or why there was nothing to export.
+        status.textContent = (await api.exportSaveFile()).message;
+      } catch {
+        status.textContent = "Couldn't export the save.";
+      }
     })();
   });
 
@@ -187,10 +188,15 @@ export function mountSettings(root: HTMLElement, ctx: ScreenContext): () => void
     if (!file || !api) {
       return;
     }
-    void file.text().then(async (text) => {
-      const result = await api.importSave(text);
-      status.textContent = result.message;
-    });
+    void file
+      .text()
+      .then(async (text) => {
+        const result = await api.importSave(text);
+        status.textContent = result.message;
+      })
+      .catch(() => {
+        status.textContent = "That file couldn't be read.";
+      });
   });
 
   // Restore purchases: asks Google Play again for the full game unlock (a new phone, a reinstall).
@@ -198,7 +204,7 @@ export function mountSettings(root: HTMLElement, ctx: ScreenContext): () => void
   const restorePurchases = button('settings', 'restorePurchases', 'Restore purchases', () => {
     const purchases = ctx.purchases;
     if (!purchases) {
-      status.textContent = 'Purchases are unavailable in this environment.';
+      status.textContent = "Buying isn't available here. Use the Android app.";
       return;
     }
     if (restoring) {

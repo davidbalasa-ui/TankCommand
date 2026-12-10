@@ -21,73 +21,85 @@
         "kind": "ore",
         "x": -66,
         "z": -36,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": -36,
         "z": -66,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": -68,
         "z": -50,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": -50,
         "z": -68,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "metal",
         "x": -70,
         "z": -56,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": -56,
         "z": -70,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "ore",
         "x": 66,
         "z": 36,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": 36,
         "z": 66,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": 68,
         "z": 50,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": 50,
         "z": 68,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "metal",
         "x": 70,
         "z": 56,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": 56,
         "z": 70,
-        "amount": 250
+        "amount": 350
+      },
+      {
+        "kind": "ore",
+        "x": -40,
+        "z": 40,
+        "amount": 1200
+      },
+      {
+        "kind": "ore",
+        "x": 40,
+        "z": -40,
+        "amount": 1200
       }
     ],
     "placeholder": true
@@ -114,49 +126,61 @@
         "kind": "ore",
         "x": -66,
         "z": -36,
-        "amount": 500
+        "amount": 1000
       },
       {
         "kind": "ore",
         "x": -36,
         "z": -66,
-        "amount": 500
+        "amount": 1000
       },
       {
         "kind": "metal",
         "x": -70,
         "z": -56,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": -56,
         "z": -70,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "ore",
         "x": 66,
         "z": 36,
-        "amount": 500
+        "amount": 1000
       },
       {
         "kind": "ore",
         "x": 36,
         "z": 66,
-        "amount": 500
+        "amount": 1000
       },
       {
         "kind": "metal",
         "x": 70,
         "z": 56,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": 56,
         "z": 70,
-        "amount": 250
+        "amount": 350
+      },
+      {
+        "kind": "ore",
+        "x": -34,
+        "z": -14,
+        "amount": 1000
+      },
+      {
+        "kind": "ore",
+        "x": 34,
+        "z": 14,
+        "amount": 1000
       }
     ],
     "features": {
@@ -219,91 +243,91 @@
         "kind": "ore",
         "x": -76,
         "z": 38,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": -44,
         "z": 72,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": -82,
         "z": 60,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": -66,
         "z": 78,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "metal",
         "x": -78,
         "z": 72,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": -76,
         "z": 30,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "ore",
         "x": 76,
         "z": -38,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": 44,
         "z": -72,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": 82,
         "z": -60,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": 66,
         "z": -78,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "metal",
         "x": 78,
         "z": -72,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": 76,
         "z": -30,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "ore",
         "x": -44,
         "z": -36,
-        "amount": 600
+        "amount": 1000
       },
       {
         "kind": "ore",
         "x": 44,
         "z": 36,
-        "amount": 600
+        "amount": 1000
       },
       {
         "kind": "metal",
         "x": 0,
         "z": 0,
-        "amount": 300
+        "amount": 400
       }
     ],
     "features": {
@@ -429,109 +453,109 @@
         "kind": "ore",
         "x": -62,
         "z": -18,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": -58,
         "z": 30,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": -82,
         "z": -4,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": -78,
         "z": 20,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "metal",
         "x": -84,
         "z": 8,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": -58,
         "z": -24,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "ore",
         "x": 62,
         "z": 18,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": 58,
         "z": -30,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": 82,
         "z": 4,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": 78,
         "z": -20,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "metal",
         "x": 84,
         "z": -8,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": 58,
         "z": 24,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "ore",
         "x": -22,
         "z": -12,
-        "amount": 700
+        "amount": 1100
       },
       {
         "kind": "ore",
         "x": 22,
         "z": 12,
-        "amount": 700
+        "amount": 1100
       },
       {
         "kind": "ore",
         "x": -24,
         "z": 48,
-        "amount": 500
+        "amount": 800
       },
       {
         "kind": "ore",
         "x": 24,
         "z": -48,
-        "amount": 500
+        "amount": 800
       },
       {
         "kind": "metal",
         "x": -26,
         "z": -60,
-        "amount": 300
+        "amount": 400
       },
       {
         "kind": "metal",
         "x": 26,
         "z": 60,
-        "amount": 300
+        "amount": 400
       }
     ],
     "features": {
@@ -631,109 +655,109 @@
         "kind": "ore",
         "x": -80,
         "z": 42,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": -48,
         "z": 76,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": -86,
         "z": 64,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": -70,
         "z": 82,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "metal",
         "x": -80,
         "z": 76,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": -80,
         "z": 34,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "ore",
         "x": 80,
         "z": -42,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": 48,
         "z": -76,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": 86,
         "z": -64,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "ore",
         "x": 70,
         "z": -82,
-        "amount": 500
+        "amount": 900
       },
       {
         "kind": "metal",
         "x": 80,
         "z": -76,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": 80,
         "z": -34,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "ore",
         "x": -12,
         "z": 12,
-        "amount": 800
+        "amount": 1200
       },
       {
         "kind": "ore",
         "x": 12,
         "z": -12,
-        "amount": 800
+        "amount": 1200
       },
       {
         "kind": "ore",
         "x": 12,
         "z": 12,
-        "amount": 800
+        "amount": 1200
       },
       {
         "kind": "ore",
         "x": -12,
         "z": -12,
-        "amount": 800
+        "amount": 1200
       },
       {
         "kind": "metal",
         "x": -56,
         "z": -40,
-        "amount": 300
+        "amount": 400
       },
       {
         "kind": "metal",
         "x": 56,
         "z": 40,
-        "amount": 300
+        "amount": 400
       }
     ],
     "features": {
@@ -865,193 +889,193 @@
         "kind": "ore",
         "x": -50,
         "z": -78,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": -82,
         "z": -44,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": -72,
         "z": -84,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": -88,
         "z": -66,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "metal",
         "x": -82,
         "z": -78,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": -40,
         "z": -80,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "ore",
         "x": 50,
         "z": 78,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": 82,
         "z": 44,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": 72,
         "z": 84,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": 88,
         "z": 66,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "metal",
         "x": 82,
         "z": 78,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": 40,
         "z": 80,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "ore",
         "x": 78,
         "z": -50,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": 44,
         "z": -82,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": 84,
         "z": -72,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": 66,
         "z": -88,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "metal",
         "x": 78,
         "z": -82,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": 80,
         "z": -40,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "ore",
         "x": -78,
         "z": 50,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": -44,
         "z": 82,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": -84,
         "z": 72,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": -66,
         "z": 88,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "metal",
         "x": -78,
         "z": 82,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": -80,
         "z": 40,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "ore",
         "x": -34,
         "z": -16,
-        "amount": 600
+        "amount": 800
       },
       {
         "kind": "ore",
         "x": 16,
         "z": -34,
-        "amount": 600
+        "amount": 800
       },
       {
         "kind": "ore",
         "x": 34,
         "z": 16,
-        "amount": 600
+        "amount": 800
       },
       {
         "kind": "ore",
         "x": -16,
         "z": 34,
-        "amount": 600
+        "amount": 800
       },
       {
         "kind": "metal",
         "x": -16,
         "z": -16,
-        "amount": 250
+        "amount": 300
       },
       {
         "kind": "metal",
         "x": 16,
         "z": -16,
-        "amount": 250
+        "amount": 300
       },
       {
         "kind": "metal",
         "x": 16,
         "z": 16,
-        "amount": 250
+        "amount": 300
       },
       {
         "kind": "metal",
         "x": -16,
         "z": 16,
-        "amount": 250
+        "amount": 300
       }
     ],
     "features": {
@@ -1202,193 +1226,193 @@
         "kind": "ore",
         "x": -50,
         "z": -78,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": -82,
         "z": -44,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": -72,
         "z": -84,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": -88,
         "z": -66,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "metal",
         "x": -82,
         "z": -78,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": -40,
         "z": -80,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "ore",
         "x": 50,
         "z": 78,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": 82,
         "z": 44,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": 72,
         "z": 84,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": 88,
         "z": 66,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "metal",
         "x": 82,
         "z": 78,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": 40,
         "z": 80,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "ore",
         "x": 78,
         "z": -50,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": 44,
         "z": -82,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": 84,
         "z": -72,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": 66,
         "z": -88,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "metal",
         "x": 78,
         "z": -82,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": 80,
         "z": -40,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "ore",
         "x": -78,
         "z": 50,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": -44,
         "z": 82,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": -84,
         "z": 72,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "ore",
         "x": -66,
         "z": 88,
-        "amount": 500
+        "amount": 650
       },
       {
         "kind": "metal",
         "x": -78,
         "z": 82,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "metal",
         "x": -80,
         "z": 40,
-        "amount": 250
+        "amount": 350
       },
       {
         "kind": "ore",
         "x": -40,
         "z": -20,
-        "amount": 600
+        "amount": 800
       },
       {
         "kind": "ore",
         "x": 20,
         "z": -40,
-        "amount": 600
+        "amount": 800
       },
       {
         "kind": "ore",
         "x": 40,
         "z": 20,
-        "amount": 600
+        "amount": 800
       },
       {
         "kind": "ore",
         "x": -20,
         "z": 40,
-        "amount": 600
+        "amount": 800
       },
       {
         "kind": "metal",
         "x": -24,
         "z": -24,
-        "amount": 250
+        "amount": 300
       },
       {
         "kind": "metal",
         "x": 24,
         "z": -24,
-        "amount": 250
+        "amount": 300
       },
       {
         "kind": "metal",
         "x": 24,
         "z": 24,
-        "amount": 250
+        "amount": 300
       },
       {
         "kind": "metal",
         "x": -24,
         "z": 24,
-        "amount": 250
+        "amount": 300
       }
     ],
     "features": {

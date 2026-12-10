@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 9,
   "title": "Slow Rain",
-  "briefing": "The Terrans have fortified the hill in the middle of the valley. Their guns outrange our Lumens, but not our new Sunfalls. Rain on the hill until every gun is gone.",
+  "briefing": "The Terrans have fortified the hill in the middle of the valley: three Bastion Guns and two Longbows that reach as far as our new Sunfalls. Whoever sees first, strikes first. Clear the hill.",
   "mapId": "map.c_long_reach",
   "sides": [
     {
@@ -47,121 +47,123 @@
     {
       "side": 1,
       "unitType": "unit.alien.artillery",
-      "x": -72.0,
-      "z": 68.0,
-      "heading": -0.785
+      "x": 60.0,
+      "z": -64.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.artillery",
-      "x": -68.0,
-      "z": 68.0,
-      "heading": -0.785
+      "x": 64.0,
+      "z": -64.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -62.0,
-      "z": 60.0,
-      "heading": -0.785
+      "x": 50.0,
+      "z": -56.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -58.0,
-      "z": 60.0,
-      "heading": -0.785
+      "x": 54.0,
+      "z": -56.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -62.0,
-      "z": 64.0,
-      "heading": -0.785
+      "x": 50.0,
+      "z": -52.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -58.0,
-      "z": 64.0,
-      "heading": -0.785
+      "x": 54.0,
+      "z": -52.0,
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
-      "x": -56,
-      "z": 70,
-      "heading": -0.785
+      "x": 48,
+      "z": -62,
+      "heading": 2.356,
+      "tag": "army"
+    },
+    {
+      "side": 1,
+      "unitType": "unit.alien.radar",
+      "x": 58,
+      "z": -58,
+      "heading": 2.356
     },
     {
       "side": 1,
       "unitType": "unit.alien.ore_miner",
-      "x": -82,
-      "z": 72,
+      "x": 74,
+      "z": -64,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.tug",
-      "x": -76,
-      "z": 82,
+      "x": 68,
+      "z": -74,
       "heading": 0.0
     },
     {
       "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 16.0,
-      "z": -12.0,
-      "heading": 2.356
+      "unitType": "unit.human.artillery",
+      "x": 8,
+      "z": -8,
+      "heading": -0.785,
+      "tag": "longbows"
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.artillery",
+      "x": 18,
+      "z": -6,
+      "heading": -0.785,
+      "tag": "longbows"
     },
     {
       "side": 2,
       "unitType": "unit.human.light_tank",
       "x": 20.0,
-      "z": -12.0,
-      "heading": 2.356
+      "z": -24.0,
+      "heading": -0.785
     },
     {
       "side": 2,
       "unitType": "unit.human.light_tank",
-      "x": 16.0,
-      "z": -8.0,
-      "heading": 2.356
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.missile_tank",
-      "x": 28,
-      "z": -26,
-      "heading": 2.356
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 60,
-      "z": -60,
-      "heading": 0.0
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 70,
-      "z": -68,
-      "heading": 0.0
+      "x": 24.0,
+      "z": -24.0,
+      "heading": -0.785
     }
   ],
   "structures": [
     {
       "side": 1,
       "structureType": "structure.alien.landing_pad",
-      "x": -74,
-      "z": 74
+      "x": 66,
+      "z": -66
     },
     {
       "side": 2,
       "structureType": "structure.human.turret",
-      "x": 2,
-      "z": -2
+      "x": 26,
+      "z": -24
     },
     {
       "side": 2,
@@ -174,18 +176,6 @@
       "structureType": "structure.human.turret",
       "x": 2,
       "z": -26
-    },
-    {
-      "side": 2,
-      "structureType": "structure.human.turret",
-      "x": 26,
-      "z": -24
-    },
-    {
-      "side": 2,
-      "structureType": "structure.human.missile_battery",
-      "x": 14,
-      "z": -14
     }
   ],
   "objectives": [
@@ -195,14 +185,9 @@
       "kind": "primary"
     },
     {
-      "id": "battery",
-      "text": "Destroy the Harpoon Battery",
+      "id": "longbows",
+      "text": "Destroy the two Longbows on the hill",
       "kind": "primary"
-    },
-    {
-      "id": "camp",
-      "text": "Scout the camp behind the hill",
-      "kind": "optional"
     }
   ],
   "triggers": [
@@ -216,7 +201,21 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "Sunfalls strike from beyond the guns. Keep Lumens ahead of them to spot."
+          "text": "Terran guns crown the hill, and their Longbows reach as far as ours."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Keep the Seer ahead of the Sunfalls. Whoever sees first, strikes first."
         }
       ]
     },
@@ -224,29 +223,38 @@
       "id": "ca1",
       "when": {
         "t": "time",
-        "tick": 6000
+        "tick": 4800
       },
       "do": [
         {
           "t": "message",
-          "speaker": "Matriarch",
-          "text": "They pour down off the hill at us!"
+          "speaker": "Thorn",
+          "text": "Bulwarks from the south-west! Turn and meet them!"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.heavy_tank",
+          "count": 1,
+          "x": -60,
+          "z": 60,
+          "tag": "ca1"
         },
         {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.human.light_tank",
-          "count": 3,
-          "x": 4,
-          "z": -4,
+          "count": 2,
+          "x": -54,
+          "z": 54,
           "tag": "ca1"
         },
         {
           "t": "aiOrder",
           "tag": "ca1",
           "mode": "attack",
-          "x": -74,
-          "z": 74
+          "x": 66,
+          "z": -66
         }
       ]
     },
@@ -254,33 +262,174 @@
       "id": "ca2",
       "when": {
         "t": "time",
-        "tick": 11200
+        "tick": 9600
       },
       "do": [
         {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 2,
-          "x": 4,
-          "z": -4,
-          "tag": "ca2"
+          "t": "message",
+          "speaker": "Hive",
+          "text": "More shells crawl up from the colony."
         },
         {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.human.heavy_tank",
+          "count": 2,
+          "x": -60,
+          "z": 60,
+          "tag": "ca2"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.missile_tank",
           "count": 1,
-          "x": 0,
-          "z": -8,
+          "x": -54,
+          "z": 54,
           "tag": "ca2"
         },
         {
           "t": "aiOrder",
           "tag": "ca2",
           "mode": "attack",
-          "x": -74,
-          "z": 74
+          "x": 66,
+          "z": -66
+        }
+      ]
+    },
+    {
+      "id": "ca3",
+      "when": {
+        "t": "time",
+        "tick": 12000
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Another column of Terran armour grinds up the valley."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.heavy_tank",
+          "count": 3,
+          "x": -60,
+          "z": 60,
+          "tag": "ca3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.missile_tank",
+          "count": 2,
+          "x": -54,
+          "z": 54,
+          "tag": "ca3"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "ca3",
+          "mode": "attack",
+          "x": 66,
+          "z": -66
+        }
+      ]
+    },
+    {
+      "id": "ca4",
+      "when": {
+        "t": "time",
+        "tick": 14400
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Another column of Terran armour grinds up the valley."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.heavy_tank",
+          "count": 4,
+          "x": -60,
+          "z": 60,
+          "tag": "ca4"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.missile_tank",
+          "count": 2,
+          "x": -54,
+          "z": 54,
+          "tag": "ca4"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "ca4",
+          "mode": "attack",
+          "x": 66,
+          "z": -66
+        }
+      ]
+    },
+    {
+      "id": "ca5",
+      "when": {
+        "t": "time",
+        "tick": 16800
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Another column of Terran armour grinds up the valley."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.heavy_tank",
+          "count": 5,
+          "x": -60,
+          "z": 60,
+          "tag": "ca5"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.missile_tank",
+          "count": 3,
+          "x": -54,
+          "z": 54,
+          "tag": "ca5"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "ca5",
+          "mode": "attack",
+          "x": 66,
+          "z": -66
+        }
+      ]
+    },
+    {
+      "id": "gun1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.human.turret",
+          "count": 3
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "One gun has fallen silent."
         }
       ]
     },
@@ -300,34 +449,44 @@
       ]
     },
     {
-      "id": "battery",
+      "id": "longbows",
       "when": {
-        "t": "allDestroyed",
-        "side": 2,
-        "unitType": "structure.human.missile_battery"
+        "t": "unitDestroyed",
+        "tag": "longbows"
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Their Longbows are scrap. The rain is ours now."
+        },
+        {
           "t": "setObjective",
-          "id": "battery",
+          "id": "longbows",
           "status": "done"
         }
       ]
     },
     {
-      "id": "campDone",
+      "id": "hillClear",
       "when": {
-        "t": "areaEntered",
-        "side": 1,
-        "x": 66,
-        "z": -66,
-        "radius": 14
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "guns"
+          },
+          {
+            "t": "objectiveDone",
+            "id": "longbows"
+          }
+        ]
       },
       "do": [
         {
-          "t": "setObjective",
-          "id": "camp",
-          "status": "done"
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "The hill is ours. Good."
         }
       ]
     },
@@ -344,10 +503,26 @@
           "reason": "padLost"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 6
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Lumen falls. Their shells find us!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1500,
+  "debrief": "The hill is ours and its guns are silent. Beyond the delta the Terrans think the water protects them.",
   "relations": [
     {
       "a": 1,

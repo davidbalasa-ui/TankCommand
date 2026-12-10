@@ -170,11 +170,11 @@ test('[SKR-01] every skirmish setup option takes effect in the started match', a
   // Two AIs need a four-player map; the last map in the list is one.
   await page.getByRole('button', { name: 'Previous map', exact: true }).click();
   await expect(page.locator('.map-name')).toContainText('Up to 3 sides');
-  await page.getByRole('radio', { name: 'Opponents: 2 AI' }).click();
-  await expect(page.getByRole('radio', { name: 'Opponents: 2 AI' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: 'Opponents: 2 enemies' }).click();
+  await expect(page.getByRole('radio', { name: 'Opponents: 2 enemies' })).toHaveAttribute('aria-checked', 'true');
   await page.getByRole('radio', { name: 'Your side: Arcadians' }).click();
   await page.getByRole('radio', { name: 'Resources: High' }).click();
-  await page.getByRole('radio', { name: 'Start with: Pad only' }).click();
+  await page.getByRole('radio', { name: 'Start with: Base only' }).click();
   await page.getByRole('radio', { name: 'Fog of war: Off' }).click();
   await page.screenshot({ path: 'test-results/shots/wp09-5-skirmish-setup.png' });
   await page.getByRole('button', { name: 'Start', exact: true }).click();

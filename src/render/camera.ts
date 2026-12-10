@@ -32,6 +32,11 @@ export interface CameraPosition {
   z: number;
 }
 
+/** Trauma drains from 1 to 0 in about this long (s). */
+const TRAUMA_DECAY_SEC = 0.45;
+/** Full-trauma shake, as a share of the camera's distance from its target. */
+const SHAKE_SCALE = 0.018;
+
 export class RtsCamera {
   public targetX: number;
   public targetZ: number;
@@ -44,6 +49,11 @@ export class RtsCamera {
   private sensitivity = 1;
   /** A fixed pitch (radians) for scripted shots such as the title backdrop; null follows zoom. */
   public pitchOverride: number | null = null;
+  /** Screen shake, 0..1: added by nearby blasts, drained over time. The shake grows with its square. */
+  private traumaLevel = 0;
+  private shakeTime = 0;
+  /** 0 turns the shake off (reduced motion); 1 is full. */
+  private shakeStrength = 1;
 
   constructor(mapSize: number) {
     this.mapSize = mapSize;
@@ -154,6 +164,54 @@ export class RtsCamera {
     // lets the camera wander several screens into nowhere.
     this.targetX = clamp(this.targetX, -half, half);
     this.targetZ = clamp(this.targetZ, -half, half);
+  }
+
+  /** Adds screen shake (0..1, capped at 1 in total). */
+  addTrauma(amount: number): void {
+    if (!Number.isFinite(amount) || amount <= 0 || this.shakeStrength <= 0) {
+      return;
+    }
+    this.traumaLevel = Math.min(1, this.traumaLevel + amount);
+  }
+
+  get trauma(): number {
+    return this.traumaLevel;
+  }
+
+  setShakeStrength(strength: number): void {
+    this.shakeStrength = Number.isFinite(strength) ? clamp(strength, 0, 1) : 1;
+    if (this.shakeStrength <= 0) {
+      this.traumaLevel = 0;
+    }
+  }
+
+  /** Drains the trauma by `dt` seconds of real time. */
+  updateShake(dt: number): void {
+    if (!Number.isFinite(dt) || dt <= 0) {
+      return;
+    }
+    this.shakeTime += dt;
+    this.traumaLevel = Math.max(0, this.traumaLevel - dt / TRAUMA_DECAY_SEC);
+  }
+
+  /**
+   * The shake right now, in metres, written into `out`: smooth wobble (sums of sines, so it never
+   * pops) scaled by trauma squared and by how far out the camera is.
+   */
+  shakeOffset(out: CameraPosition): CameraPosition {
+    const shake = this.traumaLevel * this.traumaLevel * this.shakeStrength;
+    if (shake <= 0) {
+      out.x = 0;
+      out.y = 0;
+      out.z = 0;
+      return out;
+    }
+    const amplitude = shake * this.distance * SHAKE_SCALE;
+    const t = this.shakeTime;
+    out.x = amplitude * (Math.sin(t * 41.3) * 0.6 + Math.sin(t * 23.7 + 1.3) * 0.4);
+    out.y = amplitude * 0.7 * (Math.sin(t * 37.1 + 2.1) * 0.6 + Math.sin(t * 19.3 + 0.4) * 0.4);
+    out.z = amplitude * (Math.sin(t * 45.9 + 4.2) * 0.6 + Math.sin(t * 27.1 + 3.3) * 0.4);
+    return out;
   }
 
   info(): CameraInfo {

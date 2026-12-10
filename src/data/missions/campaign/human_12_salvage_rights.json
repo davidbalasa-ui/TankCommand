@@ -3,7 +3,7 @@
   "campaign": "human",
   "order": 12,
   "title": "Salvage Rights",
-  "briefing": "Three rich metal seams lie east of Tallis, and the Arcadians have siphoned two of them to feed their research. Destroy their Metal Siphons and put our own Metal Stations on all three seams.",
+  "briefing": "Three rich metal seams lie east of Tallis, and the Arcadians siphon two of them. Take all three: every seam we hold is one they cannot use. Destroy their Metal Siphons and put our stations there.",
   "mapId": "map.c_quiet_fields",
   "sides": [
     {
@@ -18,10 +18,10 @@
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar",
         "unit.human.heavy_tank",
+        "structure.human.metal_station",
         "unit.human.missile_tank",
         "unit.human.repair",
         "unit.human.artillery",
@@ -34,8 +34,7 @@
         "research.human.sensors",
         "research.human.heavy_armor",
         "research.human.heavy_ordnance",
-        "research.human.field_repair",
-        "research.human.hover_drive"
+        "research.human.field_repair"
       ]
     },
     {
@@ -52,42 +51,48 @@
       "unitType": "unit.human.light_tank",
       "x": -50.0,
       "z": 42.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -46.0,
       "z": 42.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -50.0,
       "z": 46.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -46.0,
       "z": 46.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -42.0,
       "z": 52.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -38.0,
       "z": 52.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -201,7 +206,431 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Our home seams are taken, so new stations head east. Tap a marked seam to send one there."
+          "text": "Take all three seams. Whatever we do not hold, they will use."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Our home seams are full, so new stations head east. Tap a marked seam to steer one."
+        }
+      ]
+    },
+    {
+      "id": "press1",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 7200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.metal_station",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "While their siphons drink, they can pay for more troops. They are coming."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 2,
+          "x": 66,
+          "z": -66,
+          "tag": "press1"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press1",
+          "mode": "attack",
+          "x": -62,
+          "z": 58
+        }
+      ]
+    },
+    {
+      "id": "press2",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 8700
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.metal_station",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 3,
+          "x": 66,
+          "z": -66,
+          "tag": "press2"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press2",
+          "mode": "attack",
+          "x": -62,
+          "z": 58
+        }
+      ]
+    },
+    {
+      "id": "press3",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 10200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.metal_station",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 4,
+          "x": 66,
+          "z": -66,
+          "tag": "press3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.heavy_tank",
+          "count": 1,
+          "x": 70,
+          "z": -62,
+          "tag": "press3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 62,
+          "z": -70,
+          "tag": "press3"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press3",
+          "mode": "attack",
+          "x": -62,
+          "z": 58
+        }
+      ]
+    },
+    {
+      "id": "press4",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 11700
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.metal_station",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 5,
+          "x": 66,
+          "z": -66,
+          "tag": "press4"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 62,
+          "z": -70,
+          "tag": "press4"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press4",
+          "mode": "attack",
+          "x": -62,
+          "z": 58
+        }
+      ]
+    },
+    {
+      "id": "press5",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 13200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.metal_station",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 6,
+          "x": 66,
+          "z": -66,
+          "tag": "press5"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 62,
+          "z": -70,
+          "tag": "press5"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press5",
+          "mode": "attack",
+          "x": -62,
+          "z": 58
+        }
+      ]
+    },
+    {
+      "id": "press6",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 14700
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.metal_station",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 7,
+          "x": 66,
+          "z": -66,
+          "tag": "press6"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.heavy_tank",
+          "count": 2,
+          "x": 70,
+          "z": -62,
+          "tag": "press6"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 62,
+          "z": -70,
+          "tag": "press6"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press6",
+          "mode": "attack",
+          "x": -62,
+          "z": 58
+        }
+      ]
+    },
+    {
+      "id": "press7",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 16200
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.metal_station",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 8,
+          "x": 66,
+          "z": -66,
+          "tag": "press7"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.heavy_tank",
+          "count": 2,
+          "x": 70,
+          "z": -62,
+          "tag": "press7"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 62,
+          "z": -70,
+          "tag": "press7"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press7",
+          "mode": "attack",
+          "x": -62,
+          "z": 58
+        }
+      ]
+    },
+    {
+      "id": "press8",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 17700
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.metal_station",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 9,
+          "x": 66,
+          "z": -66,
+          "tag": "press8"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.heavy_tank",
+          "count": 2,
+          "x": 70,
+          "z": -62,
+          "tag": "press8"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 62,
+          "z": -70,
+          "tag": "press8"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press8",
+          "mode": "attack",
+          "x": -62,
+          "z": 58
+        }
+      ]
+    },
+    {
+      "id": "hover",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 240
+          },
+          {
+            "t": "not",
+            "cond": {
+              "t": "researchDone",
+              "side": 1,
+              "node": "research.human.hover_drive"
+            }
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Skimmers still locked? The seams pay for Hover Drive."
         }
       ]
     },
@@ -214,8 +643,8 @@
       "do": [
         {
           "t": "message",
-          "speaker": "Col. Daska",
-          "text": "Survey teams report crystal spires growing under the rift. Nobody knows what they are."
+          "speaker": "Ops",
+          "text": "Survey teams see crystal spires growing under the rift. Nobody knows why."
         }
       ]
     },
@@ -228,8 +657,8 @@
       "do": [
         {
           "t": "message",
-          "speaker": "Col. Daska",
-          "text": "Raiders heading for the seams."
+          "speaker": "Sgt. Brann",
+          "text": "Raiders heading for the seams!"
         },
         {
           "t": "spawn",
@@ -250,12 +679,31 @@
       ]
     },
     {
+      "id": "r360",
+      "when": {
+        "t": "time",
+        "tick": 7200
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "Little colonists. Vesper was never yours."
+        }
+      ]
+    },
+    {
       "id": "r2",
       "when": {
         "t": "time",
         "tick": 9600
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Lumens and Flares from the north, going for the far seam."
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -291,6 +739,11 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Two Aegis from the south-east!"
+        },
+        {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.alien.heavy_tank",
@@ -314,6 +767,25 @@
           "mode": "attack",
           "x": 58,
           "z": 46
+        }
+      ]
+    },
+    {
+      "id": "siphon1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.alien.metal_station",
+          "count": 2
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "One of their siphons is down."
         }
       ]
     },
@@ -353,6 +825,11 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Col. Daska",
+          "text": "All three seams are ours. Let them go hungry."
+        },
+        {
           "t": "setObjective",
           "id": "sites",
           "status": "done"
@@ -382,10 +859,26 @@
           "reason": "padLost"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 5
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! They want these seams too!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1500,
+  "debrief": "The seams are ours, and that voice on the radio was their leader, the Matriarch. Now we know where she is.",
   "relations": [
     {
       "a": 1,

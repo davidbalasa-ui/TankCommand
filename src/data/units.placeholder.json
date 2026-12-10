@@ -9,11 +9,11 @@
       "ore": 100,
       "metal": 0
     },
-    "deliverySec": 12,
+    "deliverySec": 10,
     "hp": 220,
-    "armor": 4,
+    "armor": 5,
     "speed": {
-      "top": 8,
+      "top": 7.5,
       "accel": 4,
       "turnDegPerSec": 90
     },
@@ -21,7 +21,7 @@
     "weapons": [
       {
         "id": "cannon",
-        "damage": 22,
+        "damage": 27,
         "range": 12,
         "reloadSec": 1.8,
         "projectileSpeed": 40,
@@ -71,9 +71,9 @@
     "weapons": [
       {
         "id": "autocannon",
-        "damage": 6,
+        "damage": 7,
         "range": 8,
-        "reloadSec": 1.3,
+        "reloadSec": 1.2,
         "projectileSpeed": 55,
         "accuracy": 0.85,
         "splashRadius": 0,
@@ -86,7 +86,7 @@
       }
     ],
     "fireOnMove": true,
-    "sightRange": 14,
+    "sightRange": 16,
     "sensorRange": 18,
     "abilities": [],
     "upgrades": [
@@ -185,14 +185,14 @@
     "role": "tank",
     "techLevel": 1,
     "cost": {
-      "ore": 100,
+      "ore": 90,
       "metal": 0
     },
-    "deliverySec": 12,
-    "hp": 220,
-    "armor": 4,
+    "deliverySec": 9,
+    "hp": 200,
+    "armor": 3,
     "speed": {
-      "top": 8,
+      "top": 9.5,
       "accel": 4,
       "turnDegPerSec": 90
     },
@@ -200,9 +200,9 @@
     "weapons": [
       {
         "id": "cannon",
-        "damage": 22,
-        "range": 12,
-        "reloadSec": 1.8,
+        "damage": 21,
+        "range": 11,
+        "reloadSec": 1.35,
         "projectileSpeed": 40,
         "accuracy": 0.85,
         "splashRadius": 0.5,
@@ -235,14 +235,14 @@
     "role": "scout",
     "techLevel": 1,
     "cost": {
-      "ore": 75,
+      "ore": 65,
       "metal": 0
     },
-    "deliverySec": 6,
-    "hp": 80,
+    "deliverySec": 5,
+    "hp": 70,
     "armor": 1,
     "speed": {
-      "top": 11,
+      "top": 12.5,
       "accel": 6,
       "turnDegPerSec": 150
     },
@@ -252,7 +252,7 @@
         "id": "autocannon",
         "damage": 6,
         "range": 8,
-        "reloadSec": 1.3,
+        "reloadSec": 1.0,
         "projectileSpeed": 55,
         "accuracy": 0.85,
         "splashRadius": 0,
@@ -265,7 +265,7 @@
       }
     ],
     "fireOnMove": true,
-    "sightRange": 14,
+    "sightRange": 16,
     "sensorRange": 18,
     "abilities": [],
     "upgrades": [
@@ -367,10 +367,10 @@
     "role": "support",
     "techLevel": 2,
     "cost": {
-      "ore": 150,
+      "ore": 125,
       "metal": 0
     },
-    "deliverySec": 12,
+    "deliverySec": 10,
     "hp": 120,
     "armor": 2,
     "speed": {
@@ -391,7 +391,7 @@
     ],
     "repair": {
       "radius": 8,
-      "ratePerSec": 12
+      "ratePerSec": 15
     },
     "modelAssetId": "unit.human.mender",
     "source": {
@@ -448,10 +448,10 @@
     "role": "support",
     "techLevel": 2,
     "cost": {
-      "ore": 150,
+      "ore": 125,
       "metal": 0
     },
-    "deliverySec": 12,
+    "deliverySec": 10,
     "hp": 120,
     "armor": 2,
     "speed": {
@@ -472,7 +472,7 @@
     ],
     "repair": {
       "radius": 8,
-      "ratePerSec": 12
+      "ratePerSec": 15
     },
     "modelAssetId": "unit.alien.weaver",
     "modelScale": 1.15,
@@ -608,9 +608,9 @@
       "ore": 150,
       "metal": 0
     },
-    "deliverySec": 13,
-    "hp": 180,
-    "armor": 3,
+    "deliverySec": 11,
+    "hp": 200,
+    "armor": 4,
     "speed": {
       "top": 10,
       "accel": 6,
@@ -620,9 +620,9 @@
     "weapons": [
       {
         "id": "cannon",
-        "damage": 15,
+        "damage": 18,
         "range": 11,
-        "reloadSec": 2.15,
+        "reloadSec": 1.9,
         "projectileSpeed": 42,
         "accuracy": 0.85,
         "splashRadius": 0.4,
@@ -658,11 +658,11 @@
     "role": "air",
     "techLevel": 2,
     "cost": {
-      "ore": 300,
+      "ore": 250,
       "metal": 0
     },
     "deliverySec": 15,
-    "hp": 90,
+    "hp": 110,
     "armor": 2,
     "speed": {
       "top": 18,
@@ -673,7 +673,7 @@
     "weapons": [
       {
         "id": "laser",
-        "damage": 12,
+        "damage": 14,
         "range": 14,
         "reloadSec": 1.7,
         "projectileSpeed": 45,
@@ -717,7 +717,7 @@
     "role": "air",
     "techLevel": 2,
     "cost": {
-      "ore": 400,
+      "ore": 360,
       "metal": 0
     },
     "deliverySec": 18,
@@ -732,7 +732,7 @@
     "weapons": [
       {
         "id": "bombs",
-        "damage": 40,
+        "damage": 48,
         "range": 3,
         "reloadSec": 4.0,
         "projectileSpeed": 20,
@@ -776,14 +776,14 @@
     "role": "tank",
     "techLevel": 2,
     "cost": {
-      "ore": 150,
+      "ore": 140,
       "metal": 0
     },
-    "deliverySec": 13,
-    "hp": 180,
+    "deliverySec": 10,
+    "hp": 170,
     "armor": 3,
     "speed": {
-      "top": 10,
+      "top": 12,
       "accel": 6,
       "turnDegPerSec": 110
     },
@@ -791,9 +791,9 @@
     "weapons": [
       {
         "id": "cannon",
-        "damage": 15,
+        "damage": 16,
         "range": 11,
-        "reloadSec": 2.15,
+        "reloadSec": 1.6,
         "projectileSpeed": 42,
         "accuracy": 0.85,
         "splashRadius": 0.4,
@@ -829,10 +829,10 @@
     "role": "air",
     "techLevel": 2,
     "cost": {
-      "ore": 500,
+      "ore": 450,
       "metal": 0
     },
-    "deliverySec": 24,
+    "deliverySec": 20,
     "hp": 260,
     "armor": 4,
     "speed": {
@@ -889,11 +889,11 @@
     "role": "air",
     "techLevel": 2,
     "cost": {
-      "ore": 300,
+      "ore": 250,
       "metal": 0
     },
     "deliverySec": 15,
-    "hp": 90,
+    "hp": 100,
     "armor": 2,
     "speed": {
       "top": 18,
@@ -904,9 +904,9 @@
     "weapons": [
       {
         "id": "lightning",
-        "damage": 12,
+        "damage": 13,
         "range": 14,
-        "reloadSec": 1.7,
+        "reloadSec": 1.5,
         "projectileSpeed": 45,
         "accuracy": 0.9,
         "splashRadius": 0,
@@ -948,7 +948,7 @@
     "role": "air",
     "techLevel": 2,
     "cost": {
-      "ore": 250,
+      "ore": 220,
       "metal": 0
     },
     "deliverySec": 15,
@@ -963,7 +963,7 @@
     "weapons": [
       {
         "id": "lightning",
-        "damage": 26,
+        "damage": 30,
         "range": 9,
         "reloadSec": 1.2,
         "projectileSpeed": 60,
@@ -1007,8 +1007,8 @@
       "ore": 300,
       "metal": 0
     },
-    "deliverySec": 20,
-    "hp": 520,
+    "deliverySec": 17,
+    "hp": 600,
     "armor": 9,
     "speed": {
       "top": 5,
@@ -1019,7 +1019,7 @@
     "weapons": [
       {
         "id": "heavy_cannon",
-        "damage": 70,
+        "damage": 80,
         "range": 13,
         "reloadSec": 3.5,
         "projectileSpeed": 38,
@@ -1058,8 +1058,8 @@
       "ore": 200,
       "metal": 0
     },
-    "deliverySec": 14,
-    "hp": 150,
+    "deliverySec": 12,
+    "hp": 160,
     "armor": 2,
     "speed": {
       "top": 7,
@@ -1070,9 +1070,9 @@
     "weapons": [
       {
         "id": "missile",
-        "damage": 14,
-        "range": 18,
-        "reloadSec": 5.0,
+        "damage": 18,
+        "range": 20,
+        "reloadSec": 4.5,
         "projectileSpeed": 30,
         "accuracy": 0.9,
         "splashRadius": 0.8,
@@ -1108,11 +1108,11 @@
     "role": "artillery",
     "techLevel": 3,
     "cost": {
-      "ore": 400,
+      "ore": 350,
       "metal": 0
     },
-    "deliverySec": 22,
-    "hp": 140,
+    "deliverySec": 18,
+    "hp": 150,
     "armor": 2,
     "speed": {
       "top": 4,
@@ -1123,8 +1123,8 @@
     "weapons": [
       {
         "id": "shell",
-        "damage": 22,
-        "range": 34,
+        "damage": 26,
+        "range": 36,
         "reloadSec": 3.0,
         "projectileSpeed": 25,
         "accuracy": 0.6,
@@ -1201,14 +1201,14 @@
     "role": "tank",
     "techLevel": 3,
     "cost": {
-      "ore": 300,
+      "ore": 280,
       "metal": 0
     },
-    "deliverySec": 20,
+    "deliverySec": 16,
     "hp": 520,
-    "armor": 9,
+    "armor": 8,
     "speed": {
-      "top": 5,
+      "top": 6.5,
       "accel": 2.5,
       "turnDegPerSec": 60
     },
@@ -1216,9 +1216,9 @@
     "weapons": [
       {
         "id": "heavy_cannon",
-        "damage": 70,
-        "range": 13,
-        "reloadSec": 3.5,
+        "damage": 64,
+        "range": 12,
+        "reloadSec": 2.8,
         "projectileSpeed": 38,
         "accuracy": 0.85,
         "splashRadius": 1,
@@ -1252,14 +1252,14 @@
     "role": "tank",
     "techLevel": 2,
     "cost": {
-      "ore": 200,
+      "ore": 190,
       "metal": 0
     },
-    "deliverySec": 14,
+    "deliverySec": 12,
     "hp": 150,
     "armor": 2,
     "speed": {
-      "top": 7,
+      "top": 8,
       "accel": 3.5,
       "turnDegPerSec": 90
     },
@@ -1267,9 +1267,9 @@
     "weapons": [
       {
         "id": "missile",
-        "damage": 14,
+        "damage": 16,
         "range": 18,
-        "reloadSec": 5.0,
+        "reloadSec": 3.9,
         "projectileSpeed": 30,
         "accuracy": 0.9,
         "splashRadius": 0.8,
@@ -1306,14 +1306,14 @@
     "role": "artillery",
     "techLevel": 3,
     "cost": {
-      "ore": 400,
+      "ore": 340,
       "metal": 0
     },
-    "deliverySec": 22,
-    "hp": 140,
+    "deliverySec": 17,
+    "hp": 130,
     "armor": 2,
     "speed": {
-      "top": 4,
+      "top": 5,
       "accel": 2,
       "turnDegPerSec": 60
     },
@@ -1321,12 +1321,12 @@
     "weapons": [
       {
         "id": "shell",
-        "damage": 22,
-        "range": 34,
+        "damage": 28,
+        "range": 32,
         "reloadSec": 3.0,
         "projectileSpeed": 25,
         "accuracy": 0.6,
-        "splashRadius": 3,
+        "splashRadius": 3.5,
         "targets": [
           "ground",
           "structure"

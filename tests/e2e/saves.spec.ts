@@ -72,7 +72,7 @@ test('[SAVE-06] a manual save loads from the title screen, and deleting a slot a
   // Back to the slots from the match: delete it for real.
   await tap(page, 'inGame.pause');
   await waitScreen(page, 'pause');
-  await tap(page, 'pause.load');
+  await tap(page, 'pause.save');
   await waitScreen(page, 'saveSlots');
   await tap(page, 'saveSlots.delete2');
   await tap(page, 'saveSlots.confirmDelete');
@@ -147,9 +147,10 @@ test('[MSN-05] campaign difficulty is chosen, kept and shown; objectives open fr
   // Still paused under the pause card after looking at the objectives.
   await expect.poll(async () => page.evaluate(() => window.__TC_TEST__?.isSimPaused() ?? false)).toBe(true);
 
-  // A mission's pause menu has all eight entries in two columns of four rows, on screen at 915x412.
+  // A mission's pause menu has all seven entries (Save and Load are now one "Save / Load" entry)
+  // in two columns of four rows, on screen at 915x412.
   const items = page.locator('.pause-card button.pause-item');
-  await expect(items).toHaveCount(8);
+  await expect(items).toHaveCount(7);
   const boxes = await items.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON() as DOMRect));
   const rows = new Set(boxes.map((box) => Math.round(box.top)));
   expect(rows.size).toBe(4);

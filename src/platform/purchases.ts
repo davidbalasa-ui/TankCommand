@@ -97,8 +97,11 @@ const preferencesFlag: FlagStore = {
  *
  * In the Android app `isUnlocked()` answers from a flag cached in Preferences, so it works offline
  * and at once; `init()` loads that flag and then asks Google Play (restore) in the background, so a
- * purchase made on another device, or a refund, is picked up at the next start. Only an answer
- * from Play changes the flag: when Play cannot be reached the cached flag stands.
+ * purchase made on another device is picked up at the next start, and `recheck()` asks again when
+ * the app comes back to the front while still locked (a pending payment that went through, a
+ * promo code redeemed in the Play Store). Play can only unlock: an answer that lists nothing
+ * (another account signed in to the Play Store, Play's data cleared, a new phone not yet synced)
+ * never takes the unlock away from a player who has it, and neither does a failed query.
  *
  * On the web everything is unlocked (the web build is the free demo and test site). The test hook
  * can override the state on any platform to exercise the locked screens.
@@ -111,6 +114,7 @@ export class PurchaseService {
   private testOverride: boolean | null = null;
   private cachedPrice: string | null = null;
   private readonly listeners = new Set<() => void>();
+  private lastRecheckAt = -Infinity;
   /** Store calls run one after another: the billing client does not take concurrent calls. */
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -131,6 +135,18 @@ export class PurchaseService {
       // No stored flag: stays locked until Play answers.
     }
     void this.serial(() => this.refresh());
+  }
+
+  /**
+   * Asks Play again while the game is locked (at most every 20 s): the app came back to the front,
+   * maybe from finishing a pending payment or redeeming a code. Does nothing once unlocked.
+   */
+  recheck(now = Date.now()): Promise<void> {
+    if (!this.isNative || this.unlocked || now - this.lastRecheckAt < 20_000) {
+      return Promise.resolve();
+    }
+    this.lastRecheckAt = now;
+    return this.serial(() => this.refresh()).then(() => undefined);
   }
 
   isUnlocked(): boolean {
@@ -232,10 +248,15 @@ export class PurchaseService {
         message: 'Google Play could not be reached, so nothing changed. Try again when you are online.',
       };
     }
-    await this.setUnlocked(owned);
-    return owned
-      ? { status: 'unlocked', message: 'Purchase restored. The full game is unlocked.' }
-      : { status: 'notOwned', message: 'No full game purchase was found for this Google account.' };
+    if (owned) {
+      await this.setUnlocked(true);
+      return { status: 'unlocked', message: 'Purchase restored. The full game is unlocked.' };
+    }
+    if (this.unlocked) {
+      // An empty answer is not proof of a refund (wrong account, Play data cleared): keep it.
+      return { status: 'unlocked', message: 'Google Play did not list the purchase on this account, but your full game stays unlocked.' };
+    }
+    return { status: 'notOwned', message: 'No full game purchase was found for this Google account.' };
   }
 
   private serial<T>(job: () => Promise<T>): Promise<T> {

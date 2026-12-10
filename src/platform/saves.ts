@@ -93,7 +93,16 @@ export function decodeSave(text: string): DecodeSaveResult {
       return { ok: false, reason: 'incompatible' };
     }
 
+    // The checksum was taken over the payload as written, so check it before any migration.
     let payload: unknown = parsed.payload;
+    const checksum = parsed.checksum;
+    if (typeof checksum !== 'string') {
+      return { ok: false, reason: 'corrupt' };
+    }
+    if (fnv1aHex(canonicalJson(payload)) !== checksum) {
+      return { ok: false, reason: 'checksum' };
+    }
+
     let version = schema;
     while (version < CURRENT_SAVE_SCHEMA) {
       const migrate = migrations[version];
@@ -102,14 +111,6 @@ export function decodeSave(text: string): DecodeSaveResult {
       }
       payload = migrate(payload);
       version += 1;
-    }
-
-    const checksum = parsed.checksum;
-    if (typeof checksum !== 'string') {
-      return { ok: false, reason: 'corrupt' };
-    }
-    if (fnv1aHex(canonicalJson(payload)) !== checksum) {
-      return { ok: false, reason: 'checksum' };
     }
 
     const world = payloadToWorld(payload);
@@ -153,7 +154,7 @@ export class SaveManager {
   private readonly now: () => Date;
   private readonly bytes = new Map<string, number>();
   private totalBytes = 0;
-  private loaded = false;
+  private loading: Promise<void> | null = null;
   private autoCursor = 0;
   private lastAutoSlot: string | null = null;
 
@@ -185,7 +186,13 @@ export class SaveManager {
   }
 
   async load(slot: string): Promise<LoadSaveResult> {
-    const text = await this.kv.get(this.key(slot));
+    let text: string | null;
+    try {
+      text = await this.kv.get(this.key(slot));
+    } catch {
+      // The file is there but cannot be read.
+      return { status: 'corrupt' };
+    }
     if (text === null) {
       return { status: 'missing' };
     }
@@ -292,23 +299,36 @@ export class SaveManager {
     return `save:${slot}`;
   }
 
-  private async ensureLoaded(): Promise<void> {
-    if (this.loaded) {
-      return;
-    }
-    this.loaded = true;
+  /** Reads the sizes once; callers during that read wait for the same read. */
+  private ensureLoaded(): Promise<void> {
+    this.loading ??= this.readSizes();
+    return this.loading;
+  }
+
+  private async readSizes(): Promise<void> {
     this.totalBytes = 0;
     this.bytes.clear();
     const keys = await this.kv.keys();
     for (const key of keys) {
-      const text = await this.kv.get(key);
+      let text: string | null;
+      try {
+        text = await this.kv.get(key);
+      } catch {
+        // An unreadable file: it shows as corrupt when loaded; its size is unknown.
+        continue;
+      }
       if (text !== null) {
         const size = byteLength(text);
         this.bytes.set(key, size);
         this.totalBytes += size;
       }
     }
-    const cursorText = await this.kv.get(AUTO_CURSOR_KEY);
+    let cursorText: string | null = null;
+    try {
+      cursorText = await this.kv.get(AUTO_CURSOR_KEY);
+    } catch {
+      cursorText = null;
+    }
     if (cursorText !== null) {
       const cursor = Number(cursorText);
       if (Number.isInteger(cursor) && cursor >= 0 && cursor < 3) {

@@ -591,7 +591,8 @@ test('[INP-04] camera pan, zoom, rotate and edge clamping work', async ({ page }
     return;
   }
 
-  await page.keyboard.down('a');
+  // A arms Attack now (S is Stop), so the left arrow pans left.
+  await page.keyboard.down('ArrowLeft');
   await page.keyboard.down('w');
   await expect
     .poll(
@@ -602,7 +603,7 @@ test('[INP-04] camera pan, zoom, rotate and edge clamping work', async ({ page }
       { intervals: [100, 250], timeout: 20_000 },
     )
     .toBeLessThanOrEqual(0.5);
-  await page.keyboard.up('a');
+  await page.keyboard.up('ArrowLeft');
   await page.keyboard.up('w');
   const clamped = await camera(page);
   expect(clamped.targetX).toBeGreaterThanOrEqual(-80);

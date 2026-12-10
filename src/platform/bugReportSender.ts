@@ -35,7 +35,11 @@ export interface BugReportPayload {
 
 export type SendFailure = 'offline' | 'notConfigured' | 'rateLimited' | 'rejected' | 'server' | 'unreachable';
 
-export type SendResult = { ok: true } | { ok: false; reason: SendFailure };
+/**
+ * `saveAttached`: what the server says became of a save that was sent (true: it is in the issue,
+ * false: it was too big even compressed). Undefined when no save was sent or the server did not say.
+ */
+export type SendResult = { ok: true; saveAttached?: boolean } | { ok: false; reason: SendFailure };
 
 export interface SendOptions {
   fetch?: typeof fetch;
@@ -47,7 +51,7 @@ export interface SendOptions {
 /** Why a report was not sent, in the player's terms. */
 export const SEND_FAILURE_TEXT: Record<SendFailure, string> = {
   offline: 'you are offline',
-  notConfigured: 'the report server is not set up yet',
+  notConfigured: 'reports cannot be sent from this version',
   rateLimited: 'too many reports were sent from this connection; try again later',
   rejected: 'the report server did not accept it',
   server: 'the report server had a problem',
@@ -108,7 +112,13 @@ export async function sendBugReport(payload: BugReportPayload, options: SendOpti
       credentials: 'omit',
     });
     if (response.ok) {
-      return { ok: true };
+      let saveAttached: unknown;
+      try {
+        saveAttached = ((await response.json()) as { saveAttached?: unknown }).saveAttached;
+      } catch {
+        saveAttached = undefined;
+      }
+      return typeof saveAttached === 'boolean' ? { ok: true, saveAttached } : { ok: true };
     }
     if (response.status === 503) {
       return { ok: false, reason: 'notConfigured' };

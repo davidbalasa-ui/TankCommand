@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 const chromiumPath = process.env.PW_CHROMIUM_PATH;
-const BASE_URL = 'http://127.0.0.1:4173';
+const BASE_URL = process.env.PW_BASE_URL ?? 'http://127.0.0.1:4173';
 
 export default defineConfig({
   testDir: './tests/e2e',

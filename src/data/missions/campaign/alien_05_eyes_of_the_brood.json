@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 5,
   "title": "Eyes of the Brood",
-  "briefing": "Three Terran listening posts hide in these hills, telling the colonies where we feed. A Seer can see them from far off. Find and destroy all three.",
+  "briefing": "Three Terran listening posts hide in these hills, and their next convoy passes in twelve minutes. Destroy all three before it does. A Seer can see them from far off.",
   "mapId": "map.c_blind_ridge",
   "sides": [
     {
@@ -39,85 +39,82 @@
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -60.0,
-      "z": 52.0,
-      "heading": -0.7
+      "x": 50.0,
+      "z": -42.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -56.0,
-      "z": 52.0,
-      "heading": -0.7
+      "x": 54.0,
+      "z": -42.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -60.0,
-      "z": 56.0,
-      "heading": -0.7
+      "x": 50.0,
+      "z": -38.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -56.0,
-      "z": 56.0,
-      "heading": -0.7
+      "x": 54.0,
+      "z": -38.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.radar",
-      "x": -64,
-      "z": 60,
-      "heading": -0.7
+      "x": 58,
+      "z": -46,
+      "heading": 2.4
     },
     {
       "side": 1,
       "unitType": "unit.alien.ore_miner",
-      "x": -72,
-      "z": 64,
+      "x": 70,
+      "z": -52,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.tug",
-      "x": -68,
-      "z": 68,
+      "x": 66,
+      "z": -58,
       "heading": 0.0
     },
     {
       "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": -53,
-      "z": -53,
-      "heading": 0.0
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 67,
-      "z": -45,
-      "heading": 0.0
-    },
-    {
-      "side": 2,
-      "unitType": "unit.human.light_tank",
-      "x": 63,
-      "z": 57,
+      "unitType": "unit.human.heavy_tank",
+      "x": -60,
+      "z": 56,
       "heading": 0.0
     },
     {
       "side": 2,
       "unitType": "unit.human.scout",
-      "x": 57,
-      "z": -45,
+      "x": -52,
+      "z": -54,
       "heading": 0.0
     },
     {
       "side": 2,
       "unitType": "unit.human.scout",
-      "x": 53,
-      "z": 57,
+      "x": -62,
+      "z": -52,
+      "heading": 0.0
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": 52,
+      "z": 46,
       "heading": 0.0
     }
   ],
@@ -125,6 +122,12 @@
     {
       "side": 1,
       "structureType": "structure.alien.landing_pad",
+      "x": 62,
+      "z": -50
+    },
+    {
+      "side": 2,
+      "structureType": "structure.human.radar",
       "x": -66,
       "z": 62
     },
@@ -137,20 +140,20 @@
     {
       "side": 2,
       "structureType": "structure.human.radar",
-      "x": 62,
-      "z": -50
+      "x": 58,
+      "z": 52
     },
     {
       "side": 2,
-      "structureType": "structure.human.radar",
-      "x": 58,
-      "z": 52
+      "structureType": "structure.human.turret",
+      "x": 48,
+      "z": 50
     }
   ],
   "objectives": [
     {
       "id": "posts",
-      "text": "Destroy the three hidden posts",
+      "text": "Destroy the three listening posts within 12 minutes",
       "kind": "primary"
     }
   ],
@@ -165,17 +168,41 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "Send the Seer ahead of the Lumens. It sees far beyond their reach."
+          "text": "Three Terran ears hide in these hills. Twelve minutes until their convoy."
         }
       ]
     },
     {
-      "id": "patrol",
+      "id": "hint4",
       "when": {
         "t": "time",
-        "tick": 4800
+        "tick": 80
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Send the Seer ahead. It sees far beyond the Lumens."
+        }
+      ]
+    },
+    {
+      "id": "post1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.human.radar",
+          "count": 3
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "One ear torn off! They will send hunters."
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -183,14 +210,61 @@
           "count": 2,
           "x": 0,
           "z": 0,
-          "tag": "patrol"
+          "tag": "hunters"
         },
         {
           "t": "aiOrder",
-          "tag": "patrol",
+          "tag": "hunters",
           "mode": "attack",
-          "x": -66,
-          "z": 62
+          "x": 62,
+          "z": -50
+        }
+      ]
+    },
+    {
+      "id": "post2",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.human.radar",
+          "count": 2
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Two are deaf. One listens still."
+        }
+      ]
+    },
+    {
+      "id": "r360",
+      "when": {
+        "t": "time",
+        "tick": 7200
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Six minutes left. The convoy is loading."
+        }
+      ]
+    },
+    {
+      "id": "r600",
+      "when": {
+        "t": "time",
+        "tick": 12000
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "Two minutes, little one!"
         }
       ]
     },
@@ -203,15 +277,37 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "All three are deaf. The convoy rolls blind."
+        },
+        {
           "t": "setObjective",
           "id": "posts",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 3
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Lumen falls. Stay behind the Seer!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1500,
+  "timeLimitSec": 720,
+  "debrief": "Their convoy rolled blind and the brood fed well. Now the Aegis is ready to break their checkpoint on the road.",
   "relations": [
     {
       "a": 1,

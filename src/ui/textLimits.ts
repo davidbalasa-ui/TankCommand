@@ -15,7 +15,7 @@ export const HINT_WORD_LIMITS = {
 } as const;
 
 /** The one-time selection hint bubble. */
-export const SELECT_HINT_TEXT = 'Double-tap a unit to pick all of its kind. Hold, then drag, for a box. Or turn on Select.';
+export const SELECT_HINT_TEXT = 'To pick a group: hold a finger until the ring fills, then drag a box.';
 
 export type HintTextKind = keyof typeof HINT_WORD_LIMITS;
 

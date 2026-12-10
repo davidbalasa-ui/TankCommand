@@ -48,6 +48,8 @@ test('[LAY-01] orders show in the top queue strip; tapping one cancels it and Un
   await expect(tile).toBeVisible();
   const box = await tile.boundingBox();
   expect(box?.y ?? 999).toBeLessThan(60);
+  // The first tap asks ("Cancel?"), the second cancels.
+  await page.touchscreen.tap(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await page.touchscreen.tap(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await expect.poll(queued).toBe(false);
   // Undo lasts 3 s; slow software frames can eat that, so it is pressed from the page itself, straight
@@ -158,8 +160,8 @@ test('[LAY-04] select mode: a tap adds or removes a unit and a one-finger drag d
   await expect.poll(async () => page.evaluate(() => window.__TC_TEST__?.selection() ?? [])).toEqual([b.id]);
 
   // A one-finger drag round both draws a box instead of moving the camera.
+  // (The selection is left as it is: clearing it now ends Select mode on purpose.)
   const camera = await page.evaluate(() => window.__TC_TEST__?.camera() ?? null);
-  await page.evaluate(() => window.__TC_TEST__?.setSelection([]));
   const left = Math.min(pa.x, pb.x) - 30;
   const right = Math.max(pa.x, pb.x) + 30;
   const top = Math.min(pa.y, pb.y) - 30;

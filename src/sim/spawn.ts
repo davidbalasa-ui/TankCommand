@@ -1,6 +1,7 @@
 import { clampToMap, heightAt, isBlockedAt } from './map';
 import { canStand } from './motion';
 import { padLayout, padQueueSpot } from './pad';
+import { cellState } from './vision';
 import {
   DROP_SPAWN_RADIUS,
   DROP_SPAWN_TRIES,
@@ -30,7 +31,9 @@ export type PlacementReason =
   | 'steep'
   | 'rubble'
   | 'needsMetalDeposit'
-  | 'padLane';
+  | 'padLane'
+  | 'unexplored'
+  | 'tooFar';
 
 export interface PlacementResult {
   valid: boolean;
@@ -140,9 +143,21 @@ export function addStructure(world: WorldState, start: StartStructure): Structur
   return structure;
 }
 
+/** A landing-pad kit must go down on explored ground within this distance of something the side owns. */
+export const PAD_KIT_REACH = 40;
+
+function nearOwnHoldings(world: WorldState, owner: PlayerId, x: number, z: number, reach: number): boolean {
+  return (
+    world.units.some((unit) => unit.hp > 0 && unit.owner === owner && Math.hypot(unit.x - x, unit.z - z) <= reach) ||
+    world.structures.some(
+      (structure) => structure.hp > 0 && structure.owner === owner && Math.hypot(structure.x - x, structure.z - z) <= reach,
+    )
+  );
+}
+
 export function placementValidity(
   world: WorldState,
-  _owner: PlayerId,
+  owner: PlayerId,
   type: SimStructureType,
   x: number,
   z: number,
@@ -262,6 +277,17 @@ export function placementValidity(
 
   if (type.buildOnMetalDeposit && metalDepositId === null) {
     return { valid: false, reason: 'needsMetalDeposit', depositId: null };
+  }
+
+  // Landing pads are placed from a kit, anywhere on the map: only on ground the side has explored,
+  // and near something it already has there (no pad dropped next to the enemy's in the dark).
+  if (type.kind === 'pad') {
+    if (cellState(world, owner, x, z) === 0) {
+      return { valid: false, reason: 'unexplored', depositId: null };
+    }
+    if (!nearOwnHoldings(world, owner, x, z, PAD_KIT_REACH)) {
+      return { valid: false, reason: 'tooFar', depositId: null };
+    }
   }
 
   return { valid: true, reason: 'ok', depositId: metalDepositId };

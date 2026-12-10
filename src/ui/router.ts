@@ -1,5 +1,7 @@
 import type { WorldState } from '../sim/types';
 import type { GameApi } from '../game/api';
+import type { Medal } from '../platform/medals';
+import type { SkirmishMapRecord, SkirmishOutcome } from '../platform/skirmishRecords';
 
 export type ScreenId =
   | 'title'
@@ -42,6 +44,14 @@ export interface DropQueueView {
   remainingSec: number;
   totalSec: number;
   progress: number;
+  /** The pad this order comes down on (each pad is its own production line). */
+  padId?: number;
+  /** 1-based number of that pad among the player's pads, for the tile badge when there are several. */
+  padNumber?: number;
+  /** Waiting behind another order on the same pad (its own clock has not started). */
+  waiting?: boolean;
+  /** Seconds until it lands, counting the orders ahead of it on its pad. */
+  etaSec?: number;
 }
 
 export interface KitView {
@@ -122,6 +132,8 @@ export interface MissionListItem {
   bestDifficulty?: CampaignDifficulty;
   /** Part of the full game and not yet unlocked: tapping opens the unlock screen. */
   fullGame?: boolean;
+  /** The medal won (from best time and hardest difficulty), absent before a win. */
+  medal?: Medal;
 }
 
 export interface BriefingView {
@@ -181,6 +193,15 @@ export interface ResultView {
   epilogue: string | null;
   /** The difficulty a mission was played on. */
   difficulty?: CampaignDifficulty;
+  /** A won mission's medal, and whether this win earned a better one. */
+  medal?: Medal | null;
+  newMedal?: boolean;
+  /** A finished skirmish: its map's record with this match in, and what it beat. */
+  skirmishRecord?: SkirmishOutcome | null;
+  /** The mission's closing line, shown on a win when it has one. */
+  debrief?: string | null;
+  /** The par time of a mission (the same one its medal uses), for the quick-win star. */
+  parSec?: number;
 }
 
 export interface HudSnapshot {
@@ -216,6 +237,8 @@ export interface HudHandle {
   refresh(): void;
   /** The player tapped one of their structures: pad opens Build, others open Base. */
   openForStructure?(structure: { id: number; owner: number; kind: string }): boolean;
+  /** A tap on open ground: an open Build or Base drawer closes. */
+  closeDrawers?(): void;
   dispose(): void;
 }
 
@@ -294,6 +317,8 @@ export interface ScreenContext {
   /** Restart / Retry / Play again can rebuild the match (false for an old skirmish save). */
   canRestart?: () => boolean;
   getSkirmishConfig?: () => SkirmishConfig;
+  /** Wins, fastest win and streak on one skirmish map (null before the first match there). */
+  getSkirmishRecord?: (mapId: string) => SkirmishMapRecord | null;
   setSkirmishConfig?: (config: SkirmishConfig) => void;
   /** `fullGame` marks a map that needs the full game unlock (not yet bought). */
   getSkirmishMaps?: () => Array<{ id: string; name: string; preview?: BriefingView['map']; fullGame?: boolean }>;
@@ -347,7 +372,8 @@ const OVERLAY_IDS = new Set<ScreenId>([
 ]);
 
 const ALLOWED: Record<ScreenId, readonly ScreenId[]> = {
-  title: ['campaignSelect', 'skirmishSetup', 'settings', 'credits', 'help', 'saveSlots'],
+  // briefing: "Play training" on a first launch; loading: Quick battle.
+  title: ['campaignSelect', 'skirmishSetup', 'settings', 'credits', 'help', 'saveSlots', 'briefing', 'loading'],
   campaignSelect: ['title', 'missionSelect'],
   missionSelect: ['campaignSelect', 'briefing', 'unlock'],
   briefing: ['missionSelect', 'loading'],
@@ -426,6 +452,12 @@ export class ScreenRouter {
     }
 
     const overlay = this.isOverlayTarget(id, current);
+    // The match ended: results take over from any overlay on top of it (pause, objectives...),
+    // so the end of a match can never be skipped.
+    if (id === 'results' && this.base?.id === 'inGame') {
+      this.mountBase(id);
+      return;
+    }
     if (!this.canGo(current, id)) {
       this.reject(id);
       return;

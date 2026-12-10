@@ -57,42 +57,48 @@
       "unitType": "unit.alien.saucer",
       "x": -68,
       "z": 68,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.saucer",
       "x": -66,
       "z": 72,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.saucer",
       "x": -70,
       "z": 64,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": -60.0,
       "z": 58.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": -56.0,
       "z": 58.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": -60.0,
       "z": 62.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -180,7 +186,7 @@
   "objectives": [
     {
       "id": "column",
-      "text": "Destroy the tank column",
+      "text": "Destroy the tank column before it reaches the western pass",
       "kind": "primary"
     }
   ],
@@ -195,7 +201,28 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "Discs fly over the column and burn it. The Javelin missile tank can shoot back: kill it first."
+          "text": "Burn the column before the pass. Kill their Javelin first."
+        },
+        {
+          "t": "revealArea",
+          "x": -80,
+          "z": -40,
+          "radius": 14,
+          "forSec": 60
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Discs must fly right over the column to burn it. Launch them from the Aerie."
         }
       ]
     },
@@ -264,6 +291,53 @@
       ]
     },
     {
+      "id": "r250",
+      "when": {
+        "t": "time",
+        "tick": 5000
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "They turn west. The pass is close now."
+        }
+      ]
+    },
+    {
+      "id": "javelin",
+      "when": {
+        "t": "unitsAlive",
+        "side": 2,
+        "unitType": "unit.human.missile_tank",
+        "op": "<=",
+        "count": 0
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Their Javelin is scrap. The sky is safe."
+        }
+      ]
+    },
+    {
+      "id": "half",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "column",
+        "op": "<=",
+        "count": 3
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Half the column burns!"
+        }
+      ]
+    },
+    {
       "id": "escaped",
       "when": {
         "t": "unitEscorted",
@@ -292,15 +366,36 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "Nothing left of the column but smoke."
+        },
+        {
           "t": "setObjective",
           "id": "column",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 5
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Disc falls! Mind their missiles!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 900,
+  "debrief": "The column burned on the plain. The Coalition calls to orbit through a relay south-west of the nest, and it must fall.",
   "relations": [
     {
       "a": 1,

@@ -50,7 +50,13 @@ export function loadResearchSides(input: unknown, structures: unknown): Research
   const sides: ResearchSideState[] = Array.isArray(input)
     ? (input as Array<Partial<ResearchSideState> & { player: PlayerId }>).map((side) => ({
         player: side.player,
-        done: convertResearchIds(Array.isArray(side.done) ? side.done : []),
+        // Only saves from before the step-4 tree (no queue field) use the old ids. Converting a
+        // current save would turn its 'aviation' into aviation + a free Hover Drive.
+        done: Array.isArray(side.done)
+          ? Array.isArray(side.queue)
+            ? [...side.done]
+            : convertResearchIds(side.done)
+          : [],
         active: side.active ? { ...side.active } : null,
         queue: Array.isArray(side.queue) ? [...side.queue] : [],
       }))

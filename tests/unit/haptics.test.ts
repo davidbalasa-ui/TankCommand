@@ -49,16 +49,29 @@ function services(haptics: HapticsService, settings = new SettingsStore(null)): 
 }
 
 describe('[HAP-01] haptics through the official plugin', () => {
-  it('[HAP-01] selection, orders and alerts vibrate in the app', async () => {
+  it('[HAP-01] selection and orders tick, routine alerts stay silent', async () => {
     const fake = new FakeHaptics();
     const haptics = new HapticsService(true, { backend: fake, isNative: () => true });
     await haptics.selection();
     await haptics.order();
     await haptics.alert();
+    expect(fake.calls).toEqual([`impact:${ImpactStyle.Light}`, `impact:${ImpactStyle.Medium}`]);
+  });
+
+  it('[HAP-01] a falling structure thumps (heavy for your own), once per burst; a win buzzes success', async () => {
+    const fake = new FakeHaptics();
+    let now = 1000;
+    const haptics = new HapticsService(true, { backend: fake, isNative: () => true, now: () => now });
+    await haptics.structureFell(true);
+    now += 100;
+    await haptics.structureFell(false);
+    now += 1000;
+    await haptics.structureFell(false);
+    await haptics.success();
     expect(fake.calls).toEqual([
-      `impact:${ImpactStyle.Light}`,
+      `impact:${ImpactStyle.Heavy}`,
       `impact:${ImpactStyle.Medium}`,
-      `notification:${NotificationType.Warning}`,
+      `notification:${NotificationType.Success}`,
     ]);
   });
 
@@ -79,7 +92,7 @@ describe('[HAP-01] haptics through the official plugin', () => {
     await expect(haptics.alert()).resolves.toBeUndefined();
   });
 
-  it('[HAP-01] the game wires selection, order and alert events to haptics, and the setting turns them off', async () => {
+  it('[HAP-01] the game wires selection and order events to haptics (not alerts), and the setting turns them off', async () => {
     const fake = new FakeHaptics();
     const game = services(new HapticsService(true, { backend: fake, isNative: () => true }));
     game.playSound({ type: 'selection' });
@@ -89,7 +102,7 @@ describe('[HAP-01] haptics through the official plugin', () => {
     await Promise.resolve();
     expect(fake.calls).toContain(`impact:${ImpactStyle.Light}`);
     expect(fake.calls).toContain(`impact:${ImpactStyle.Medium}`);
-    expect(fake.calls).toContain(`notification:${NotificationType.Warning}`);
+    expect(fake.calls).not.toContain(`notification:${NotificationType.Warning}`);
 
     fake.calls.length = 0;
     game.setSetting('haptics', false);

@@ -338,7 +338,8 @@ export interface MissionMarker {
 
 /**
  * Areas the player is meant to reach: every areaEntered (for the player's side), unitEscorted or
- * placed structureBuilt condition in a trigger that hasn't fired yet. Conditions under `not`, and triggers that lose the
+ * placed structureBuilt condition in a trigger that hasn't fired yet and that wins the mission or
+ * completes an objective now on the list. Conditions under `not`, and triggers that lose the
  * mission or fail an objective, are skipped because they describe places to avoid. An `and` that also waits for an
  * objective not yet done is a later step, so its rings stay hidden until that objective is done. Read-only; the
  * renderer and minimap draw these as goal rings.
@@ -372,10 +373,16 @@ export function missionMarkers(mission: MissionState | null): MissionMarker[] {
       }
     }
   };
+  const active = new Set(mission.objectives.filter((o) => o.status === 'active').map((o) => o.id));
   for (const trigger of mission.def.triggers) {
-    // A trigger that loses the mission or fails an objective marks a place to avoid, not a goal.
+    // Only places that finish something the player can see: a trigger that wins the mission or
+    // completes an objective on the list. A trap, an ambush (spawn on entry) or a later step is
+    // not drawn as a goal ring.
     const bad = trigger.do.some((a) => a.t === 'lose' || (a.t === 'setObjective' && a.status === 'failed'));
-    if (!mission.fired.includes(trigger.id) && !bad) {
+    const goal = trigger.do.some(
+      (a) => a.t === 'win' || (a.t === 'setObjective' && a.status === 'done' && active.has(a.id)),
+    );
+    if (!mission.fired.includes(trigger.id) && !bad && goal) {
       visit(trigger.when);
     }
   }

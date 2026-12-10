@@ -58,63 +58,72 @@
       "unitType": "unit.alien.light_tank",
       "x": 64.0,
       "z": -70.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": 68.0,
       "z": -70.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": 64.0,
       "z": -66.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": 68.0,
       "z": -66.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
       "x": 54.0,
       "z": -80.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
       "x": 58.0,
       "z": -80.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
       "x": 54.0,
       "z": -76.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.artillery",
       "x": 70.0,
       "z": -60.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.artillery",
       "x": 74.0,
       "z": -60.0,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -253,6 +262,75 @@
       ]
     },
     {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Keep a Lumen ahead of the Sunfalls to spot the guns for them."
+        }
+      ]
+    },
+    {
+      "id": "rContact",
+      "when": {
+        "t": "areaEntered",
+        "side": 2,
+        "x": 82,
+        "z": -82,
+        "radius": 40
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Coalition tanks at the nest!"
+        }
+      ]
+    },
+    {
+      "id": "gun1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.human.turret",
+          "count": 6
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "The first gun is rubble!"
+        }
+      ]
+    },
+    {
+      "id": "gun3",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.human.turret",
+          "count": 3
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Half the ring is down. Keep breaking it."
+        }
+      ]
+    },
+    {
       "id": "walls",
       "when": {
         "t": "allDestroyed",
@@ -260,6 +338,11 @@
         "unitType": "structure.human.turret"
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "The walls are down! The citadel is naked!"
+        },
         {
           "t": "setObjective",
           "id": "walls",
@@ -280,10 +363,26 @@
           "reason": "padLost"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 8
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Lumen falls at the wall!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 2100,
+  "debrief": "The walls are down. Two radar towers still carry the citadel's commands; silence them, and Vesper falls.",
   "relations": [
     {
       "a": 1,

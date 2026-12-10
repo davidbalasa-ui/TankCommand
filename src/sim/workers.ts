@@ -11,6 +11,7 @@ import {
   WAYPOINT_REACHED,
 } from './tuning';
 import { isHostile } from './diplomacy';
+import { canSeePoint } from './vision';
 import { approach, canStand, computePath, followPath } from './motion';
 import {
   addAlert,
@@ -18,7 +19,6 @@ import {
   creditMetal,
   creditOre,
   findDeposit,
-  minerAtDeposit,
   minerDiggingStep,
   nearestPad,
   structureTypeOf,
@@ -39,6 +39,7 @@ import {
 import type {
   DepositState,
   LooseCanister,
+  Point,
   SimUnitType,
   StructureState,
   UnitState,
@@ -47,6 +48,20 @@ import type {
 } from './types';
 
 const DT = 1 / SIM_TICK_HZ;
+
+/** Dig slots round each ore deposit: this many miners can work one deposit at once. */
+export const DIG_SLOTS = 3;
+/** Slots sit on a ring this far from the deposit's centre (miners are about 1.8 m in radius). */
+const DIG_SLOT_RADIUS = 2.4;
+/** A miner starts digging this close to its slot, and keeps digging while it is pushed less than KEEP off it. */
+const DIG_SLOT_REACH = 1;
+const DIG_SLOT_KEEP = 2.5;
+/** An idle miner, or one whose deposit ran out, looks for ore this far away. */
+export const AUTO_MINE_RANGE = 60;
+/** How often (ticks) a miner with nowhere to dig looks again. */
+const MINER_RETRY_TICKS = 20;
+/** A worker pulled off its job by a move or stop goes back to work after standing idle this long. */
+const WORKER_RESUME_TICKS = 3 * SIM_TICK_HZ;
 
 function stopMoving(unit: UnitState, type: SimUnitType): void {
   unit.path = [];
@@ -239,15 +254,143 @@ function pickDock(world: WorldState, pad: StructureState, layout: PadLayout, uni
   return best;
 }
 
+/** Where dig slot `index` of a deposit is (its centre, if the ring spot is on blocked ground). */
+export function digSlot(world: WorldState, deposit: DepositState, index: number): Point {
+  const angle = Math.PI / 2 + (index * Math.PI * 2) / DIG_SLOTS;
+  const x = deposit.x + Math.cos(angle) * DIG_SLOT_RADIUS;
+  const z = deposit.z + Math.sin(angle) * DIG_SLOT_RADIUS;
+  return canStand(world, x, z) ? { x, z } : { x: deposit.x, z: deposit.z };
+}
+
+function slotTaken(world: WorldState, deposit: DepositState, index: number, self: UnitState): boolean {
+  return world.units.some(
+    (other) =>
+      other !== self &&
+      other.hp > 0 &&
+      other.job?.kind === 'oreMiner' &&
+      !other.job.paused &&
+      other.job.targetId === deposit.id &&
+      other.job.slot === index &&
+      (other.job.stage === 'toDeposit' || other.job.stage === 'digging'),
+  );
+}
+
+/** The free dig slot nearest the miner, or null when every slot is worked. */
+function freeSlot(world: WorldState, deposit: DepositState, unit: UnitState): number | null {
+  let best: number | null = null;
+  let bestDistance = Infinity;
+  for (let index = 0; index < DIG_SLOTS; index += 1) {
+    if (slotTaken(world, deposit, index, unit)) {
+      continue;
+    }
+    const spot = digSlot(world, deposit, index);
+    const distance = Math.hypot(spot.x - unit.x, spot.z - unit.z);
+    if (distance < bestDistance - 1e-9) {
+      best = index;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/** The nearest ore deposit within AUTO_MINE_RANGE with ore left and a free dig slot. */
+function findDigSite(world: WorldState, unit: UnitState): { deposit: DepositState; slot: number } | null {
+  let best: { deposit: DepositState; slot: number } | null = null;
+  let bestDistance = Infinity;
+  for (const deposit of world.deposits) {
+    if (deposit.kind !== 'ore' || deposit.amount < 1) {
+      continue;
+    }
+    const distance = Math.hypot(deposit.x - unit.x, deposit.z - unit.z);
+    if (distance > AUTO_MINE_RANGE || distance >= bestDistance - 1e-9) {
+      continue;
+    }
+    const slot = freeSlot(world, deposit, unit);
+    if (slot !== null) {
+      best = { deposit, slot };
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+function newMinerJob(deposit: DepositState, slot: number, load: number): WorkerJob {
+  return { kind: 'oreMiner', targetId: deposit.id, slot, stage: 'toDeposit', load, progress: 0, reportedEmpty: false };
+}
+
+/**
+ * The player has a worker do something else (move, stop, hold): it keeps its job and load but
+ * leaves any line it stood in, and obeys orders until it goes back to work (updateWorkers).
+ */
+export function pauseWorkerJob(unit: UnitState): void {
+  const job = unit.job;
+  if (!job) {
+    return;
+  }
+  if (!job.paused) {
+    leaveLine(job);
+    job.slot = undefined;
+    job.paused = true;
+    if (job.kind === 'oreMiner') {
+      job.stage = 'toDeposit';
+    } else {
+      job.stage = job.load > 0 ? 'toPad' : 'waiting';
+    }
+  }
+  job.pausedTicks = 0;
+}
+
+/** A paused worker that has stood idle long enough (and is not holding) goes back to work. */
+function updatePausedWorker(world: WorldState, unit: UnitState, job: WorkerJob): void {
+  if (unit.stance === 'hold' || unit.order.kind !== 'idle' || unit.path.length > 0) {
+    job.pausedTicks = 0;
+    return;
+  }
+  job.pausedTicks = (job.pausedTicks ?? 0) + 1;
+  if (job.pausedTicks < WORKER_RESUME_TICKS) {
+    return;
+  }
+  job.paused = undefined;
+  job.pausedTicks = undefined;
+  if (job.kind === 'oreMiner') {
+    // Back to work where it now stands: the nearest deposit with room.
+    const site = findDigSite(world, unit);
+    if (site) {
+      job.targetId = site.deposit.id;
+      job.slot = site.slot;
+      job.stage = 'toDeposit';
+      job.reportedEmpty = false;
+    } else {
+      job.stage = 'waiting';
+    }
+  } else if (job.load <= 0) {
+    job.stage = 'waiting';
+    retargetTug(world, unit, job);
+  }
+}
+
 export function updateWorkers(world: WorldState): void {
   for (const unit of world.units) {
     if (unit.hp <= 0) {
       continue;
     }
     const type = world.unitTypes.get(unit.typeId);
+    if (unit.job?.paused) {
+      updatePausedWorker(world, unit, unit.job);
+      continue;
+    }
     if (!unit.job) {
+      const idle = unit.order.kind === 'idle' && unit.path.length === 0 && unit.stance !== 'hold';
+      // Miners start digging by themselves once they stand idle (fresh off the pad, at the start).
+      if (type?.workerKind === 'oreMiner' && idle && (world.tick + unit.id) % MINER_RETRY_TICKS === 0) {
+        const site = findDigSite(world, unit);
+        if (site) {
+          unit.job = newMinerJob(site.deposit, site.slot, 0);
+          unit.stance = 'free';
+        }
+      }
       // Haulers look for work by themselves once they stand idle (fresh off the pad, say).
-      if (type?.workerKind === 'tug' && unit.order.kind === 'idle' && unit.path.length === 0) {
+      if (type?.workerKind === 'tug' && idle) {
         const job: WorkerJob = {
           kind: 'tug',
           targetId: -1,
@@ -285,19 +428,49 @@ function updateMiner(world: WorldState, unit: UnitState, type: SimUnitType): voi
     leaveLine(job);
     job.stage = 'toDeposit';
   }
-  const deposit = findDeposit(world, job.targetId);
-  if (!deposit || deposit.kind !== 'ore' || (deposit.amount < 1 && job.load <= 0)) {
-    job.stage = 'waiting';
-    reportEmpty(world, unit, job.targetId);
+  let deposit = findDeposit(world, job.targetId);
+  const spent = !deposit || deposit.kind !== 'ore' || (deposit.amount < 1 && job.load <= 0);
+  if (deposit && !spent && job.stage !== 'waiting' && (job.slot === undefined || slotTaken(world, deposit, job.slot, unit))) {
+    // No slot yet (a fresh order) or someone else works it: take a free one here, or look elsewhere.
+    const slot = freeSlot(world, deposit, unit);
+    if (slot !== null) {
+      job.slot = slot;
+    } else {
+      job.stage = 'waiting';
+      job.slot = undefined;
+    }
   }
-
-  if (job.stage === 'waiting' || !deposit) {
-    stopMoving(unit, type);
+  if (spent || job.stage === 'waiting') {
+    if (job.stage !== 'waiting' || (world.tick + unit.id) % MINER_RETRY_TICKS === 0) {
+      // Its own deposit first (a slot may have come free), then the nearest other one with room.
+      const here = deposit && !spent ? freeSlot(world, deposit, unit) : null;
+      const site = deposit && here !== null ? { deposit, slot: here } : findDigSite(world, unit);
+      if (site) {
+        job.targetId = site.deposit.id;
+        job.slot = site.slot;
+        job.stage = 'toDeposit';
+        job.reportedEmpty = false;
+        deposit = site.deposit;
+      } else {
+        job.stage = 'waiting';
+        job.slot = undefined;
+        if (spent) {
+          reportEmpty(world, unit, job.targetId);
+        }
+      }
+    }
+    if (job.stage === 'waiting' || !deposit) {
+      stopMoving(unit, type);
+      return;
+    }
+  }
+  if (!deposit) {
     return;
   }
+  const spot = digSlot(world, deposit, job.slot ?? 0);
 
   if (job.stage === 'toDeposit') {
-    const arrived = moveWorkerTo(world, unit, type, deposit.x, deposit.z, DEPOSIT_REACH);
+    const arrived = moveWorkerTo(world, unit, type, spot.x, spot.z, DIG_SLOT_REACH);
     if (arrived) {
       job.stage = 'digging';
       stopMoving(unit, type);
@@ -307,11 +480,12 @@ function updateMiner(world: WorldState, unit: UnitState, type: SimUnitType): voi
 
   if (job.stage === 'digging') {
     stopMoving(unit, type);
-    if (minerAtDeposit(unit, deposit)) {
+    const onSpot =
+      Math.hypot(unit.x - spot.x, unit.z - spot.z) <= DIG_SLOT_KEEP ||
+      Math.hypot(unit.x - deposit.x, unit.z - deposit.z) <= DEPOSIT_REACH;
+    if (onSpot) {
       minerDiggingStep(world, unit, type, deposit);
-      if ((job.stage as string) === 'waiting') {
-        reportEmpty(world, unit, job.targetId);
-      }
+      // An emptied deposit is handled next tick: the miner moves on to another one if it can.
     } else {
       job.stage = 'toDeposit';
     }
@@ -480,9 +654,11 @@ function retargetTug(world: WorldState, unit: UnitState, job: WorkerJob): boolea
       continue;
     }
     const own = crateOre(deposit, unit.owner) > 1e-6 || oreSiteMinedBy(world, deposit, unit.owner);
+    // Raids only on piles the side can see right now: haulers don't drive off blind into the fog.
     const raid =
       stealableOre(world, deposit, unit.owner) > 1e-6 &&
-      Math.hypot(deposit.x - unit.x, deposit.z - unit.z) <= STEAL_RANGE;
+      Math.hypot(deposit.x - unit.x, deposit.z - unit.z) <= STEAL_RANGE &&
+      canSeePoint(world, unit.owner, deposit.x, deposit.z);
     if (own || raid) {
       consider('deposit', deposit.id, deposit.x, deposit.z, crateOre(deposit, unit.owner) > 1e-6 || raid);
     }
@@ -657,11 +833,13 @@ function updateTug(world: WorldState, unit: UnitState, type: SimUnitType): void 
     job.cargo = undefined;
     stopMoving(unit, type);
     job.stage = 'waiting';
-    const back = tugSource(world, unit, job);
-    if (back && !back.dry) {
-      job.stage = 'toStation';
-    } else {
-      retargetTug(world, unit, job);
+    // Look again after every delivery: two haulers that both started on the metal station (before
+    // any miner had dug a crate) used to stay there for good while the ore piled up unhauled.
+    if (!retargetTug(world, unit, job)) {
+      const back = tugSource(world, unit, job);
+      if (back && !back.dry) {
+        job.stage = 'toStation';
+      }
     }
   }
 }

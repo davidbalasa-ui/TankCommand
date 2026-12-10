@@ -18,10 +18,10 @@
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar",
         "unit.human.heavy_tank",
+        "structure.human.metal_station",
         "unit.human.missile_tank",
         "unit.human.repair",
         "unit.human.artillery",
@@ -57,42 +57,48 @@
       "unitType": "unit.human.light_tank",
       "x": -72.0,
       "z": 68.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -68.0,
       "z": 68.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -72.0,
       "z": 72.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -68.0,
       "z": 72.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -62.0,
       "z": 78.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -58.0,
       "z": 78.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -118,29 +124,36 @@
     {
       "side": 2,
       "unitType": "unit.alien.light_tank",
-      "x": 52.0,
-      "z": -56.0,
+      "x": 50.0,
+      "z": -58.0,
       "heading": 2.356
     },
     {
       "side": 2,
       "unitType": "unit.alien.light_tank",
-      "x": 56.0,
-      "z": -56.0,
+      "x": 54.0,
+      "z": -58.0,
       "heading": 2.356
     },
     {
       "side": 2,
       "unitType": "unit.alien.light_tank",
-      "x": 52.0,
-      "z": -52.0,
+      "x": 58.0,
+      "z": -58.0,
       "heading": 2.356
     },
     {
       "side": 2,
       "unitType": "unit.alien.light_tank",
-      "x": 56.0,
-      "z": -52.0,
+      "x": 50.0,
+      "z": -54.0,
+      "heading": 2.356
+    },
+    {
+      "side": 2,
+      "unitType": "unit.alien.light_tank",
+      "x": 54.0,
+      "z": -54.0,
       "heading": 2.356
     },
     {
@@ -221,7 +234,73 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Three ways in. The guns cover the west gap; artillery can open it."
+          "text": "Hit them before they find a new leader. Three ways in."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Their guns cover the west gap. Longbows can open it."
+        }
+      ]
+    },
+    {
+      "id": "rContact",
+      "when": {
+        "t": "areaEntered",
+        "side": 2,
+        "x": -84,
+        "z": 84,
+        "radius": 40
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "They are coming to us first! Hold at the base!"
+        }
+      ]
+    },
+    {
+      "id": "rHalf",
+      "when": {
+        "t": "unitsAlive",
+        "side": 2,
+        "op": "<=",
+        "count": 3
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Their counter-attack is spent. Push now."
+        }
+      ]
+    },
+    {
+      "id": "gun1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.alien.turret",
+          "count": 2
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "One of their guns is down!"
         }
       ]
     },
@@ -259,20 +338,46 @@
             "t": "allDestroyed",
             "side": 2,
             "unitType": "structure.alien.lab"
+          },
+          {
+            "t": "allDestroyed",
+            "side": 2,
+            "unitType": "structure.alien.air_base"
           }
         ]
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Col. Daska",
+          "text": "Nothing left standing. Their forward base is gone."
+        },
         {
           "t": "setObjective",
           "id": "base",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 5
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! Hold the line!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 2700,
+  "debrief": "Their forward base is rubble and the plains are quiet. Drones saw something pulsing at the heart of the rift; to get near it, we need the sky.",
   "relations": [
     {
       "a": 1,

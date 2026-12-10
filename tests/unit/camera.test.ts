@@ -63,3 +63,29 @@ describe('camera sensitivity setting', () => {
     expect(fast.info().targetZ).toBeCloseTo(normal.info().targetZ, 5);
   });
 });
+
+describe('camera shake', () => {
+  it('[CAM-03] trauma shakes the camera, is capped, drains in under half a second and can be turned off', () => {
+    const camera = new RtsCamera(200);
+    const out = { x: 0, y: 0, z: 0 };
+    expect(camera.shakeOffset(out)).toEqual({ x: 0, y: 0, z: 0 });
+    camera.addTrauma(0.6);
+    camera.addTrauma(0.9);
+    expect(camera.trauma).toBe(1);
+    let peak = 0;
+    for (let i = 0; i < 10; i += 1) {
+      camera.updateShake(0.016);
+      const o = camera.shakeOffset(out);
+      peak = Math.max(peak, Math.hypot(o.x, o.y, o.z));
+    }
+    expect(peak).toBeGreaterThan(0.05);
+    // Never more than a few percent of the camera distance.
+    expect(peak).toBeLessThan(camera.distance * 0.05);
+    camera.updateShake(0.5);
+    expect(camera.trauma).toBe(0);
+    expect(Math.hypot(camera.shakeOffset(out).x, out.y, out.z)).toBe(0);
+    camera.setShakeStrength(0);
+    camera.addTrauma(1);
+    expect(camera.trauma).toBe(0);
+  });
+});

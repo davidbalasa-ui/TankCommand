@@ -9,7 +9,7 @@
       "metal": 0
     },
     "deliverySec": 15,
-    "hp": 1200,
+    "hp": 1500,
     "armor": 8,
     "footprint": {
       "cellsX": 6,
@@ -58,7 +58,7 @@
       "metal": 0
     },
     "deliverySec": 15,
-    "hp": 1200,
+    "hp": 1500,
     "armor": 8,
     "footprint": {
       "cellsX": 6,
@@ -110,7 +110,7 @@
       "metal": 0
     },
     "deliverySec": 10,
-    "hp": 400,
+    "hp": 480,
     "footprint": {
       "cellsX": 3,
       "cellsZ": 3
@@ -118,7 +118,7 @@
     "sightRange": 14,
     "modelId": "structure.human.turret",
     "weapon": {
-      "damage": 15,
+      "damage": 18,
       "range": 14,
       "reloadSec": 2.0,
       "projectileSpeed": 45,
@@ -205,7 +205,7 @@
       "metal": 0
     },
     "deliverySec": 10,
-    "hp": 400,
+    "hp": 480,
     "footprint": {
       "cellsX": 2,
       "cellsZ": 2
@@ -213,7 +213,7 @@
     "sightRange": 14,
     "modelId": "structure.alien.turret",
     "weapon": {
-      "damage": 15,
+      "damage": 18,
       "range": 14,
       "reloadSec": 2.0,
       "projectileSpeed": 45,
@@ -350,7 +350,7 @@
       "metal": 0
     },
     "deliverySec": 12,
-    "hp": 350,
+    "hp": 420,
     "footprint": {
       "cellsX": 2,
       "cellsZ": 2
@@ -359,7 +359,7 @@
     "modelId": "structure.human.missile_battery",
     "weapon": {
       "kind": "missile",
-      "damage": 11,
+      "damage": 13,
       "range": 20,
       "reloadSec": 2.7,
       "projectileSpeed": 35,
@@ -397,7 +397,7 @@
       "metal": 0
     },
     "deliverySec": 12,
-    "hp": 350,
+    "hp": 420,
     "footprint": {
       "cellsX": 2,
       "cellsZ": 2
@@ -406,7 +406,7 @@
     "modelId": "structure.alien.missile_battery",
     "weapon": {
       "kind": "missile",
-      "damage": 11,
+      "damage": 13,
       "range": 20,
       "reloadSec": 2.7,
       "projectileSpeed": 35,
@@ -482,8 +482,8 @@
     "kind": "turret",
     "id": "structure.alien.shard_spire",
     "name": "Shard Spire",
-    "hp": 1000,
-    "armor": 6,
+    "hp": 1600,
+    "armor": 8,
     "footprint": {
       "cellsX": 2,
       "cellsZ": 2
@@ -492,8 +492,8 @@
     "modelId": "structure.shard.spire",
     "weapon": {
       "kind": "shard",
-      "damage": 30,
-      "range": 18,
+      "damage": 40,
+      "range": 20,
       "reloadSec": 2,
       "projectileSpeed": 50,
       "accuracy": 0.85,

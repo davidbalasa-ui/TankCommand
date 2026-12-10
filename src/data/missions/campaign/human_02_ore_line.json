@@ -3,14 +3,14 @@
   "campaign": "human",
   "order": 2,
   "title": "Ore Line",
-  "briefing": "The machines at Halden came through the rift. We are calling them Arcadians, and there will be more. Put the Prospector to work and bank 400 ore so we can call down reinforcements.",
+  "briefing": "The machines at Halden came through the rift. We are calling them Arcadians, and there are more. Their raiders hunt our miners: get two crews digging and beat back every raid.",
   "mapId": "map.c_halden",
   "sides": [
     {
       "player": 1,
       "faction": "human",
       "controller": "human",
-      "ore": 100,
+      "ore": 150,
       "metal": 0,
       "available": [
         "unit.human.light_tank",
@@ -33,14 +33,16 @@
       "unitType": "unit.human.light_tank",
       "x": -46,
       "z": 44,
-      "heading": -0.764
+      "heading": -0.764,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -50,
       "z": 40,
-      "heading": -0.764
+      "heading": -0.764,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -67,8 +69,13 @@
   ],
   "objectives": [
     {
-      "id": "ore",
-      "text": "Bank 400 ore",
+      "id": "crews",
+      "text": "Get two mining crews working: two Prospectors and two Haulers",
+      "kind": "primary"
+    },
+    {
+      "id": "raids",
+      "text": "Beat the three raids on the ore line",
       "kind": "primary"
     },
     {
@@ -88,21 +95,364 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Select the Prospector, then tap an ore field. The Hauler carries the ore home by itself."
+          "text": "Every fight costs ore. Get the Prospectors digging and guard the fields."
         }
       ]
     },
     {
-      "id": "raid",
+      "id": "hint4",
       "when": {
         "t": "time",
-        "tick": 3000
+        "tick": 80
       },
       "do": [
         {
           "t": "message",
-          "speaker": "Col. Daska",
-          "text": "Arcadian raiders coming from the north-east!"
+          "speaker": "Hint",
+          "text": "Tap the Prospector, then an ore field. Haulers carry the ore home by themselves."
+        }
+      ]
+    },
+    {
+      "id": "press1",
+      "when": {
+        "t": "time",
+        "tick": 7200
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "They are massing for a counter-attack. The longer we wait, the bigger it gets."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 2,
+          "x": 45,
+          "z": -45,
+          "tag": "press1"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press1",
+          "mode": "attack",
+          "x": -52,
+          "z": 48
+        }
+      ]
+    },
+    {
+      "id": "press2",
+      "when": {
+        "t": "time",
+        "tick": 8700
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 3,
+          "x": 45,
+          "z": -45,
+          "tag": "press2"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press2",
+          "mode": "attack",
+          "x": -52,
+          "z": 48
+        }
+      ]
+    },
+    {
+      "id": "press3",
+      "when": {
+        "t": "time",
+        "tick": 10200
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 4,
+          "x": 45,
+          "z": -45,
+          "tag": "press3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 1,
+          "x": 49,
+          "z": -41,
+          "tag": "press3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 1,
+          "x": 41,
+          "z": -49,
+          "tag": "press3"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press3",
+          "mode": "attack",
+          "x": -52,
+          "z": 48
+        }
+      ]
+    },
+    {
+      "id": "press4",
+      "when": {
+        "t": "time",
+        "tick": 11700
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 5,
+          "x": 45,
+          "z": -45,
+          "tag": "press4"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 1,
+          "x": 41,
+          "z": -49,
+          "tag": "press4"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press4",
+          "mode": "attack",
+          "x": -52,
+          "z": 48
+        }
+      ]
+    },
+    {
+      "id": "press5",
+      "when": {
+        "t": "time",
+        "tick": 13200
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 6,
+          "x": 45,
+          "z": -45,
+          "tag": "press5"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 1,
+          "x": 41,
+          "z": -49,
+          "tag": "press5"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press5",
+          "mode": "attack",
+          "x": -52,
+          "z": 48
+        }
+      ]
+    },
+    {
+      "id": "press6",
+      "when": {
+        "t": "time",
+        "tick": 14700
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 7,
+          "x": 45,
+          "z": -45,
+          "tag": "press6"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 2,
+          "x": 49,
+          "z": -41,
+          "tag": "press6"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 1,
+          "x": 41,
+          "z": -49,
+          "tag": "press6"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press6",
+          "mode": "attack",
+          "x": -52,
+          "z": 48
+        }
+      ]
+    },
+    {
+      "id": "press7",
+      "when": {
+        "t": "time",
+        "tick": 16200
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 8,
+          "x": 45,
+          "z": -45,
+          "tag": "press7"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 2,
+          "x": 49,
+          "z": -41,
+          "tag": "press7"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 1,
+          "x": 41,
+          "z": -49,
+          "tag": "press7"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press7",
+          "mode": "attack",
+          "x": -52,
+          "z": 48
+        }
+      ]
+    },
+    {
+      "id": "press8",
+      "when": {
+        "t": "time",
+        "tick": 17700
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 9,
+          "x": 45,
+          "z": -45,
+          "tag": "press8"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 2,
+          "x": 49,
+          "z": -41,
+          "tag": "press8"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 1,
+          "x": 41,
+          "z": -49,
+          "tag": "press8"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press8",
+          "mode": "attack",
+          "x": -52,
+          "z": 48
+        }
+      ]
+    },
+    {
+      "id": "crews",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "unitsAlive",
+            "side": 1,
+            "unitType": "unit.human.ore_miner",
+            "op": ">=",
+            "count": 2
+          },
+          {
+            "t": "unitsAlive",
+            "side": 1,
+            "unitType": "unit.human.tug",
+            "op": ">=",
+            "count": 2
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "setObjective",
+          "id": "crews",
+          "status": "done"
+        },
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Both crews digging. Ore is coming in."
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "when": {
+        "t": "time",
+        "tick": 1400
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Darters inbound, going for the miners!"
         },
         {
           "t": "spawn",
@@ -111,28 +461,118 @@
           "count": 2,
           "x": 35,
           "z": -35,
-          "tag": "raid"
+          "tag": "r1"
         },
         {
           "t": "aiOrder",
-          "tag": "raid",
+          "tag": "r1",
           "mode": "attack",
-          "x": -52,
-          "z": 48
+          "x": -70,
+          "z": 34
         }
       ]
     },
     {
-      "id": "ore",
+      "id": "r2",
       "when": {
-        "t": "resourceReached",
-        "side": 1,
-        "ore": 400
+        "t": "time",
+        "tick": 3800
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "More raiders from the west. They want our ore line."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 3,
+          "x": -74,
+          "z": -20,
+          "tag": "r2"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 1,
+          "x": -70,
+          "z": -24,
+          "tag": "r2"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "r2",
+          "mode": "attack",
+          "x": -72,
+          "z": 62
+        }
+      ]
+    },
+    {
+      "id": "r3",
+      "when": {
+        "t": "time",
+        "tick": 6400
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Big group from the south-east. Here they come!"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 3,
+          "x": 20,
+          "z": 70,
+          "tag": "r3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_skimmer",
+          "count": 2,
+          "x": 26,
+          "z": 66,
+          "tag": "r3"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "r3",
+          "mode": "attack",
+          "x": -38,
+          "z": 66
+        }
+      ]
+    },
+    {
+      "id": "raids",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "unitDestroyed",
+            "tag": "r1"
+          },
+          {
+            "t": "unitDestroyed",
+            "tag": "r2"
+          },
+          {
+            "t": "unitDestroyed",
+            "tag": "r3"
+          }
+        ]
       },
       "do": [
         {
           "t": "setObjective",
-          "id": "ore",
+          "id": "raids",
           "status": "done"
         }
       ]
@@ -159,20 +599,50 @@
     {
       "id": "padKept",
       "when": {
-        "t": "objectiveDone",
-        "id": "ore"
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "crews"
+          },
+          {
+            "t": "objectiveDone",
+            "id": "raids"
+          }
+        ]
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Col. Daska",
+          "text": "That was the last of them. Halden can feed itself now."
+        },
         {
           "t": "setObjective",
           "id": "pad",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 1
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! Keep them off the miners!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 900,
+  "debrief": "The ore line held, and the first reinforcements are on their way down. Next they will come for Halden outpost itself.",
   "relations": [
     {
       "a": 1,

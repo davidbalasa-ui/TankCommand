@@ -109,32 +109,15 @@
         },
         {
           "t": "setObjective",
-          "id": "antiair",
+          "id": "javelin",
           "status": "add",
-          "text": "Lancers cannot hit aircraft. Buy a Javelin: its missiles can. Shoot down the Dragonflies",
+          "text": "Lancers cannot hit aircraft. Buy a Javelin: its missiles can",
           "kind": "primary"
         },
         {
           "t": "message",
           "speaker": "Command",
-          "text": "Arcadian Dragonflies overhead! They only hunt aircraft, but our Lancers cannot touch them."
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.alien.dragonfly",
-          "count": 2,
-          "x": 60,
-          "z": -60,
-          "tag": "drones",
-          "launch": true
-        },
-        {
-          "t": "aiOrder",
-          "tag": "drones",
-          "mode": "attack",
-          "x": -44,
-          "z": 40
+          "text": "Airfield up. Something is coming: get a weapon that can shoot upward."
         }
       ]
     },
@@ -170,14 +153,109 @@
       },
       "do": [
         {
-          "t": "message",
-          "speaker": "Command",
-          "text": "Command has topped up your ore for this step."
-        },
-        {
           "t": "grant",
           "side": 1,
           "ore": 300
+        }
+      ],
+      "repeat": true
+    },
+    {
+      "id": "javelin",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "airfield"
+          },
+          {
+            "t": "unitsAlive",
+            "side": 1,
+            "unitType": "unit.human.missile_tank",
+            "op": ">=",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "setObjective",
+          "id": "javelin",
+          "status": "done"
+        },
+        {
+          "t": "setObjective",
+          "id": "antiair",
+          "status": "add",
+          "text": "Shoot down both Dragonflies. Select the Javelin and tap one",
+          "kind": "primary"
+        },
+        {
+          "t": "message",
+          "speaker": "Command",
+          "text": "Arcadian Dragonflies overhead! They only hunt aircraft, but Lancers cannot touch them."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.dragonfly",
+          "count": 2,
+          "x": 60,
+          "z": -60,
+          "tag": "drones",
+          "launch": true
+        },
+        {
+          "t": "aiOrder",
+          "tag": "drones",
+          "mode": "attack",
+          "x": -44,
+          "z": 40
+        }
+      ]
+    },
+    {
+      "id": "javelinTopUp1",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "airfield"
+          },
+          {
+            "t": "not",
+            "cond": {
+              "t": "objectiveDone",
+              "id": "javelin"
+            }
+          },
+          {
+            "t": "not",
+            "cond": {
+              "t": "unitsAlive",
+              "side": 1,
+              "unitType": "unit.human.missile_tank",
+              "op": ">=",
+              "count": 1
+            }
+          },
+          {
+            "t": "not",
+            "cond": {
+              "t": "resourceReached",
+              "side": 1,
+              "ore": 200
+            }
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "grant",
+          "side": 1,
+          "ore": 200
         }
       ],
       "repeat": true
@@ -189,23 +267,11 @@
         "conds": [
           {
             "t": "objectiveDone",
-            "id": "airfield"
+            "id": "javelin"
           },
           {
-            "t": "and",
-            "conds": [
-              {
-                "t": "unitsAlive",
-                "side": 1,
-                "unitType": "unit.human.missile_tank",
-                "op": ">=",
-                "count": 1
-              },
-              {
-                "t": "unitDestroyed",
-                "tag": "drones"
-              }
-            ]
+            "t": "unitDestroyed",
+            "tag": "drones"
           }
         ]
       },
@@ -236,7 +302,7 @@
         "conds": [
           {
             "t": "objectiveDone",
-            "id": "airfield"
+            "id": "javelin"
           },
           {
             "t": "not",
@@ -266,11 +332,6 @@
         ]
       },
       "do": [
-        {
-          "t": "message",
-          "speaker": "Command",
-          "text": "Command has topped up your ore for this step."
-        },
         {
           "t": "grant",
           "side": 1,
@@ -349,11 +410,6 @@
         ]
       },
       "do": [
-        {
-          "t": "message",
-          "speaker": "Command",
-          "text": "Command has topped up your ore for this step."
-        },
         {
           "t": "grant",
           "side": 1,
@@ -439,11 +495,6 @@
       },
       "do": [
         {
-          "t": "message",
-          "speaker": "Command",
-          "text": "Command has topped up your ore for this step."
-        },
-        {
           "t": "grant",
           "side": 1,
           "ore": 300
@@ -473,61 +524,6 @@
           "status": "done"
         }
       ]
-    },
-    {
-      "id": "moreDrones",
-      "when": {
-        "t": "and",
-        "conds": [
-          {
-            "t": "objectiveDone",
-            "id": "airfield"
-          },
-          {
-            "t": "not",
-            "cond": {
-              "t": "objectiveDone",
-              "id": "antiair"
-            }
-          },
-          {
-            "t": "unitsAlive",
-            "tag": "drones",
-            "op": "<=",
-            "count": 0
-          },
-          {
-            "t": "not",
-            "cond": {
-              "t": "unitsAlive",
-              "side": 1,
-              "unitType": "unit.human.missile_tank",
-              "op": ">=",
-              "count": 1
-            }
-          }
-        ]
-      },
-      "do": [
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.alien.dragonfly",
-          "count": 2,
-          "x": 60,
-          "z": -60,
-          "tag": "drones",
-          "launch": true
-        },
-        {
-          "t": "aiOrder",
-          "tag": "drones",
-          "mode": "attack",
-          "x": -44,
-          "z": 40
-        }
-      ],
-      "repeat": true
     }
   ],
   "relations": [
@@ -542,5 +538,6 @@
       "relation": "hostile"
     }
   ],
-  "placeholder": false
+  "placeholder": false,
+  "debrief": "Training complete, Commander. Vesper is waiting."
 }
