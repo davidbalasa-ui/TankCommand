@@ -8,10 +8,16 @@
  * and email addresses and IP addresses found in the free text are blanked out before the issue
  * is written.
  *
+ * The player's text is shown as plain text (in a code block), so it cannot @mention anyone, link
+ * out or load images under the owner's account. An attached save is gzipped and base64-encoded;
+ * when it still does not fit the issue it follows as comments, and the answer says whether it
+ * got there (`saveAttached`), so the game never claims a save was sent when it was not.
+ *
  * Status codes: 201 sent; 204 CORS preflight; 400 invalid report; 403 origin not allowed;
  * 413 too large; 429 rate limited; 502 GitHub refused; 503 not configured (env vars missing).
  */
 import { createHash, randomBytes } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { z } from 'zod';
 
 /** Largest request body accepted, in bytes (a report with a mid-match save fits well inside). */
@@ -19,6 +25,12 @@ export const MAX_BODY_BYTES = 512 * 1024;
 /** GitHub caps an issue body at 65536 characters; stay safely below it. */
 export const MAX_ISSUE_BODY = 60_000;
 export const RATE_LIMIT = { max: 5, windowMs: 10 * 60_000 } as const;
+/** All senders together, per function instance (Vercel firewall rules can cap it further). */
+export const GLOBAL_RATE_LIMIT = { max: 60, windowMs: 60 * 60_000 } as const;
+/** GitHub caps a comment at 65536 characters too; a save that does not fit the issue goes in these. */
+export const MAX_COMMENT_BODY = 60_000;
+/** At most this many comments carry one save (about 340 KB of base64, far above a real save). */
+export const MAX_SAVE_COMMENTS = 6;
 
 /** Origins that may call the endpoint from a browser: the web build and the Android app's WebView. */
 export function isAllowedOrigin(origin: string): boolean {
@@ -66,7 +78,8 @@ export function validateReport(input: unknown): ValidationResult {
 }
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
-const IPV4 = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
+// Not after a slash, dot or letter: "Chrome/131.0.0.0" in a user agent is a version, not an address.
+const IPV4 = /(?<![\w/.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])/g;
 const IPV6 = /\b(?:[0-9A-Fa-f]{1,4}:){4,7}[0-9A-Fa-f]{1,4}\b/g;
 
 /** Blanks out anything in free text that could identify the sender (emails, IP addresses). */
@@ -76,27 +89,64 @@ export function scrub(value: string): string {
 
 /** Text that cannot break out of a Markdown code fence. */
 function fenced(value: string): string {
-  return value.replace(/```/g, '`​``');
+  return value.replace(/```/g, '`\u200b``');
 }
 
-export function buildIssue(report: BugReportPayload): { title: string; body: string } {
+/** One line of text as an inline code span: no Markdown, links, images or @mentions. */
+function inline(value: string): string {
+  const flat = value.replace(/[\r\n]+/g, ' ').replace(/`/g, "'");
+  return `\`${flat || ' '}\``;
+}
+
+/** A title that cannot @mention anyone (a zero-width space after every @). */
+function quietTitle(value: string): string {
+  return value.replace(/@/g, '@\u200b');
+}
+
+/** The save as gzip + base64: the repetitive JSON shrinks to a small fraction. */
+export function packSave(save: string): string {
+  return gzipSync(Buffer.from(save, 'utf8'), { level: 9 }).toString('base64');
+}
+
+const SAVE_HOWTO = 'Decode: copy the block into save.b64, then `base64 -d save.b64 | gunzip > save.json` and import it in Settings.';
+
+function chunk(text: string, size: number): string[] {
+  const parts: string[] = [];
+  for (let at = 0; at < text.length; at += size) {
+    parts.push(text.slice(at, at + size));
+  }
+  return parts;
+}
+
+export interface BuiltIssue {
+  title: string;
+  body: string;
+  /** Comments to post after the issue (a save too big for the body), in order. */
+  comments: string[];
+  /** null: no save was sent. true: in the body or the comments. false: too big even for those. */
+  saveAttached: boolean | null;
+}
+
+export function buildIssue(report: BugReportPayload): BuiltIssue {
   const message = scrub(report.message.trim());
   const firstLine = message.split('\n')[0] ?? '';
-  const title = `Bug report (${report.platform} ${report.version}): ${
-    firstLine.length > 60 ? `${firstLine.slice(0, 57)}...` : firstLine
-  }`;
+  const title = quietTitle(
+    `Bug report (${report.platform} ${report.version}): ${firstLine.length > 60 ? `${firstLine.slice(0, 57)}...` : firstLine}`,
+  );
   const head = [
     '### What went wrong',
     '',
-    message,
+    '```text',
+    fenced(message),
+    '```',
     '',
     '### App',
     '',
-    `- Version: ${report.version}`,
-    `- Platform: ${report.platform}`,
-    `- Device: ${scrub(report.device.userAgent)}`,
-    `- Screen: ${scrub(report.device.screen)} · Language: ${scrub(report.device.language)} · ${scrub(report.device.platform)}`,
-    `- Last freeze: ${report.lastFreeze ? scrub(report.lastFreeze) : 'none'}`,
+    `- Version: ${inline(report.version)}`,
+    `- Platform: ${inline(report.platform)}`,
+    `- Device: ${inline(scrub(report.device.userAgent))}`,
+    `- Screen: ${inline(scrub(report.device.screen))} · Language: ${inline(scrub(report.device.language))} · ${inline(scrub(report.device.platform))}`,
+    `- Last freeze: ${report.lastFreeze ? inline(scrub(report.lastFreeze)) : 'none'}`,
     '',
   ].join('\n');
   const tail = '\n\n_Sent from the in-game bug report. No IP address or account is stored._';
@@ -114,15 +164,30 @@ export function buildIssue(report: BugReportPayload): { title: string; body: str
   sections.push(logs);
   budget -= logs.length;
 
+  const comments: string[] = [];
+  let saveAttached: boolean | null = null;
   if (report.save !== null) {
-    const save = `\n\n<details><summary>Save file</summary>\n\n\`\`\`json\n${fenced(report.save)}\n\`\`\`\n</details>`;
-    if (save.length <= budget) {
-      sections.push(save);
+    const packed = packSave(report.save);
+    const kb = `${Math.ceil(report.save.length / 1024)} KB, gzip + base64`;
+    const inBody = `\n\n<details><summary>Save file (${kb})</summary>\n\n${SAVE_HOWTO}\n\n\`\`\`\n${packed}\n\`\`\`\n</details>`;
+    if (inBody.length <= budget) {
+      sections.push(inBody);
+      saveAttached = true;
     } else {
-      sections.push(`\n\nSave file not attached: ${Math.ceil(report.save.length / 1024)} KB is over the issue size limit.`);
+      const parts = chunk(packed, MAX_COMMENT_BODY - 400);
+      if (parts.length <= MAX_SAVE_COMMENTS) {
+        sections.push(`\n\nSave file (${kb}) follows in ${parts.length} comment${parts.length === 1 ? '' : 's'}: join them in order. ${SAVE_HOWTO}`);
+        parts.forEach((part, index) => {
+          comments.push(`Save file, part ${index + 1} of ${parts.length}\n\n\`\`\`\n${part}\n\`\`\`\n`);
+        });
+        saveAttached = true;
+      } else {
+        sections.push(`\n\nSave file not attached: ${Math.ceil(report.save.length / 1024)} KB is too large even compressed.`);
+        saveAttached = false;
+      }
     }
   }
-  return { title, body: `${head}\n${sections.join('')}${tail}` };
+  return { title, body: `${head}\n${sections.join('')}${tail}`, comments, saveAttached };
 }
 
 export interface RateLimiter {
@@ -161,6 +226,8 @@ export interface HandlerDeps {
   fetch: typeof fetch;
   now: () => number;
   limiter: RateLimiter;
+  /** One shared window for every sender (key "all"); left out, there is no overall cap. */
+  globalLimiter?: RateLimiter;
 }
 
 function clientIp(request: Request): string {
@@ -187,6 +254,33 @@ function json(request: Request, status: number, body: Record<string, unknown>): 
   });
 }
 
+/** Posts the save comments under the new issue; true only when every part got there. */
+async function postComments(
+  created: Response,
+  comments: string[],
+  post: (issueNumber: number, body: string) => Promise<Response>,
+): Promise<boolean> {
+  let issueNumber: unknown;
+  try {
+    issueNumber = ((await created.json()) as { number?: unknown }).number;
+  } catch {
+    return false;
+  }
+  if (typeof issueNumber !== 'number') {
+    return false;
+  }
+  for (const comment of comments) {
+    try {
+      if (!(await post(issueNumber, comment)).ok) {
+        return false;
+      }
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function createHandlers(deps: HandlerDeps): {
   OPTIONS: (request: Request) => Response;
   POST: (request: Request) => Promise<Response>;
@@ -210,7 +304,7 @@ export function createHandlers(deps: HandlerDeps): {
         return json(request, 503, { error: 'not_configured' });
       }
       const declared = Number(request.headers.get('content-length') ?? '0');
-      if (declared > MAX_BODY_BYTES) {
+      if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
         return json(request, 413, { error: 'too_large' });
       }
       const raw = await request.text();
@@ -228,13 +322,13 @@ export function createHandlers(deps: HandlerDeps): {
         return json(request, 400, { error: 'invalid_report', detail: result.error });
       }
       // Counted only for well-formed reports, so a player whose first try was rejected can retry.
-      if (!deps.limiter.take(clientIp(request), deps.now())) {
+      const now = deps.now();
+      if (!deps.limiter.take(clientIp(request), now) || (deps.globalLimiter && !deps.globalLimiter.take('all', now))) {
         return json(request, 429, { error: 'rate_limited' });
       }
       const issue = buildIssue(result.report);
-      let response: Response;
-      try {
-        response = await deps.fetch(`https://api.github.com/repos/${repo}/issues`, {
+      const github = (path: string, body: Record<string, unknown>): Promise<Response> =>
+        deps.fetch(`https://api.github.com/repos/${repo}/${path}`, {
           method: 'POST',
           headers: {
             Accept: 'application/vnd.github+json',
@@ -243,15 +337,22 @@ export function createHandlers(deps: HandlerDeps): {
             'User-Agent': 'tankcommand-bug-report',
             'X-GitHub-Api-Version': '2022-11-28',
           },
-          body: JSON.stringify({ title: issue.title, body: issue.body, labels: ['bug-report'] }),
+          body: JSON.stringify(body),
         });
+      let response: Response;
+      try {
+        response = await github('issues', { title: issue.title, body: issue.body, labels: ['bug-report'] });
       } catch {
         return json(request, 502, { error: 'github_unreachable' });
       }
       if (!response.ok) {
         return json(request, 502, { error: 'github_error', status: response.status });
       }
-      return json(request, 201, { status: 'sent' });
+      let saveAttached = issue.saveAttached;
+      if (issue.comments.length > 0) {
+        saveAttached = await postComments(response, issue.comments, (number, body) => github(`issues/${number}/comments`, { body }));
+      }
+      return json(request, 201, { status: 'sent', saveAttached });
     },
   };
 }
@@ -261,6 +362,7 @@ const handlers = createHandlers({
   fetch: (input, init) => fetch(input, init),
   now: () => Date.now(),
   limiter: createRateLimiter(),
+  globalLimiter: createRateLimiter(GLOBAL_RATE_LIMIT),
 });
 
 export const OPTIONS = handlers.OPTIONS;

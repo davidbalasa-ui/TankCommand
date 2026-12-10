@@ -43,35 +43,40 @@
       "unitType": "unit.alien.heavy_tank",
       "x": -72.0,
       "z": 62.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
       "x": -68.0,
       "z": 62.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": -68.0,
       "z": 68.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": -64.0,
       "z": 68.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": -68.0,
       "z": 72.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -158,7 +163,404 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "Aegis tanks shrug off gunfire. Lead with them; keep the Lumens behind."
+          "text": "Aegis shrug off gunfire. Lead with them; keep the Lumens behind."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Select the two Aegis and move them first. The Lumens follow."
+        }
+      ]
+    },
+    {
+      "id": "press1",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 6000
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "Their tower calls for help. Break it before help comes for us."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 2,
+          "x": 68,
+          "z": -80,
+          "tag": "press1"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press1",
+          "mode": "attack",
+          "x": -76,
+          "z": 72
+        }
+      ]
+    },
+    {
+      "id": "press2",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 7500
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 3,
+          "x": 68,
+          "z": -80,
+          "tag": "press2"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press2",
+          "mode": "attack",
+          "x": -76,
+          "z": 72
+        }
+      ]
+    },
+    {
+      "id": "press3",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 9000
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 4,
+          "x": 68,
+          "z": -80,
+          "tag": "press3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.heavy_tank",
+          "count": 1,
+          "x": 72,
+          "z": -76,
+          "tag": "press3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.missile_tank",
+          "count": 1,
+          "x": 64,
+          "z": -84,
+          "tag": "press3"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press3",
+          "mode": "attack",
+          "x": -76,
+          "z": 72
+        }
+      ]
+    },
+    {
+      "id": "press4",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 10500
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 5,
+          "x": 68,
+          "z": -80,
+          "tag": "press4"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.missile_tank",
+          "count": 1,
+          "x": 64,
+          "z": -84,
+          "tag": "press4"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press4",
+          "mode": "attack",
+          "x": -76,
+          "z": 72
+        }
+      ]
+    },
+    {
+      "id": "press5",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 12000
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 6,
+          "x": 68,
+          "z": -80,
+          "tag": "press5"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.missile_tank",
+          "count": 1,
+          "x": 64,
+          "z": -84,
+          "tag": "press5"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press5",
+          "mode": "attack",
+          "x": -76,
+          "z": 72
+        }
+      ]
+    },
+    {
+      "id": "press6",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 13500
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 7,
+          "x": 68,
+          "z": -80,
+          "tag": "press6"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.heavy_tank",
+          "count": 2,
+          "x": 72,
+          "z": -76,
+          "tag": "press6"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.missile_tank",
+          "count": 1,
+          "x": 64,
+          "z": -84,
+          "tag": "press6"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press6",
+          "mode": "attack",
+          "x": -76,
+          "z": 72
+        }
+      ]
+    },
+    {
+      "id": "press7",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 15000
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 8,
+          "x": 68,
+          "z": -80,
+          "tag": "press7"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.heavy_tank",
+          "count": 2,
+          "x": 72,
+          "z": -76,
+          "tag": "press7"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.missile_tank",
+          "count": 1,
+          "x": 64,
+          "z": -84,
+          "tag": "press7"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press7",
+          "mode": "attack",
+          "x": -76,
+          "z": 72
+        }
+      ]
+    },
+    {
+      "id": "press8",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 16500
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.human.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 9,
+          "x": 68,
+          "z": -80,
+          "tag": "press8"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.heavy_tank",
+          "count": 2,
+          "x": 72,
+          "z": -76,
+          "tag": "press8"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.missile_tank",
+          "count": 1,
+          "x": 64,
+          "z": -84,
+          "tag": "press8"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press8",
+          "mode": "attack",
+          "x": -76,
+          "z": 72
         }
       ]
     },
@@ -172,6 +574,11 @@
         "radius": 18
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Lancers in the gap! An ambush!"
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -201,6 +608,11 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "More of them waiting at the second gap!"
+        },
+        {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.human.light_tank",
@@ -228,6 +640,25 @@
       ]
     },
     {
+      "id": "gun1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.human.turret",
+          "count": 2
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "One gun silenced!"
+        }
+      ]
+    },
+    {
       "id": "guns",
       "when": {
         "t": "allDestroyed",
@@ -251,15 +682,59 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Their tower is dark."
+        },
+        {
           "t": "setObjective",
           "id": "radar",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "broken",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "guns"
+          },
+          {
+            "t": "objectiveDone",
+            "id": "radar"
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "The checkpoint is broken. The road is ours."
+        }
+      ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 4
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Lumen falls. Keep them behind the shells!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1200,
+  "debrief": "The checkpoint is broken and the road lies open. At its end, in Kessra Valley, the colonies land their supplies.",
   "relations": [
     {
       "a": 1,

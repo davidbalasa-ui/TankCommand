@@ -3,7 +3,7 @@
   "campaign": "human",
   "order": 3,
   "title": "Dig In",
-  "briefing": "Arcadian raiders are probing the outpost. Hold it for six minutes. A Bastion Gun is now in Build: place it where the raids come in.",
+  "briefing": "Arcadian raiders are probing Halden outpost. Hold it for six minutes. A Bastion Gun is now in Build: place it where the raids come in.",
   "mapId": "map.c_halden",
   "sides": [
     {
@@ -37,21 +37,24 @@
       "unitType": "unit.human.light_tank",
       "x": 37,
       "z": -37,
-      "heading": 0.764
+      "heading": 0.764,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": 43,
       "z": -35,
-      "heading": 0.764
+      "heading": 0.764,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": 35,
       "z": -43,
-      "heading": 0.764
+      "heading": 0.764,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -94,7 +97,21 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "First raid in one minute. Buy a Bastion Gun and place it facing south-west."
+          "text": "They want the outpost back. First raid in one minute."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Buy a Bastion Gun in Build and place it facing south-west."
         }
       ]
     },
@@ -105,6 +122,11 @@
         "tick": 1200
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Two Darters, south-west. Here they come."
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -130,6 +152,11 @@
         "tick": 2800
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Second group, coming in from the west."
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -158,6 +185,20 @@
       ]
     },
     {
+      "id": "r180",
+      "when": {
+        "t": "time",
+        "tick": 3600
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Three minutes down. Three to go."
+        }
+      ]
+    },
+    {
       "id": "w3",
       "when": {
         "t": "time",
@@ -166,8 +207,8 @@
       "do": [
         {
           "t": "message",
-          "speaker": "Col. Daska",
-          "text": "A bigger group is coming."
+          "speaker": "Sgt. Brann",
+          "text": "Big group on the landing field road. Four Lumens!"
         },
         {
           "t": "spawn",
@@ -194,6 +235,11 @@
         "tick": 6000
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "From the south too! Turn the guns!"
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -248,14 +294,36 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Col. Daska",
+          "text": "Six minutes. Halden holds. Well done, all of you."
+        },
+        {
           "t": "setObjective",
           "id": "hold",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 2
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lost one! Keep them off the pad!"
+        }
+      ]
     }
   ],
   "placeholder": false,
+  "debrief": "Halden held. They will go round it next time, so we need to know where they are landing.",
   "relations": [
     {
       "a": 1,

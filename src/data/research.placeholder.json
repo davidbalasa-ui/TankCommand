@@ -7,7 +7,7 @@
       "ore": 150,
       "metal": 100
     },
-    "timeSec": 45,
+    "timeSec": 40,
     "requires": [
       "research.alien.sensors"
     ],
@@ -28,7 +28,7 @@
       "ore": 100,
       "metal": 50
     },
-    "timeSec": 30,
+    "timeSec": 25,
     "requires": [],
     "unlocks": [
       "unit.alien.repair"
@@ -44,7 +44,7 @@
       "ore": 100,
       "metal": 50
     },
-    "timeSec": 30,
+    "timeSec": 25,
     "requires": [],
     "unlocks": [
       "structure.alien.missile_battery"
@@ -62,7 +62,7 @@
       "ore": 100,
       "metal": 50
     },
-    "timeSec": 30,
+    "timeSec": 25,
     "requires": [],
     "unlocks": [
       "unit.alien.heavy_tank"
@@ -78,7 +78,7 @@
       "ore": 150,
       "metal": 100
     },
-    "timeSec": 45,
+    "timeSec": 40,
     "requires": [
       "research.alien.missiles"
     ],
@@ -96,7 +96,7 @@
       "ore": 100,
       "metal": 50
     },
-    "timeSec": 30,
+    "timeSec": 25,
     "requires": [],
     "unlocks": [
       "unit.alien.glider"
@@ -112,7 +112,7 @@
       "ore": 100,
       "metal": 50
     },
-    "timeSec": 30,
+    "timeSec": 25,
     "requires": [],
     "unlocks": [
       "unit.alien.missile_tank"
@@ -130,7 +130,7 @@
       "ore": 100,
       "metal": 50
     },
-    "timeSec": 30,
+    "timeSec": 25,
     "requires": [],
     "unlocks": [
       "structure.alien.radar",
@@ -149,7 +149,7 @@
       "ore": 150,
       "metal": 100
     },
-    "timeSec": 45,
+    "timeSec": 40,
     "requires": [
       "research.human.sensors"
     ],
@@ -169,7 +169,7 @@
       "ore": 100,
       "metal": 50
     },
-    "timeSec": 30,
+    "timeSec": 25,
     "requires": [],
     "unlocks": [
       "unit.human.repair"
@@ -185,7 +185,7 @@
       "ore": 100,
       "metal": 50
     },
-    "timeSec": 30,
+    "timeSec": 25,
     "requires": [],
     "unlocks": [
       "structure.human.missile_battery"
@@ -203,7 +203,7 @@
       "ore": 100,
       "metal": 50
     },
-    "timeSec": 30,
+    "timeSec": 25,
     "requires": [],
     "unlocks": [
       "unit.human.heavy_tank"
@@ -219,7 +219,7 @@
       "ore": 150,
       "metal": 100
     },
-    "timeSec": 45,
+    "timeSec": 40,
     "requires": [
       "research.human.missiles"
     ],
@@ -237,7 +237,7 @@
       "ore": 100,
       "metal": 50
     },
-    "timeSec": 30,
+    "timeSec": 25,
     "requires": [],
     "unlocks": [
       "unit.human.hover_tank"
@@ -253,7 +253,7 @@
       "ore": 100,
       "metal": 50
     },
-    "timeSec": 30,
+    "timeSec": 25,
     "requires": [],
     "unlocks": [
       "unit.human.missile_tank"
@@ -271,7 +271,7 @@
       "ore": 100,
       "metal": 50
     },
-    "timeSec": 30,
+    "timeSec": 25,
     "requires": [],
     "unlocks": [
       "structure.human.radar",

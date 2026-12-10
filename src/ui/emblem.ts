@@ -1,6 +1,9 @@
-// The game's emblem: one shield, two halves. The left half is Terran (hard chevrons, blue), the
-// right half is Arcadian (a crescent around a core, gold). Drawn as inline SVG so it stays sharp
+// The game's emblem: one shield, two halves. The left half is the human side (hard chevrons: blue
+// Terrans in Classic, purple Xylos in the Fun edition), the right half is Arcadian (a crescent
+// around a core, gold). Drawn as inline SVG so it stays sharp
 // at any size and costs nothing to download.
+import { currentEdition } from './editionText';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const EMBLEM_BODY = `
@@ -34,6 +37,7 @@ export function emblem(className = 'emblem'): SVGSVGElement {
   svg.setAttribute('viewBox', '0 0 64 64');
   svg.setAttribute('class', className);
   svg.setAttribute('aria-hidden', 'true');
-  svg.innerHTML = EMBLEM_BODY;
+  svg.innerHTML =
+    currentEdition() === 'fun' ? EMBLEM_BODY.replace('#b6f2ff', '#e6ccff').replace('#1a95c0', '#7d3cc8') : EMBLEM_BODY;
   return svg;
 }

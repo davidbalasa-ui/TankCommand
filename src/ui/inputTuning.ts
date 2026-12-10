@@ -1,17 +1,25 @@
-export const BOX_DRAG_THRESHOLD = 6; // placeholder until Stage 0
-export const TAP_MAX_MOVE = 8; // placeholder until Stage 0
-export const TAP_MAX_MS = 500; // placeholder until Stage 0
-export const DOUBLE_TAP_MS = 300; // placeholder until Stage 0
-export const DOUBLE_TAP_DISTANCE = 30; // placeholder until Stage 0
-export const LONG_PRESS_MS = 400; // placeholder until Stage 0
-export const TWO_FINGER_TAP_MAX_MOVE = 10; // placeholder until Stage 0
-export const TWO_FINGER_TAP_MS = 400; // placeholder until Stage 0
-export const MIN_PINCH_DISTANCE = 0.01; // placeholder until Stage 0
-export const GROUP_LONG_PRESS_MS = 450; // placeholder until Stage 0
-export const GROUP_DOUBLE_TAP_MS = 600; // placeholder until Stage 0
-export const KEY_ROTATE_SPEED = 1.2; // placeholder until Stage 0
-export const MOUSE_ROTATE_SPEED = 0.005; // placeholder until Stage 0
-export const CLEAR_ATTACK_MOVE_AFTER_MS = 4000; // placeholder until Stage 0
+/** A mouse drag past this many pixels starts a box (left button) or a pan (right / middle). */
+export const BOX_DRAG_THRESHOLD = 6;
+/**
+ * A finger must travel this far before it pans or draws a box. It matches TAP_MAX_MOVE, so there
+ * is no band where a touch is neither a tap nor a useful pan (Android's own touch slop is ~8 dp).
+ */
+export const TOUCH_DRAG_THRESHOLD = 10;
+export const TAP_MAX_MOVE = 10;
+export const TAP_MAX_MS = 500;
+export const DOUBLE_TAP_MS = 300;
+export const DOUBLE_TAP_DISTANCE = 30;
+export const LONG_PRESS_MS = 400;
+export const MIN_PINCH_DISTANCE = 0.01;
+/** A pinch only turns the map once the fingers have twisted this far (radians, about 10°). */
+export const PINCH_ROTATE_DEADZONE = (10 * Math.PI) / 180;
+export const GROUP_LONG_PRESS_MS = 450;
+/** A second tap on a group tile this soon centres the camera on the group. */
+export const GROUP_DOUBLE_TAP_MS = 350;
+export const KEY_ROTATE_SPEED = 1.2;
+export const MOUSE_ROTATE_SPEED = 0.005;
+/** An armed Attack or Patrol button that is not used turns itself off after this long. */
+export const CLEAR_ARMED_AFTER_MS = 8000;
 
 // Camera glide after a flick. Speeds are in camera-distances per second, so a flick feels the
 // same zoomed in or out.

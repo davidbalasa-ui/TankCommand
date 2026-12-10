@@ -3,7 +3,7 @@
   "campaign": "human",
   "order": 13,
   "title": "The Matriarch",
-  "briefing": "Intercepts name the Arcadian leader on Vesper: the Matriarch. She rides an Aegis heavy tank and is touring the valley with her guard. Destroy her before she leaves through the north-east pass in ten minutes.",
+  "briefing": "Intercepts name the Arcadian leader on Vesper: the Matriarch. She rides an Aegis heavy tank and is touring the valley with her guard. You have ten minutes before she leaves through the north-east pass. Destroy her.",
   "mapId": "map.c_long_reach",
   "sides": [
     {
@@ -18,10 +18,10 @@
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar",
         "unit.human.heavy_tank",
+        "structure.human.metal_station",
         "unit.human.missile_tank",
         "unit.human.repair",
         "unit.human.artillery",
@@ -52,49 +52,56 @@
       "unitType": "unit.human.light_tank",
       "x": -62.0,
       "z": 60.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -58.0,
       "z": 60.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -62.0,
       "z": 64.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -58.0,
       "z": 64.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -54.0,
       "z": 70.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.heavy_tank",
       "x": -50.0,
       "z": 70.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.missile_tank",
       "x": -68,
       "z": 58,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -196,7 +203,7 @@
   "objectives": [
     {
       "id": "boss",
-      "text": "Destroy the Matriarch's Aegis",
+      "text": "Destroy the Matriarch's Aegis within 10 minutes",
       "kind": "primary"
     }
   ],
@@ -211,7 +218,7 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "She rides the only Aegis in her guard. We will flag each place she heads for."
+          "text": "She rides the only Aegis in her guard. We will flag where she heads."
         },
         {
           "t": "revealArea",
@@ -219,6 +226,20 @@
           "z": -66,
           "radius": 12,
           "forSec": 90
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Each lit spot is where she goes next. Get there first."
         }
       ]
     },
@@ -373,6 +394,64 @@
       ]
     },
     {
+      "id": "r150",
+      "when": {
+        "t": "time",
+        "tick": 3000
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "Your colonel sends children to hunt me? Come, then."
+        }
+      ]
+    },
+    {
+      "id": "r300",
+      "when": {
+        "t": "time",
+        "tick": 6000
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Five minutes left. She is still in the valley."
+        }
+      ]
+    },
+    {
+      "id": "r420",
+      "when": {
+        "t": "time",
+        "tick": 8400
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "Too slow, little colonists. The pass is close."
+        }
+      ]
+    },
+    {
+      "id": "court",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "court",
+        "op": "<=",
+        "count": 2
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Her guard is thinning out!"
+        }
+      ]
+    },
+    {
       "id": "flee",
       "when": {
         "t": "time",
@@ -382,7 +461,7 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "She is making for the pass!"
+          "text": "She is making for the pass! Stop her!"
         },
         {
           "t": "aiOrder",
@@ -397,6 +476,13 @@
           "mode": "attack",
           "x": 96,
           "z": -96
+        },
+        {
+          "t": "revealArea",
+          "x": 96,
+          "z": -96,
+          "radius": 14,
+          "forSec": 60
         }
       ]
     },
@@ -429,15 +515,37 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "The Aegis is burning. She is gone. All units, she is gone."
+        },
+        {
           "t": "setObjective",
           "id": "boss",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 6
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! Her guard bites!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 900,
+  "timeLimitSec": 600,
+  "debrief": "The Matriarch is dead and the broods are leaderless. We hit their forward base before they find a new plan.",
   "relations": [
     {
       "a": 1,

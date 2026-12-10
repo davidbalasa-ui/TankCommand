@@ -38,7 +38,7 @@ test('[HUD-05] build menu, live resources, queue and cancel work by touch', asyn
   // Deliveries land one at a time, and taps on the open drawer can take many seconds on a slow
   // runner, so the order to cancel goes at the back of a queue of four. Half sim speed gives it
   // well over a minute before it can start landing (an order that is landing can't be cancelled).
-  await page.evaluate(() => window.__TC_TEST__?.setSimSpeed(0.5));
+  await page.evaluate(() => window.__TC_TEST__?.setSimSpeed(0.1));
   for (let count = 2; count <= 4; count += 1) {
     await page.locator('[data-control-id="build.item.unit.human.scout"]').tap();
     await expect.poll(unearnedOre).toBe(600 - count * scoutOre);
@@ -57,7 +57,7 @@ test('[HUD-05] build menu, live resources, queue and cancel work by touch', asyn
       await page.locator(`[data-control-id="build.cancel.${orderId}"]`).tap({ timeout: 5_000 });
     }
     expect(await queued()).toBe(false);
-  }).toPass({ timeout: 30_000 });
+  }).toPass({ timeout: 60_000 });
   await expect.poll(unearnedOre).toBe(600 - 3 * scoutOre);
 });
 
@@ -80,18 +80,13 @@ test('[HUD-05] miner deposit tap, mine command and salvage button work by touch'
   if (!miner || !deposit) {
     return;
   }
-  await tapUnit(page, miner.id);
-  await expect
-    .poll(async () => page.evaluate(() => window.__TC_TEST__?.selection() ?? []))
-    .toContain(miner.id);
-  await expect
-    .poll(async () =>
-      page.evaluate(
-        () => document.querySelector<HTMLButtonElement>('[data-control-id="inGame.mine"]')?.disabled ?? true,
-      ),
-    )
-    .toBe(false);
-  await page.locator('[data-control-id="inGame.mine"]').tap();
+  // Miners now start digging by themselves, so this one may be driving: tap again (at its new
+  // position) until it is selected.
+  await expect(async () => {
+    await tapUnit(page, miner.id);
+    expect(await page.evaluate(() => window.__TC_TEST__?.selection() ?? [])).toContain(miner.id);
+  }).toPass({ timeout: 45_000 });
+  // No Mine / Haul button: with the worker selected, a tap on the field or station is the order.
   await tapWorldPoint(page, deposit.x, deposit.z);
   await expect
     .poll(async () =>
@@ -143,6 +138,8 @@ test('[HUD-05] miner deposit tap, mine command and salvage button work by touch'
       ),
     )
     .toBe(false);
+  // Scrapping can't be undone: the first tap asks ("Sure?"), the second scraps.
+  await page.locator('[data-control-id="inGame.salvage"]').tap();
   await page.locator('[data-control-id="inGame.salvage"]').tap();
   // Both sides start with a tug, so `some(workerKind === 'tug')` is never false
   // even after the player's tug has been salvaged. The requirement is about
@@ -164,6 +161,8 @@ test('[HUD-05] miner deposit tap, mine command and salvage button work by touch'
 
 test('[HUD-05] tug assign button works by touch after a station is placed', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone', PHONE_ONLY);
+  // The station drives out and unpacks, and the tap on a moving hauler may need a retry.
+  test.setTimeout(120_000);
   await enterGame(page);
   await page.evaluate(() => window.__TC_TEST__?.setSimSpeed(8));
   const padId = await page.evaluate(() => {
@@ -205,23 +204,15 @@ test('[HUD-05] tug assign button works by touch after a station is placed', asyn
   if (!station || !tug) {
     return;
   }
-  // Haulers drive off to work by themselves: hold the sim still while tapping so the tap lands on
-  // this one (on a slow software-rendered browser it could drive past another worker first).
-  await page.evaluate(() => {
-    window.__TC_TEST__?.setSimSpeed(1);
-    window.__TC_TEST__?.pauseSim(true);
-  });
-  await tapUnit(page, tug.id);
-  await expect
-    .poll(async () =>
-      page.evaluate(
-        () => document.querySelector<HTMLButtonElement>('[data-control-id="inGame.assign"]')?.disabled ?? true,
-      ),
-    )
-    .toBe(false);
-  await page.locator('[data-control-id="inGame.assign"]').tap();
+  // Haulers drive off to work by themselves: slow the sim right down and tap again until the tap
+  // lands on this one. (The sim is not paused: orders given while it is paused are refused.)
+  await page.evaluate(() => window.__TC_TEST__?.setSimSpeed(0.5));
+  await expect(async () => {
+    await tapUnit(page, tug.id);
+    expect(await page.evaluate((id) => window.__TC_TEST__?.selection().includes(id) ?? false, tug.id)).toBe(true);
+  }).toPass({ timeout: 45_000 });
+  // No Mine / Haul button: with the worker selected, a tap on the field or station is the order.
   await tapWorldPoint(page, station.x, station.z);
-  await page.evaluate(() => window.__TC_TEST__?.pauseSim(false));
   await expect
     .poll(async () =>
       page.evaluate((id) => {
@@ -363,9 +354,9 @@ test('[MATCH-02] results screen shows outcome, time and match totals', async ({ 
   const heading = await page.locator('[data-screen-id="results"] h1').textContent();
   expect(heading).toBe('Victory');
   const detail = await page.locator('[data-screen-id="results"] .results-stats').textContent();
+  // The results tiles were redesigned (time, enemies destroyed, units lost, ore mined).
   expect(detail).toContain('Time');
-  expect(detail).toContain('Units built');
+  expect(detail).toContain('Enemies destroyed');
   expect(detail).toContain('Units lost');
-  expect(detail).toContain('Ore gathered');
-  expect(detail).toContain('Metal gathered');
+  expect(detail).toContain('Ore mined');
 });

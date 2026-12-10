@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 8,
   "title": "The Star Vault",
-  "briefing": "The colony pad at Kessra burned, and the swarm spreads across the plains. While the Terrans lick their wounds, grow a Metal Siphon on the seam by the nest, then wake the Star Vault and research the Weaver.",
+  "briefing": "The colony pad at Kessra burned, and the brood nests in the east of the fields. Wake the Star Vault: grow a Metal Siphon on the western seam and research the Weaver. Keep the Vault alive.",
   "mapId": "map.c_quiet_fields",
   "sides": [
     {
@@ -44,79 +44,83 @@
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -54.0,
-      "z": 46.0,
-      "heading": -0.7
+      "x": 52.0,
+      "z": -58.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -50.0,
-      "z": 46.0,
-      "heading": -0.7
+      "x": 56.0,
+      "z": -58.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -54.0,
-      "z": 50.0,
-      "heading": -0.7
+      "x": 52.0,
+      "z": -54.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -50.0,
-      "z": 50.0,
-      "heading": -0.7
+      "x": 56.0,
+      "z": -54.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
-      "x": -48,
-      "z": 56,
-      "heading": -0.7
+      "x": 48,
+      "z": -64,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.ore_miner",
-      "x": -72,
-      "z": 54,
+      "x": 74,
+      "z": -60,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.tug",
-      "x": -58,
-      "z": 68,
+      "x": 70,
+      "z": -54,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.tug",
-      "x": -54,
-      "z": 66,
-      "heading": 0.0,
-      "tag": "metalHauler"
+      "x": 76,
+      "z": -56,
+      "heading": 0.0
     }
   ],
   "structures": [
     {
       "side": 1,
       "structureType": "structure.alien.landing_pad",
-      "x": -62,
-      "z": 58
+      "x": 66,
+      "z": -66
     },
     {
       "side": 1,
       "structureType": "structure.alien.lab",
-      "x": -74,
-      "z": 68
+      "x": 52,
+      "z": -74
     }
   ],
   "objectives": [
     {
-      "id": "station",
-      "text": "Grow a Metal Siphon",
+      "id": "siphon",
+      "text": "Grow a Metal Siphon on the western seam",
       "kind": "primary"
     },
     {
@@ -125,9 +129,9 @@
       "kind": "primary"
     },
     {
-      "id": "raid",
-      "text": "Drive off the scouting party",
-      "kind": "optional"
+      "id": "vault",
+      "text": "Keep the Star Vault alive",
+      "kind": "primary"
     }
   ],
   "triggers": [
@@ -141,28 +145,153 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "Metal feeds the Star Vault. Grow a Metal Siphon; it crawls to the seam by itself."
+          "text": "The Star Vault wakes. Feed it metal from the western seam."
         }
       ]
     },
     {
-      "id": "station",
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Grow a Metal Siphon, then tap the marked seam to send it there."
+        }
+      ]
+    },
+    {
+      "id": "siphon",
       "when": {
         "t": "structureBuilt",
         "side": 1,
         "structureType": "structure.alien.metal_station",
-        "count": 1
+        "count": 1,
+        "x": 8,
+        "z": -58,
+        "radius": 10
       },
       "do": [
         {
           "t": "setObjective",
-          "id": "station",
+          "id": "siphon",
           "status": "done"
         },
         {
           "t": "message",
-          "speaker": "Matriarch",
-          "text": "Siphon grown. Send the spare Ferrier to it, then tap the locked Weaver in Build to research it."
+          "speaker": "Hint",
+          "text": "Send a spare Ferrier to the Siphon, then tap the locked Weaver."
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "when": {
+        "t": "time",
+        "tick": 1800
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Outriders going for the seam!"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.scout",
+          "count": 2,
+          "x": -60,
+          "z": -20,
+          "tag": "r1"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "r1",
+          "mode": "attack",
+          "x": 8,
+          "z": -58
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "when": {
+        "t": "time",
+        "tick": 4200
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Lancers on the move. They smell the Vault."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 2,
+          "x": -10,
+          "z": 80,
+          "tag": "r2"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.scout",
+          "count": 1,
+          "x": -4,
+          "z": 80,
+          "tag": "r2"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "r2",
+          "mode": "attack",
+          "x": 52,
+          "z": -74
+        }
+      ]
+    },
+    {
+      "id": "r3",
+      "when": {
+        "t": "time",
+        "tick": 6600
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Bulwark leads this one. Stand fast!"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.heavy_tank",
+          "count": 1,
+          "x": -60,
+          "z": -20,
+          "tag": "r3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 2,
+          "x": -56,
+          "z": -26,
+          "tag": "r3"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "r3",
+          "mode": "attack",
+          "x": 52,
+          "z": -74
         }
       ]
     },
@@ -175,6 +304,11 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "The Weaver is born. The brood can mend itself."
+        },
+        {
           "t": "setObjective",
           "id": "research",
           "status": "done"
@@ -182,63 +316,43 @@
       ]
     },
     {
-      "id": "scouts",
+      "id": "vaultLost",
       "when": {
-        "t": "time",
-        "tick": 4800
+        "t": "allDestroyed",
+        "side": 1,
+        "unitType": "structure.alien.lab"
       },
       "do": [
         {
-          "t": "message",
-          "speaker": "Matriarch",
-          "text": "Terran scouts are sniffing around."
+          "t": "setObjective",
+          "id": "vault",
+          "status": "failed"
         },
         {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.scout",
-          "count": 3,
-          "x": 70,
-          "z": -10,
-          "tag": "scouts"
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 1,
-          "x": 74,
-          "z": -4,
-          "tag": "scouts"
-        },
-        {
-          "t": "aiOrder",
-          "tag": "scouts",
-          "mode": "attack",
-          "x": -62,
-          "z": 58
+          "t": "lose",
+          "reason": "vaultLost"
         }
       ]
     },
     {
-      "id": "raid",
+      "id": "vaultKept",
       "when": {
         "t": "and",
         "conds": [
           {
-            "t": "time",
-            "tick": 5000
+            "t": "objectiveDone",
+            "id": "siphon"
           },
           {
-            "t": "unitDestroyed",
-            "tag": "scouts"
+            "t": "objectiveDone",
+            "id": "research"
           }
         ]
       },
       "do": [
         {
           "t": "setObjective",
-          "id": "raid",
+          "id": "vault",
           "status": "done"
         }
       ]
@@ -256,10 +370,26 @@
           "reason": "padLost"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 4
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Lumen falls. Guard the Vault!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1200,
+  "debrief": "The Vault sings again and the brood can mend its wounds. The Terrans have fortified the hill at Long Reach; we will rain on it.",
   "relations": [
     {
       "a": 1,

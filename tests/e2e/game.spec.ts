@@ -174,7 +174,7 @@ test('[UI-05] all controls meet touch size and do not overlap across the main fl
   await assertButtonLayout(page);
   await page.keyboard.press('Escape');
   await assertButtonLayout(page);
-  await page.getByRole('button', { name: 'Quit to title', exact: true }).click();
+  await page.getByRole('button', { name: 'Quit to menu', exact: true }).click();
   await assertButtonLayout(page);
   await page.getByRole('button', { name: 'Quit without saving', exact: true }).click();
   await page.waitForFunction(() => window.__TC_TEST__?.screen() === 'title');

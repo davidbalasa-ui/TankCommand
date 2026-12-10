@@ -28,7 +28,8 @@ export function drawMapPreview(canvas: HTMLCanvasElement, view: BriefingView['ma
   g.putImageData(image, 0, 0);
   const toPx = (v: number): number => ((v + half) / map.size) * size;
   for (const deposit of view.deposits) {
-    g.fillStyle = deposit.kind === 'metal' ? '#c8d0d8' : '#e0a030';
+    // The same ore pink and metal blue as the HUD and Help.
+    g.fillStyle = deposit.kind === 'metal' ? '#8fc8ff' : '#ff5fc8';
     const d = Math.max(3, Math.round(size / 48));
     g.fillRect(toPx(deposit.x) - d / 2, toPx(deposit.z) - d / 2, d, d);
   }

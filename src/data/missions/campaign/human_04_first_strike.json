@@ -3,7 +3,7 @@
   "campaign": "human",
   "order": 4,
   "title": "First Strike",
-  "briefing": "The outpost fell to a night attack while we regrouped at the landing field, and the Arcadians have planted a Landing Ring on it. Take it back: destroy their camp and keep the supply Hauler alive.",
+  "briefing": "Halden held, so they went round it: while we were busy at the outpost, the Arcadians dropped a Landing Ring on our old landing field. Burn it, and keep the supply Hauler alive.",
   "mapId": "map.c_halden",
   "sides": [
     {
@@ -17,8 +17,7 @@
         "unit.human.scout",
         "unit.human.ore_miner",
         "unit.human.tug",
-        "structure.human.turret",
-        "structure.human.metal_station"
+        "structure.human.turret"
       ],
       "researchDone": [
         "research.human.fortifications"
@@ -37,72 +36,81 @@
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
-      "x": -48,
-      "z": 46,
-      "heading": -0.764
+      "x": 39,
+      "z": -37,
+      "heading": 0.764,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
-      "x": -50,
-      "z": 42,
-      "heading": -0.764
+      "x": 35,
+      "z": -41,
+      "heading": 0.764,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
-      "x": -44,
-      "z": 42,
-      "heading": -0.764
+      "x": 43,
+      "z": -33,
+      "heading": 0.764,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.tug",
-      "x": -56,
-      "z": 50,
-      "heading": -0.764,
+      "x": 53,
+      "z": -47,
+      "heading": 0.764,
       "tag": "vip"
     },
     {
       "side": 1,
       "unitType": "unit.human.ore_miner",
-      "x": -54,
-      "z": 54,
+      "x": 55,
+      "z": -41,
+      "heading": 0.764
+    },
+    {
+      "side": 2,
+      "unitType": "unit.alien.light_tank",
+      "x": -48,
+      "z": 46,
       "heading": -0.764
     },
     {
       "side": 2,
       "unitType": "unit.alien.light_tank",
-      "x": 41,
-      "z": -43,
-      "heading": 0.764
-    },
-    {
-      "side": 2,
-      "unitType": "unit.alien.light_tank",
-      "x": 43,
-      "z": -41,
-      "heading": 0.764
+      "x": -50,
+      "z": 44,
+      "heading": -0.764
     }
   ],
   "structures": [
     {
       "side": 1,
       "structureType": "structure.human.landing_pad",
-      "x": -52,
-      "z": 48
+      "x": 45,
+      "z": -45
+    },
+    {
+      "side": 1,
+      "structureType": "structure.human.turret",
+      "x": 29,
+      "z": -39
     },
     {
       "side": 2,
       "structureType": "structure.alien.landing_pad",
-      "x": 45,
-      "z": -45
+      "x": -52,
+      "z": 48
     }
   ],
   "objectives": [
     {
       "id": "base",
-      "text": "Destroy the Arcadian camp at the outpost",
+      "text": "Destroy the Arcadian Landing Ring on the old landing field",
       "kind": "primary"
     },
     {
@@ -111,8 +119,8 @@
       "kind": "primary"
     },
     {
-      "id": "station",
-      "text": "Build a Metal Station",
+      "id": "gun",
+      "text": "Keep a Bastion Gun standing at the outpost",
       "kind": "optional"
     }
   ],
@@ -127,7 +135,38 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "The camp is north-east, on the outpost. Keep the supply Hauler away from the fighting."
+          "text": "They are sitting on our old landing field. Burn them off it."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Keep the supply Hauler back at the outpost, away from the fighting."
+        }
+      ]
+    },
+    {
+      "id": "rContact",
+      "when": {
+        "t": "areaEntered",
+        "side": 2,
+        "x": 45,
+        "z": -45,
+        "radius": 30
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lumens at the wire!"
         }
       ]
     },
@@ -140,16 +179,16 @@
       "do": [
         {
           "t": "message",
-          "speaker": "Col. Daska",
-          "text": "Arcadian reinforcements are landing at the outpost."
+          "speaker": "Ops",
+          "text": "More of them landing on the old field, heading our way."
         },
         {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.alien.light_tank",
           "count": 3,
-          "x": 45,
-          "z": -45,
+          "x": -52,
+          "z": 48,
           "tag": "wave",
           "drop": true
         },
@@ -157,8 +196,8 @@
           "t": "aiOrder",
           "tag": "wave",
           "mode": "attack",
-          "x": -52,
-          "z": 48
+          "x": 45,
+          "z": -45
         }
       ]
     },
@@ -181,17 +220,29 @@
       ]
     },
     {
-      "id": "station",
+      "id": "gunLost",
       "when": {
-        "t": "structureBuilt",
-        "side": 1,
-        "structureType": "structure.human.metal_station"
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 1,
+          "structureType": "structure.human.turret",
+          "count": 1,
+          "x": 45,
+          "z": -45,
+          "radius": 30
+        }
       },
       "do": [
         {
           "t": "setObjective",
-          "id": "station",
-          "status": "done"
+          "id": "gun",
+          "status": "failed"
+        },
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "They took out the Bastion Gun!"
         }
       ]
     },
@@ -199,9 +250,15 @@
       "id": "baseDown",
       "when": {
         "t": "allDestroyed",
-        "side": 2
+        "side": 2,
+        "unitType": "structure.alien.landing_pad"
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Their Ring is down! The old field is ours again!"
+        },
         {
           "t": "setObjective",
           "id": "base",
@@ -211,12 +268,33 @@
           "t": "setObjective",
           "id": "vip",
           "status": "done"
+        },
+        {
+          "t": "setObjective",
+          "id": "gun",
+          "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 2
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! They hit harder than they look."
         }
       ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1500,
+  "debrief": "Both fields are ours and the supply line is open. Now we find the eyes that keep spotting our convoys.",
   "relations": [
     {
       "a": 1,

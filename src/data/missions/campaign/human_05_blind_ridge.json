@@ -18,7 +18,6 @@
         "unit.human.ore_miner",
         "unit.human.tug",
         "structure.human.turret",
-        "structure.human.metal_station",
         "unit.human.radar",
         "structure.human.radar"
       ],
@@ -42,28 +41,32 @@
       "unitType": "unit.human.light_tank",
       "x": -60.0,
       "z": 52.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -56.0,
       "z": 52.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -60.0,
       "z": 56.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.human.light_tank",
       "x": -56.0,
       "z": 56.0,
-      "heading": -0.7
+      "heading": -0.7,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -166,7 +169,442 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Move the Watchman ahead of your tanks. It spots enemies far beyond your guns."
+          "text": "Three posts hide in these hills. Find them before they find our convoys."
+        }
+      ]
+    },
+    {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Move the Watchman ahead. It spots enemies far beyond your guns."
+        }
+      ]
+    },
+    {
+      "id": "press1",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 6000
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "They are massing for a counter-attack. The longer we wait, the bigger it gets."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 2,
+          "x": 60,
+          "z": -50,
+          "tag": "press1"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press1",
+          "mode": "attack",
+          "x": -66,
+          "z": 62
+        }
+      ]
+    },
+    {
+      "id": "press2",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 7500
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 3,
+          "x": 60,
+          "z": -50,
+          "tag": "press2"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press2",
+          "mode": "attack",
+          "x": -66,
+          "z": 62
+        }
+      ]
+    },
+    {
+      "id": "press3",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 9000
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 4,
+          "x": 60,
+          "z": -50,
+          "tag": "press3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.heavy_tank",
+          "count": 1,
+          "x": 64,
+          "z": -46,
+          "tag": "press3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 56,
+          "z": -54,
+          "tag": "press3"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press3",
+          "mode": "attack",
+          "x": -66,
+          "z": 62
+        }
+      ]
+    },
+    {
+      "id": "press4",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 10500
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 5,
+          "x": 60,
+          "z": -50,
+          "tag": "press4"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 56,
+          "z": -54,
+          "tag": "press4"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press4",
+          "mode": "attack",
+          "x": -66,
+          "z": 62
+        }
+      ]
+    },
+    {
+      "id": "press5",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 12000
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 6,
+          "x": 60,
+          "z": -50,
+          "tag": "press5"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 56,
+          "z": -54,
+          "tag": "press5"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press5",
+          "mode": "attack",
+          "x": -66,
+          "z": 62
+        }
+      ]
+    },
+    {
+      "id": "press6",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 13500
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 7,
+          "x": 60,
+          "z": -50,
+          "tag": "press6"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.heavy_tank",
+          "count": 2,
+          "x": 64,
+          "z": -46,
+          "tag": "press6"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 56,
+          "z": -54,
+          "tag": "press6"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press6",
+          "mode": "attack",
+          "x": -66,
+          "z": 62
+        }
+      ]
+    },
+    {
+      "id": "press7",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 15000
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 8,
+          "x": 60,
+          "z": -50,
+          "tag": "press7"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.heavy_tank",
+          "count": 2,
+          "x": 64,
+          "z": -46,
+          "tag": "press7"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 56,
+          "z": -54,
+          "tag": "press7"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press7",
+          "mode": "attack",
+          "x": -66,
+          "z": 62
+        }
+      ]
+    },
+    {
+      "id": "press8",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "time",
+            "tick": 16500
+          },
+          {
+            "t": "structureBuilt",
+            "side": 2,
+            "structureType": "structure.alien.radar",
+            "count": 1
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.light_tank",
+          "count": 9,
+          "x": 60,
+          "z": -50,
+          "tag": "press8"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.heavy_tank",
+          "count": 2,
+          "x": 64,
+          "z": -46,
+          "tag": "press8"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.alien.missile_tank",
+          "count": 1,
+          "x": 56,
+          "z": -54,
+          "tag": "press8"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "press8",
+          "mode": "attack",
+          "x": -66,
+          "z": 62
+        }
+      ]
+    },
+    {
+      "id": "post1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.alien.radar",
+          "count": 3
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "One post off the air. Two left."
+        }
+      ]
+    },
+    {
+      "id": "post2",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.alien.radar",
+          "count": 2
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Ops",
+          "text": "Second post gone. One left."
         }
       ]
     },
@@ -177,6 +615,11 @@
         "tick": 4800
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Patrol coming down the middle. Two Lumens."
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -204,15 +647,36 @@
       },
       "do": [
         {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Last post down. They are blind out here now."
+        },
+        {
           "t": "setObjective",
           "id": "posts",
           "status": "done"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 3
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Sgt. Brann",
+          "text": "Lancer down! Watch the ridgelines!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1500,
+  "debrief": "Without those posts they cannot see our roads. Time to send something big down one: the relay needs guarding.",
   "relations": [
     {
       "a": 1,

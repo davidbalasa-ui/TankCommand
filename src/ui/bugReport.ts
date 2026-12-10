@@ -77,7 +77,7 @@ export function mountBugReport(root: HTMLElement, ctx: ScreenContext): () => voi
       return;
     }
     if (!api) {
-      setStatus('Bug reports are unavailable in this environment.', 'error');
+      setStatus("Bug reports can't be sent from here.", 'error');
       return;
     }
     busy = true;

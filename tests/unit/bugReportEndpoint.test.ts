@@ -1,7 +1,10 @@
+import { randomBytes } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import {
   MAX_BODY_BYTES,
   MAX_ISSUE_BODY,
+  MAX_COMMENT_BODY,
   buildIssue,
   createHandlers,
   createRateLimiter,
@@ -31,7 +34,9 @@ interface Sent {
   body: { title: string; body: string; labels: string[] };
 }
 
-function harness(options: { env?: { token?: string; repo?: string }; status?: number; throws?: boolean } = {}) {
+function harness(
+  options: { env?: { token?: string; repo?: string }; status?: number; throws?: boolean; globalLimiter?: HandlerDeps['globalLimiter'] } = {},
+) {
   const sent: Sent[] = [];
   let now = 1_000_000;
   const deps: HandlerDeps = {
@@ -45,10 +50,11 @@ function harness(options: { env?: { token?: string; repo?: string }; status?: nu
         headers: init?.headers as Record<string, string>,
         body: JSON.parse(String(init?.body)) as Sent['body'],
       });
-      return Promise.resolve(new Response('{}', { status: options.status ?? 201 }));
+      return Promise.resolve(new Response('{"number":42}', { status: options.status ?? 201 }));
     },
     now: () => now,
     limiter: createRateLimiter({ max: 2, windowMs: 60_000 }),
+    ...(options.globalLimiter ? { globalLimiter: options.globalLimiter } : {}),
   };
   return {
     handlers: createHandlers(deps),
@@ -96,19 +102,57 @@ describe('[BUG-03] bug-report endpoint validation', () => {
     expect(scrub('mail me at someone@example.org from 192.168.1.20')).toBe('mail me at [email removed] from [ip removed]');
     expect(scrub('v6 2001:db8:85a3:0:0:8a2e:370:7334 here')).toBe('v6 [ip removed] here');
     expect(scrub('version 0.1.0 tick 12.5')).toBe('version 0.1.0 tick 12.5');
+    // A browser version in the user agent is not an address.
+    expect(scrub('Mozilla/5.0 Chrome/131.0.0.0 Mobile Safari/537.36')).toBe('Mozilla/5.0 Chrome/131.0.0.0 Mobile Safari/537.36');
+  });
+
+  it('[BUG-03] the player text cannot mention, link or inject Markdown', () => {
+    const issue = buildIssue(
+      report({ message: '@octocat look ![x](https://track.example/p.png) [win](https://evil.example)\n# Heading', device: { ...report().device, userAgent: 'UA @someone `x`' } }),
+    );
+    // Inside a fenced code block: rendered as plain text, mentions do not notify.
+    expect(issue.body).toMatch(/```text\n@octocat look !\[x\]\(https:\/\/track\.example\/p\.png\)/);
+    expect(issue.body).toContain("- Device: `UA @someone 'x'`");
+    expect(issue.title).not.toMatch(/@octocat/);
+  });
+
+  it('[BUG-03] a real-sized save is compressed into the issue; a huge one goes in comments', () => {
+    // About 80 KB of repetitive save JSON, like a mid-match save.
+    const save = JSON.stringify({ units: Array.from({ length: 1000 }, (_, i) => ({ id: i, typeId: 'unit.human.tank', x: i % 50, z: 3, hp: 100, order: { kind: 'idle' } })) });
+    expect(save.length).toBeGreaterThan(60_000);
+    const inBody = buildIssue(report({ save }));
+    expect(inBody.saveAttached).toBe(true);
+    expect(inBody.comments).toEqual([]);
+    expect(inBody.body.length).toBeLessThanOrEqual(MAX_ISSUE_BODY);
+    const packed = /```\n([A-Za-z0-9+/=]+)\n```/.exec(inBody.body)?.[1] ?? '';
+    expect(gunzipSync(Buffer.from(packed, 'base64')).toString('utf8')).toBe(save);
+
+    const noisy = randomBytes(90_000).toString('base64');
+    const split = buildIssue(report({ save: noisy }));
+    expect(split.saveAttached).toBe(true);
+    expect(split.comments.length).toBeGreaterThan(1);
+    for (const comment of split.comments) {
+      expect(comment.length).toBeLessThanOrEqual(MAX_COMMENT_BODY);
+    }
+    const joined = split.comments.map((comment) => /```\n([A-Za-z0-9+/=]+)\n```/.exec(comment)?.[1] ?? '').join('');
+    expect(gunzipSync(Buffer.from(joined, 'base64')).toString('utf8')).toBe(noisy);
   });
 
   it('[BUG-03] builds an issue that fits GitHub, keeps the newest log lines and omits a save that does not fit', () => {
     const logs = Array.from({ length: 200 }, (_, i) => `line ${i} ${'x'.repeat(480)}`);
-    const big = buildIssue(report({ logs, save: 'y'.repeat(300_000) }));
+    // Random data does not compress: too big even for the save comments.
+    const big = buildIssue(report({ logs, save: randomBytes(360_000).toString('base64') }));
     expect(big.body.length).toBeLessThanOrEqual(MAX_ISSUE_BODY);
     expect(big.body).toContain('line 199');
     expect(big.body).toContain('Save file not attached');
+    expect(big.saveAttached).toBe(false);
     const small = buildIssue(report({ save: '{"world":1}' }));
-    expect(small.body).toContain('{"world":1}');
+    expect(small.saveAttached).toBe(true);
     expect(small.title).toBe('Bug report (android 0.1.0): Tank drove through a hill.');
     const fence = buildIssue(report({ logs: ['```\n## injected'] }));
-    expect(fence.body.match(/```/g)?.length).toBe(2);
+    // The message block and the log block: the injected fence is broken, not closing either.
+    expect(fence.body.match(/```/g)?.length).toBe(4);
+    expect(fence.body).not.toMatch(/^```\n## injected/m);
   });
 
   it('[BUG-03] allows the web build and the Capacitor app origins only', () => {
@@ -177,6 +221,24 @@ describe('[BUG-03] bug-report endpoint handler', () => {
     expect((await h.handlers.POST(post(report(), { 'x-forwarded-for': '198.51.100.4' }))).status).toBe(201);
     h.advance(60_000);
     expect((await h.handlers.POST(post(report()))).status).toBe(201);
+  });
+
+  it('[BUG-03] posts a big save as comments and says whether it arrived', async () => {
+    const h = harness();
+    const response = await h.handlers.POST(post(report({ save: randomBytes(90_000).toString('base64') })));
+    expect(response.status).toBe(201);
+    expect(((await response.json()) as { saveAttached: unknown }).saveAttached).toBe(true);
+    expect(h.sent.length).toBeGreaterThan(2);
+    expect(h.sent[1]?.url).toBe('https://api.github.com/repos/owner/TankCommand/issues/42/comments');
+    const none = await harness().handlers.POST(post(report()));
+    expect(((await none.json()) as { saveAttached: unknown }).saveAttached).toBeNull();
+  });
+
+  it('[BUG-03] an overall cap holds across addresses', async () => {
+    const h = harness({ globalLimiter: createRateLimiter({ max: 2, windowMs: 60_000 }) });
+    expect((await h.handlers.POST(post(report(), { 'x-forwarded-for': '198.51.100.1' }))).status).toBe(201);
+    expect((await h.handlers.POST(post(report(), { 'x-forwarded-for': '198.51.100.2' }))).status).toBe(201);
+    expect((await h.handlers.POST(post(report(), { 'x-forwarded-for': '198.51.100.3' }))).status).toBe(429);
   });
 
   it('[BUG-03] reports GitHub failures as 502', async () => {

@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 18,
   "title": "Orbital Relay",
-  "briefing": "The Terran orbital relay stands on the plain south-west of our nest; through it the colonies call to orbit for help. Destroy the relay tower and its guns while both colonies send raids at the nest.",
+  "briefing": "The Coalition's orbital relay stands on the plain south-west of our nest; through it the colonies call to orbit for help. Destroy the relay tower and its guns while both colonies send raids at the nest.",
   "mapId": "map.c_twin_colonies",
   "sides": [
     {
@@ -57,49 +57,56 @@
       "unitType": "unit.alien.light_tank",
       "x": 60.0,
       "z": -68.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": 64.0,
       "z": -68.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": 60.0,
       "z": -64.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
       "x": 64.0,
       "z": -64.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
       "x": 54.0,
       "z": -78.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.heavy_tank",
       "x": 58.0,
       "z": -78.0,
-      "heading": -0.785
+      "heading": -0.785,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.artillery",
       "x": 70,
       "z": -60,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "army"
     },
     {
       "side": 1,
@@ -221,12 +228,31 @@
       ]
     },
     {
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "Sunfalls outrange the relay's guns. Keep a Lumen ahead to spot."
+        }
+      ]
+    },
+    {
       "id": "w0",
       "when": {
         "t": "time",
         "tick": 1200
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Raiders from the western colony!"
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -252,6 +278,11 @@
         "tick": 3000
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Now the southern colony sends its own."
+        },
         {
           "t": "spawn",
           "side": 2,
@@ -425,6 +456,25 @@
       ]
     },
     {
+      "id": "gun1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.human.turret",
+          "count": 2
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "One relay gun is down!"
+        }
+      ]
+    },
+    {
       "id": "relay",
       "when": {
         "t": "allDestroyed",
@@ -432,6 +482,11 @@
         "unitType": "structure.human.radar"
       },
       "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "The relay is dust. They call into silence now."
+        },
         {
           "t": "setObjective",
           "id": "relay",
@@ -495,10 +550,26 @@
           "reason": "padLost"
         }
       ]
+    },
+    {
+      "id": "rFirstLoss",
+      "when": {
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 6
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Lumen falls. The colonies bite!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 1500,
+  "debrief": "Their relay is dust and the colonies call into silence. Now the brood nests among the Shard's crystals.",
   "relations": [
     {
       "a": 1,

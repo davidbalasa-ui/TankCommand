@@ -13,9 +13,13 @@ export interface HapticsDeps {
   isNative?: () => boolean;
 }
 
+/** Two structure thumps closer together than this feel like one. */
+const THUMP_GAP_MS = 350;
+
 /**
- * Light vibration for selection, orders and alerts (gameplay SOR, Audio and feedback), off when
- * the Haptics setting is off. Only the native app vibrates: the plugin's web fallback would call
+ * Vibration that means something, off when the Haptics setting is off: a tick for selection and
+ * orders, a heavy thump when a structure falls, a success pattern on a win or a purchase. Routine
+ * alerts do not vibrate (under attack every few seconds is noise, not news). Only the native app vibrates: the plugin's web fallback would call
  * navigator.vibrate, which the web build does not want. A device without a vibrator, or a plugin
  * call that fails, is ignored.
  */
@@ -23,11 +27,14 @@ export class HapticsService {
   private enabled: boolean;
   private readonly backend: HapticsBackend;
   private readonly isNative: () => boolean;
+  private readonly now: () => number;
+  private lastThumpAt = -Infinity;
 
-  constructor(enabled = true, deps: HapticsDeps = {}) {
+  constructor(enabled = true, deps: HapticsDeps & { now?: () => number } = {}) {
     this.enabled = enabled;
     this.backend = deps.backend ?? Haptics;
     this.isNative = deps.isNative ?? (() => Capacitor.isNativePlatform());
+    this.now = deps.now ?? (() => Date.now());
   }
 
   setEnabled(enabled: boolean): void {
@@ -42,12 +49,28 @@ export class HapticsService {
     await this.impact(ImpactStyle.Medium);
   }
 
-  async alert(): Promise<void> {
+  /** Routine alerts stay silent; the events that matter have their own feel below. */
+  alert(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  /** A structure fell: a heavy thump for one of yours, a firm one for an enemy's. */
+  async structureFell(own: boolean): Promise<void> {
+    const at = this.now();
+    if (at - this.lastThumpAt < THUMP_GAP_MS) {
+      return;
+    }
+    this.lastThumpAt = at;
+    await this.impact(own ? ImpactStyle.Heavy : ImpactStyle.Medium);
+  }
+
+  /** A win or a purchase. */
+  async success(): Promise<void> {
     if (!this.active()) {
       return;
     }
     try {
-      await this.backend.notification({ type: NotificationType.Warning });
+      await this.backend.notification({ type: NotificationType.Success });
     } catch {
       // Haptics are optional: no vibrator, or the plugin is missing.
     }

@@ -3,14 +3,14 @@
   "campaign": "alien",
   "order": 11,
   "title": "The Long Hunger",
-  "briefing": "The Terrans will throw five waves at our siphon nest, each bigger than the last. Hold for ten minutes. Coronas are ready to grow, and they outrange Terran tanks.",
+  "briefing": "The Terrans are dug in at Tallis colony, and their fleet lands in ten minutes. Five waves of the brood will hatch at your Ring, one after another. Spend them well: break Tallis's landing pad.",
   "mapId": "map.c_quiet_fields",
   "sides": [
     {
       "player": 1,
       "faction": "alien",
       "controller": "human",
-      "ore": 1100,
+      "ore": 500,
       "metal": 0,
       "available": [
         "unit.alien.light_tank",
@@ -50,57 +50,81 @@
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -50.0,
-      "z": 42.0,
-      "heading": -0.7
+      "x": 50.0,
+      "z": -54.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -46.0,
-      "z": 42.0,
-      "heading": -0.7
+      "x": 54.0,
+      "z": -54.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.light_tank",
-      "x": -50.0,
-      "z": 46.0,
-      "heading": -0.7
-    },
-    {
-      "side": 1,
-      "unitType": "unit.alien.light_tank",
-      "x": -46.0,
-      "z": 46.0,
-      "heading": -0.7
-    },
-    {
-      "side": 1,
-      "unitType": "unit.alien.heavy_tank",
-      "x": -42,
-      "z": 50,
-      "heading": -0.7
+      "x": 50.0,
+      "z": -50.0,
+      "heading": 2.4,
+      "tag": "army"
     },
     {
       "side": 1,
       "unitType": "unit.alien.repair",
-      "x": -54,
-      "z": 52,
+      "x": 58,
+      "z": -60,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.ore_miner",
-      "x": -72,
-      "z": 54,
+      "x": 74,
+      "z": -60,
       "heading": 0.0
     },
     {
       "side": 1,
       "unitType": "unit.alien.tug",
-      "x": -58,
-      "z": 68,
+      "x": 70,
+      "z": -54,
+      "heading": 0.0
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": -50.0,
+      "z": 42.0,
+      "heading": -0.7
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": -46.0,
+      "z": 42.0,
+      "heading": -0.7
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.light_tank",
+      "x": -50.0,
+      "z": 46.0,
+      "heading": -0.7
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.heavy_tank",
+      "x": -42,
+      "z": 50,
+      "heading": -0.7
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.repair",
+      "x": -54,
+      "z": 52,
       "heading": 0.0
     }
   ],
@@ -108,26 +132,44 @@
     {
       "side": 1,
       "structureType": "structure.alien.landing_pad",
+      "x": 66,
+      "z": -66
+    },
+    {
+      "side": 2,
+      "structureType": "structure.human.landing_pad",
       "x": -62,
       "z": 58
     },
     {
-      "side": 1,
-      "structureType": "structure.alien.turret",
+      "side": 2,
+      "structureType": "structure.human.turret",
       "x": -44,
       "z": 38
     },
     {
-      "side": 1,
-      "structureType": "structure.alien.metal_station",
+      "side": 2,
+      "structureType": "structure.human.turret",
+      "x": -40,
+      "z": 56
+    },
+    {
+      "side": 2,
+      "structureType": "structure.human.missile_battery",
+      "x": -56,
+      "z": 40
+    },
+    {
+      "side": 2,
+      "structureType": "structure.human.metal_station",
       "x": -42,
       "z": 72
     }
   ],
   "objectives": [
     {
-      "id": "hold",
-      "text": "Hold the nest for 10 minutes",
+      "id": "pad",
+      "text": "Destroy Tallis colony's landing pad within 10 minutes",
       "kind": "primary"
     }
   ],
@@ -142,12 +184,26 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "They come from the east and north. Keep the Weaver behind the brood."
+          "text": "You are the hunger now. Five waves will hatch. Spend them on Tallis."
         }
       ]
     },
     {
-      "id": "w1",
+      "id": "hint4",
+      "when": {
+        "t": "time",
+        "tick": 80
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hint",
+          "text": "New waves land at your Ring. Gather them, then strike together."
+        }
+      ]
+    },
+    {
+      "id": "hatch1",
       "when": {
         "t": "time",
         "tick": 1200
@@ -155,29 +211,23 @@
       "do": [
         {
           "t": "message",
-          "speaker": "Matriarch",
-          "text": "The first wave comes."
+          "speaker": "Hive",
+          "text": "The first wave hatches at the Ring."
         },
         {
           "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
+          "side": 1,
+          "unitType": "unit.alien.light_tank",
           "count": 3,
-          "x": 70,
-          "z": -70,
-          "tag": "w1"
-        },
-        {
-          "t": "aiOrder",
-          "tag": "w1",
-          "mode": "attack",
-          "x": -62,
-          "z": 58
+          "x": 52,
+          "z": -62,
+          "tag": "hatch1",
+          "drop": true
         }
       ]
     },
     {
-      "id": "w2",
+      "id": "hatch2",
       "when": {
         "t": "time",
         "tick": 3400
@@ -185,33 +235,28 @@
       "do": [
         {
           "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 3,
-          "x": 76,
-          "z": 6,
-          "tag": "w2"
+          "side": 1,
+          "unitType": "unit.alien.light_tank",
+          "count": 2,
+          "x": 52,
+          "z": -62,
+          "tag": "hatch2",
+          "drop": true
         },
         {
           "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.scout",
+          "side": 1,
+          "unitType": "unit.alien.light_skimmer",
           "count": 2,
-          "x": 76,
-          "z": 6,
-          "tag": "w2"
-        },
-        {
-          "t": "aiOrder",
-          "tag": "w2",
-          "mode": "attack",
-          "x": -62,
-          "z": 58
+          "x": 52,
+          "z": -62,
+          "tag": "hatch2",
+          "drop": true
         }
       ]
     },
     {
-      "id": "w3",
+      "id": "hatch3",
       "when": {
         "t": "time",
         "tick": 5600
@@ -219,33 +264,28 @@
       "do": [
         {
           "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.heavy_tank",
+          "side": 1,
+          "unitType": "unit.alien.heavy_tank",
           "count": 1,
-          "x": -4,
-          "z": -80,
-          "tag": "w3"
+          "x": 52,
+          "z": -62,
+          "tag": "hatch3",
+          "drop": true
         },
         {
           "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 3,
-          "x": -4,
-          "z": -80,
-          "tag": "w3"
-        },
-        {
-          "t": "aiOrder",
-          "tag": "w3",
-          "mode": "attack",
-          "x": -62,
-          "z": 58
+          "side": 1,
+          "unitType": "unit.alien.light_tank",
+          "count": 2,
+          "x": 52,
+          "z": -62,
+          "tag": "hatch3",
+          "drop": true
         }
       ]
     },
     {
-      "id": "w4",
+      "id": "hatch4",
       "when": {
         "t": "time",
         "tick": 7800
@@ -253,42 +293,28 @@
       "do": [
         {
           "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.missile_tank",
+          "side": 1,
+          "unitType": "unit.alien.missile_tank",
           "count": 2,
-          "x": 70,
-          "z": -70,
-          "tag": "w4"
+          "x": 52,
+          "z": -62,
+          "tag": "hatch4",
+          "drop": true
         },
         {
           "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 2,
-          "x": 70,
-          "z": -70,
-          "tag": "w4"
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.artillery",
+          "side": 1,
+          "unitType": "unit.alien.artillery",
           "count": 1,
-          "x": 70,
-          "z": -70,
-          "tag": "w4"
-        },
-        {
-          "t": "aiOrder",
-          "tag": "w4",
-          "mode": "attack",
-          "x": -62,
-          "z": 58
+          "x": 52,
+          "z": -62,
+          "tag": "hatch4",
+          "drop": true
         }
       ]
     },
     {
-      "id": "w5",
+      "id": "hatch5",
       "when": {
         "t": "time",
         "tick": 10000
@@ -296,42 +322,125 @@
       "do": [
         {
           "t": "message",
-          "speaker": "Matriarch",
-          "text": "The last wave. Break it and they are spent."
+          "speaker": "Hive",
+          "text": "The last wave. There will be no more."
         },
         {
           "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.heavy_tank",
+          "side": 1,
+          "unitType": "unit.alien.heavy_tank",
           "count": 2,
-          "x": 40,
-          "z": 70,
-          "tag": "w5"
+          "x": 52,
+          "z": -62,
+          "tag": "hatch5",
+          "drop": true
+        },
+        {
+          "t": "spawn",
+          "side": 1,
+          "unitType": "unit.alien.light_tank",
+          "count": 2,
+          "x": 52,
+          "z": -62,
+          "tag": "hatch5",
+          "drop": true
+        }
+      ]
+    },
+    {
+      "id": "raid",
+      "when": {
+        "t": "time",
+        "tick": 4600
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Terrans slipping round to the Ring!"
         },
         {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.human.light_tank",
-          "count": 3,
-          "x": 40,
-          "z": 70,
-          "tag": "w5"
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.artillery",
-          "count": 1,
-          "x": 40,
-          "z": 70,
-          "tag": "w5"
+          "count": 2,
+          "x": 20,
+          "z": -85,
+          "tag": "raid"
         },
         {
           "t": "aiOrder",
-          "tag": "w5",
+          "tag": "raid",
           "mode": "attack",
-          "x": -62,
-          "z": 58
+          "x": 66,
+          "z": -66
+        }
+      ]
+    },
+    {
+      "id": "r300",
+      "when": {
+        "t": "time",
+        "tick": 6000
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "Five minutes. Tallis still stands."
+        }
+      ]
+    },
+    {
+      "id": "r480",
+      "when": {
+        "t": "time",
+        "tick": 9600
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "Two minutes, little one. Break it!"
+        }
+      ]
+    },
+    {
+      "id": "gun1",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.human.turret",
+          "count": 2
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "One of their guns is silent."
+        }
+      ]
+    },
+    {
+      "id": "pad",
+      "when": {
+        "t": "allDestroyed",
+        "side": 2,
+        "unitType": "structure.human.landing_pad"
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Tallis's pad is broken! The colony is ours!"
+        },
+        {
+          "t": "setObjective",
+          "id": "pad",
+          "status": "done"
         }
       ]
     },
@@ -344,32 +453,31 @@
       },
       "do": [
         {
-          "t": "setObjective",
-          "id": "hold",
-          "status": "failed"
-        },
-        {
           "t": "lose",
           "reason": "padLost"
         }
       ]
     },
     {
-      "id": "held",
+      "id": "rFirstLoss",
       "when": {
-        "t": "time",
-        "tick": 12000
+        "t": "unitsAlive",
+        "tag": "army",
+        "op": "<=",
+        "count": 2
       },
       "do": [
         {
-          "t": "setObjective",
-          "id": "hold",
-          "status": "done"
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Lumen falls. Wait for the next wave!"
         }
       ]
     }
   ],
   "placeholder": false,
+  "timeLimitSec": 600,
+  "debrief": "Tallis is broken and the Terrans' metal runs dry. Their seams in the east will feed the brood instead.",
   "relations": [
     {
       "a": 1,

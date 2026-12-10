@@ -1,9 +1,32 @@
 # Google Play release checklist
 
-What David does by hand to get TankCommand onto Google Play. Everything in the repo (Android
-project, signing from secrets, the build workflow, the purchase, the bug-report endpoint and
-the privacy policy) is already in place. The store name is not final; the app id is
-`com.davidbalasa.tankcommand` and cannot change after the first upload.
+## What only David can do
+
+In this order. Everything else (code, Android project, workflow, privacy page text) is in the repo.
+
+1. [ ] **Contact email for the privacy policy.** Replace `[contact email]` in `public/privacy.html`
+       (and add your name as the developer there), then redeploy the web build. Play rejects a
+       policy without a contact.
+2. [ ] **Play developer account**: identity verification, and a **payments profile** (merchant
+       account). Without the payments profile you cannot create the in-app product.
+3. [ ] **Upload key** and the four `ANDROID_*` GitHub secrets (section 1).
+4. [ ] **Create the app** in Play Console, accept Play App Signing, upload the first signed AAB to
+       internal testing (sections 2 and 3).
+5. [ ] **In-app product** `full_game_unlock`: create, price, activate; add licence testers
+       (sections 4 and 5).
+6. [ ] **Test on a real phone** from the internal track (section 11): saving and Continue after a
+       restart, full screen, Back button, purchase, restore after reinstall, Export save.
+7. [ ] **App content forms**: Data safety, content rating, target audience, ads, store listing
+       (section 7). Decide the final store name and faction names (both marked as not final).
+8. [ ] **Closed test**: 12 testers opted in for 14 days in a row, then apply for production (section 6).
+9. [ ] **Bug reports**: Vercel `GITHUB_TOKEN` and `GITHUB_REPO` (section 9). Until then Send report
+       says reports cannot be sent and keeps the report on the phone. Use a private repo: reports
+       and attached saves are readable by anyone who can read the repo's issues.
+10. [ ] Decide whether the web version (tankcommand.vercel.app) stays fully unlocked. Today it does.
+11. [ ] Optional for launch: Play Games cloud save (`PLAY_GAMES_APP_ID`, section 8).
+
+App id: `com.davidbalasa.tankcommand` (cannot change after the first upload). Version 1.0.0
+(versionCode 10000).
 
 ## 1. Upload key and GitHub secrets
 
@@ -30,8 +53,12 @@ The run summary says whether the AAB was signed.
 - Each run uploads two artifacts: `tankcommand-release-aab` (the `.aab` for Play) and
   `tankcommand-debug-apk` (to sideload for a quick check). Download them from the run page.
 - **Version:** `versionName` and `versionCode` come from `package.json` `version`
-  (`0.1.0` → code 100, `0.1.1` → 101, `0.2.0` → 200). Play refuses a code it has seen,
+  (`1.0.0` → code 10000, `1.0.1` → 10001, `1.1.0` → 10100). Play refuses a code it has seen,
   so bump `version` before each build you upload.
+- The workflow runs lint, typecheck and the unit tests first; a failing check means no AAB.
+- Build the app only with `npm run cap:sync` (it rebuilds `dist/` without the test hook). Do not
+  run `npx cap sync android` after `VITE_TEST_HOOK=1 npm run build` (the e2e build): that would
+  package the test hook, which can unlock the full game.
 
 ## 3. Create the app in Play Console
 
@@ -73,6 +100,8 @@ for 14 days in a row** before they can apply for production access.
 
 - [ ] **Privacy policy URL:** `https://tankcommand.vercel.app/privacy.html`
       (fill in `[contact email]` in `public/privacy.html` first and redeploy the web build).
+- [ ] **Permissions** the app declares: internet, billing, vibration (haptics). No storage
+      permission: exported saves and saved bug reports go to Documents/TankCommand.
 - [ ] **Ads:** No, the app contains no ads.
 - [ ] **App access:** all functionality is available without special access (the Google Play
       Games sign-in is optional; nothing needs it).
@@ -159,6 +188,12 @@ The game posts reports to `https://tankcommand.vercel.app/api/bug-report` (the `
 this repo, deployed with the web build). Until both variables are set it answers 503 and the game
 saves the report on the device and says it was not sent.
 
+The endpoint shows the player's text as plain text (no @mentions, links or images), compresses an
+attached save (gzip + base64, in the issue or, when large, in follow-up comments; the issue says how
+to decode it) and tells the game whether the save arrived. It allows 5 reports per address per 10
+minutes and 60 per hour overall per function instance; for a hard cap add a Vercel Firewall rate
+limit rule on `/api/bug-report`.
+
 - [ ] Create a GitHub **fine-grained personal access token**: only the repository that should
       receive reports, permission **Issues: Read and write**, nothing else.
 - [ ] Vercel → project → Settings → Environment Variables (Production):
@@ -174,3 +209,22 @@ saves the report on the device and says it was not sent.
 - [ ] Bump `version` in `package.json`; merge to `main`.
 - [ ] Wait for the Android workflow, check the summary says **signed**, download the AAB.
 - [ ] Upload to the track, write release notes, roll out.
+
+## 11. Real-phone test (internal track install, not a sideloaded APK)
+
+None of this can be checked without a phone; do it on every release that touches `android/`,
+`capacitor.config.ts` or `src/platform/`.
+
+- [ ] **Full screen:** no status or navigation bar over the game; a swipe from the edge shows them
+      briefly, then they hide. Same after switching apps and coming back. Buttons clear of the
+      camera cutout.
+- [ ] **Landscape** on a tablet or an unfolded foldable too.
+- [ ] **Saving:** win training mission 1, force-stop the app, reopen: the mission shows as won.
+      Start a skirmish, Save & quit, force-stop, reopen: Continue resumes it.
+- [ ] **Back button:** skips the opening film; in a match opens Pause; on the title closes the app.
+- [ ] **Export save** (Settings): the message names `Documents/TankCommand/...`; the file is there
+      in the Files app. **Import save** reads it back.
+- [ ] **Bug report → Save to device:** the message names the file in Documents/TankCommand.
+- [ ] **Purchase** with a licence tester: unlocks at once with a buzz and a "full game is
+      unlocked" line. Reinstall → Settings → **Restore purchases** unlocks again.
+- [ ] **Edition:** Settings → Edition switches to Fun and back (the game restarts each time).

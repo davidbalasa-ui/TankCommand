@@ -1,11 +1,14 @@
 {
+  "id": "./",
   "name": "TankCommand",
   "short_name": "TankCommand",
+  "description": "A single-player real-time tank strategy game for phones.",
   "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#090D16",
-  "theme_color": "#1B365D",
+  "theme_color": "#04070d",
   "start_url": "./",
+  "scope": "./",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

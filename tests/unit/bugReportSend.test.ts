@@ -168,7 +168,7 @@ describe('[BUG-02] game services send with a local fallback', () => {
     const { game } = services(() => Promise.resolve({ ok: false, reason: 'notConfigured' }));
     const result = await game.sendBugReport({ message: 'Hill clipping', includeSave: false });
     expect(result.status).toBe('notSent');
-    expect(result.message).toContain('Not sent: the report server is not set up yet');
+    expect(result.message).toContain('Not sent: reports cannot be sent from this version');
     expect(result.message).toContain('Saved on this device');
     expect(game.lastBugReport()?.content).toContain('Hill clipping');
   });

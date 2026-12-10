@@ -51,7 +51,7 @@
       <svg viewBox="0 0 64 64">
         <path d="M32 3 L57 15 V39 L32 61 L7 39 V15 Z" fill="#060b14" stroke="#c6d1de" stroke-width="2.4" />
         <path d="M32 9 V55" stroke="#c6d1de" stroke-width="1.2" opacity="0.55" />
-        <g fill="#3fd8ff">
+        <g id="boot-human" fill="#3fd8ff">
           <path d="M13 29 L28 15 V24 L13 38 Z" />
           <path d="M13 43 L28 29 V38 L18.5 46.9 Z" />
           <path d="M22 50 L28 44.4 V55.3 Z" />
@@ -62,6 +62,17 @@
         </g>
       </svg>
     </div>
+    <script>
+      // Fun edition: the human half of the emblem is Xylos purple from the first frame.
+      try {
+        var edition = new URLSearchParams(location.search).get('edition') || localStorage.getItem('tc.edition');
+        if (edition === 'fun') {
+          document.getElementById('boot-human').setAttribute('fill', '#b26bff');
+        }
+      } catch (error) {
+        // No storage: the Classic colours stay.
+      }
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

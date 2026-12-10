@@ -199,6 +199,8 @@ describe('drops', () => {
       metal: 500,
       oreDeposit: { x: -42, z: -48, amount: 100 },
       metalDeposit: { x: -66, z: -60, amount: 100 },
+      // A scout out by the new pad's spot: a pad kit only goes down on ground the side has seen.
+      units: [{ owner: 1, typeId: 'unit.test.scout', x: -34, z: -34 }],
     });
     const padId = initialPad(base);
     let buying = step(base, [

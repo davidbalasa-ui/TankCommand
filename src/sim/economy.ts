@@ -231,6 +231,11 @@ export function applyMineCommand(
     outcome(world, command.tick, 'mine', false, 'depositMissing');
     return;
   }
+  if (deposit.kind !== 'ore') {
+    // Metal is drawn by a station, not dug: a miner sent there would only stand and report it empty.
+    outcome(world, command.tick, 'mine', false, 'notOre');
+    return;
+  }
   let applied = false;
   for (const unit of ownedUnits(world, command.issuer, command.unitIds)) {
     const type = world.unitTypes.get(unit.typeId);

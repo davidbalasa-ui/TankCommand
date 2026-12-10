@@ -68,7 +68,7 @@ describe('unit data containers', () => {
     expect(structureTable.size).toBe(16);
     const mapTable = loadMapTable(maps);
     expect(mapTable.length).toBeGreaterThanOrEqual(6);
-    expect(mapTable[0]?.deposits.filter((d) => d.kind === 'ore')).toHaveLength(8);
+    expect(mapTable[0]?.deposits.filter((d) => d.kind === 'ore')).toHaveLength(10);
     expect(mapTable[0]?.deposits.filter((d) => d.kind === 'metal')).toHaveLength(4);
   });
 

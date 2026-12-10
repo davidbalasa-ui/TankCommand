@@ -117,7 +117,7 @@ describe('[IAP-02] full game purchase service', () => {
     expect(service.isUnlocked()).toBe(true);
   });
 
-  it('[IAP-02] a refund seen by Play relocks; Play unreachable keeps the cached unlock', async () => {
+  it('[IAP-02] an empty answer from Play never relocks; Play unreachable keeps the cached unlock', async () => {
     const flag = new MemoryFlag();
     flag.value = true;
     const offline = new FakeStore();
@@ -131,13 +131,16 @@ describe('[IAP-02] full game purchase service', () => {
     expect(failed.status).toBe('unavailable');
     expect(kept.isUnlocked()).toBe(true);
 
-    const refunded = new FakeStore();
-    refunded.ownedValue = false;
-    const relocked = new PurchaseService({ isNative: true, backend: refunded, flag });
-    await relocked.init();
+    // Another account in the Play Store, or Play's data cleared: the answer lists nothing.
+    const empty = new FakeStore();
+    empty.ownedValue = false;
+    const keptAgain = new PurchaseService({ isNative: true, backend: empty, flag });
+    await keptAgain.init();
     await flush();
-    expect(relocked.isUnlocked()).toBe(false);
-    expect(flag.value).toBe(false);
+    expect(keptAgain.isUnlocked()).toBe(true);
+    expect(flag.value).toBe(true);
+    expect((await keptAgain.restore()).status).toBe('unlocked');
+    expect(keptAgain.isUnlocked()).toBe(true);
   });
 
   it('[IAP-02] buying unlocks and stores the flag; cancel, pending and errors do not', async () => {
@@ -171,9 +174,41 @@ describe('[IAP-02] full game purchase service', () => {
     expect(await service.price()).toBe('€4.99');
     store.priceValue = null;
     expect(await service.price()).toBe('€4.99');
-    store.ownedValue = false;
-    expect((await service.restore()).status).toBe('notOwned');
+    const none = new PurchaseService({ isNative: true, backend: new FakeStore(), flag: new MemoryFlag() });
+    expect((await none.restore()).status).toBe('notOwned');
+    expect(none.isUnlocked()).toBe(false);
     expect(FULL_GAME_PRODUCT_ID).toBe('full_game_unlock');
+  });
+
+  it('[IAP-02] a pending payment unlocks when the app comes back to the front (recheck)', async () => {
+    const store = new FakeStore();
+    store.buyOutcome = 'pending';
+    const flag = new MemoryFlag();
+    const service = new PurchaseService({ isNative: true, backend: store, flag });
+    expect((await service.buy()).status).toBe('pending');
+    expect(service.isUnlocked()).toBe(false);
+    let changes = 0;
+    service.subscribe(() => {
+      changes += 1;
+    });
+    store.ownedValue = true;
+    await service.recheck(100_000);
+    expect(service.isUnlocked()).toBe(true);
+    expect(flag.value).toBe(true);
+    expect(changes).toBe(1);
+    // Unlocked: no more store calls on resume.
+    const calls = store.calls.length;
+    await service.recheck(200_000);
+    expect(store.calls.length).toBe(calls);
+  });
+
+  it('[IAP-02] recheck asks Play at most every 20 seconds while locked', async () => {
+    const store = new FakeStore();
+    const service = new PurchaseService({ isNative: true, backend: store, flag: new MemoryFlag() });
+    await service.recheck(100_000);
+    await service.recheck(110_000);
+    await service.recheck(121_000);
+    expect(store.calls.filter((call) => call === 'owned').length).toBe(2);
   });
 
   it('[IAP-02] store calls run one at a time', async () => {

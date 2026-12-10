@@ -110,8 +110,11 @@ describe('queued legs', () => {
     expect(group.length).toBeGreaterThan(1);
     const centre = world.units.find((u) => u.id === group[0]) ?? { x: 0, z: 0 };
     // The same pair of orders the AI gives: out to a point to one side, then on to the target.
-    const via = { x: centre.x - 40, z: centre.z - 10 };
-    const target = { x: centre.x - 60, z: centre.z + 40 };
+    // Pick a flank point that is open ground on this map (the layout shifts when missions are retuned).
+    const offsets: Array<[number, number]> = [[-40, -10], [40, -10], [-40, 10], [40, 10], [-30, 0], [30, 0], [0, -35], [0, 35]];
+    const [dx, dz] = offsets.find(([ox, oz]) => !isBlockedAt(world.map, centre.x + ox, centre.z + oz)) ?? [-40, -10];
+    const via = { x: centre.x + dx, z: centre.z + dz };
+    const target = { x: via.x + (dx < 0 ? -20 : 20), z: via.z + 50 };
     expect(isBlockedAt(world.map, via.x, via.z)).toBe(false);
     world = step(world, [
       { kind: 'attackMove', unitIds: group, x: via.x, z: via.z, tick: 1, issuer: ai },

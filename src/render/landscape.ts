@@ -550,11 +550,21 @@ export class Landscape {
     const zoomChanged = zoomedOut !== this.zoomedOut;
     this.zoomedOut = zoomedOut;
     this.syncDeposits(world);
-    const key =
-      world.structures.map((s) => s.id).join(",") +
-      `|${world.deposits.filter((d) => d.amount > 0).length}`;
-    if (key !== this.structureKey && this.templates.size > 0) {
-      this.structureKey = key;
+    // A cheap fingerprint of the structures and live deposits (no strings built every frame).
+    let key = world.structures.length * 7919;
+    for (const s of world.structures) {
+      key = (Math.imul(key, 31) + s.id) | 0;
+    }
+    let liveDeposits = 0;
+    for (const d of world.deposits) {
+      if (d.amount > 0) {
+        liveDeposits += 1;
+      }
+    }
+    key = (Math.imul(key, 31) + liveDeposits) | 0;
+    const fingerprint = String(key);
+    if (fingerprint !== this.structureKey && this.templates.size > 0) {
+      this.structureKey = fingerprint;
       this.filterProps(world);
       this.layoutProps();
     } else if (

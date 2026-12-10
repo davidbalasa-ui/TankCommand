@@ -40,9 +40,9 @@ export class WreckField {
 
   /**
    * Leaves a wreck where a unit died. `source` is the dead unit's posed model; `gy` is the ground
-   * under it; `size` is its visual scale; `air` crashes it in from the sky.
+   * under it; `size` is its visual scale; `air` crashes it in from the sky; `xylos` burns violet.
    */
-  add(source: THREE.Object3D, typeId: string, gy: number, size: number, air: boolean): void {
+  add(source: THREE.Object3D, typeId: string, gy: number, size: number, air: boolean, xylos = false): void {
     let template = this.templates.get(typeId);
     if (!template) {
       template = source.clone(true);
@@ -77,7 +77,7 @@ export class WreckField {
           }
         : null;
     this.group.add(root);
-    const burner = this.effects.addBurner(root.position.x, gy + 0.9 * size, root.position.z, size, rand(6, 9), rand(16, 20));
+    const burner = this.effects.addBurner(root.position.x, gy + 0.9 * size, root.position.z, size, rand(6, 9), rand(16, 20), xylos);
     this.wrecks.push({ root, key: `wreck|${typeId}`, age: 0, baseY, burner, pivot, toss });
     while (this.wrecks.length > MAX_WRECKS) {
       const oldest = this.wrecks.shift();

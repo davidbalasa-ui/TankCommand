@@ -45,6 +45,10 @@ export interface BotPlan {
   armySize?: number;
   /** How far past the pad's exit edge the army gathers at home (default: the rally point). */
   gatherOffEdge?: number;
+  /** For a mission with no time limit: how long the tests let the bot play (default 900 s). */
+  maxSec?: number;
+  /** Give no orders at all (for checking that a mission can be lost). */
+  idle?: boolean;
 }
 
 // Per-mission bot tuning. Mission 20 (two enemy bases) goes better with the army waiting right
@@ -57,7 +61,7 @@ export const CAMPAIGN_PLANS: Record<string, BotPlan> = {
 };
 
 export function botCommands(w: WorldState, plan: BotPlan = {}): Command[] {
-  if (w.tick % THINK_EVERY !== 1 || !w.mission) {
+  if (plan.idle || w.tick % THINK_EVERY !== 1 || !w.mission) {
     return [];
   }
   const me = w.mission.humanSide;
@@ -207,7 +211,16 @@ export function botCommands(w: WorldState, plan: BotPlan = {}): Command[] {
       // While a research or upgrade goal waits, keep enough ore back for it.
       const upgrading = open.some((c) => c.t === 'upgraded' && c.side === me);
       const saving = (researching && researchIdle) || upgrading ? RESEARCH_SAVINGS : 0;
-      const tank = tanks.find((t) => stats.ore >= t.oreCost + saving && stats.metal >= t.metalCost);
+      // Artillery only behind a line of tanks: about one gun for every three of the rest (since the
+      // faction pass made it the dearest unit, "the best one I can afford" bought nothing else).
+      const guns = own.filter((u) => w.unitTypes.get(u.typeId)?.role === 'artillery').length;
+      const line = own.filter((u) => {
+        const t = w.unitTypes.get(u.typeId);
+        return t !== undefined && isFightingUnitType(t) && t.role !== 'artillery';
+      }).length;
+      const tank = tanks.find(
+        (t) => stats.ore >= t.oreCost + saving && stats.metal >= t.metalCost && (t.role !== 'artillery' || guns * 3 < line),
+      );
       if (tank) {
         out.push({ kind: 'buy', itemId: tank.id, padId: pad.id });
       }
