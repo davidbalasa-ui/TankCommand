@@ -4,7 +4,7 @@ import { drawMapPreview } from './mapPreview';
 import { icon, type IconName } from './icons';
 import { emblem } from './emblem';
 import { iconButton, menuButton, segmentRow, setMenuButtonSubtitle } from './widgets';
-import { playIntroFilm } from './introFilm';
+import { playCutscene, playIntroFilm } from './introFilm';
 import { APP_VERSION } from '../platform/appInfo';
 import { openPrivacyPolicy } from '../platform/links';
 import { MEDAL_LABELS } from '../platform/medals';
@@ -1421,6 +1421,12 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
         }
         actions.append(node);
       };
+      const film = view?.cutscene;
+      if (film) {
+        action('film', 'Watch film', () => {
+          void playCutscene(film);
+        });
+      }
       if (view?.mission && view.campaignComplete) {
         // The story is over: no retry, just back to the campaigns.
         action('missions', 'Mission list', () => {

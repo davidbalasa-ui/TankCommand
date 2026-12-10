@@ -32,8 +32,31 @@ function markSeen(): void {
   }
 }
 
-/** Plays the film full screen; resolves when it ends, is skipped or cannot play. */
+/** Plays the opening film full screen; resolves when it ends, is skipped or cannot play. */
 export function playIntroFilm(): Promise<void> {
+  return playFilm(FILM_URL[detectEdition()], markSeen);
+}
+
+/** Campaign missions whose win is followed by a short film: the two act breaks and the ending. */
+const CUTSCENE_ORDERS = new Set([7, 14, 22]);
+
+/** The film that follows a won campaign mission, or null. Automated browsers never get one. */
+export function cutsceneFor(campaign: string, order: number): string | null {
+  if (typeof navigator !== 'undefined' && navigator.webdriver) {
+    return null;
+  }
+  if ((campaign !== 'human' && campaign !== 'alien') || !CUTSCENE_ORDERS.has(order)) {
+    return null;
+  }
+  return `film/cut-${campaign}-${order}${detectEdition() === 'fun' ? '-fun' : ''}.mp4`;
+}
+
+/** Plays a campaign cutscene (skippable, no words or sound, like the opening film). */
+export function playCutscene(url: string): Promise<void> {
+  return playFilm(url, () => undefined);
+}
+
+function playFilm(url: string, onDone: () => void): Promise<void> {
   if (playing) {
     return playing;
   }
@@ -42,7 +65,7 @@ export function playIntroFilm(): Promise<void> {
     layer.className = 'intro-film';
     const video = document.createElement('video');
     video.className = 'intro-film-video';
-    video.src = FILM_URL[detectEdition()];
+    video.src = url;
     video.muted = true;
     video.playsInline = true;
     video.autoplay = true;
@@ -53,7 +76,7 @@ export function playIntroFilm(): Promise<void> {
     skip.className = 'intro-film-skip';
     skip.dataset.testid = 'intro-skip';
     skip.textContent = 'Skip';
-    skip.setAttribute('aria-label', 'Skip intro');
+    skip.setAttribute('aria-label', 'Skip film');
     layer.append(video, skip);
 
     let done = false;
@@ -63,7 +86,7 @@ export function playIntroFilm(): Promise<void> {
         return;
       }
       done = true;
-      markSeen();
+      onDone();
       window.clearTimeout(hideTimer);
       window.removeEventListener('keydown', onKey);
       video.pause();
