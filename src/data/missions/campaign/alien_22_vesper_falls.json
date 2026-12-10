@@ -347,7 +347,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 9600
+            "tick": 5760
           },
           {
             "t": "structureBuilt",
@@ -388,7 +388,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 10700
+            "tick": 6420
           },
           {
             "t": "structureBuilt",
@@ -424,7 +424,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 11800
+            "tick": 7080
           },
           {
             "t": "structureBuilt",
@@ -478,7 +478,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 12900
+            "tick": 7740
           },
           {
             "t": "structureBuilt",
@@ -523,7 +523,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 14000
+            "tick": 8400
           },
           {
             "t": "structureBuilt",
@@ -568,7 +568,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 15100
+            "tick": 9060
           },
           {
             "t": "structureBuilt",
@@ -622,7 +622,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 16200
+            "tick": 9720
           },
           {
             "t": "structureBuilt",
@@ -676,7 +676,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 17300
+            "tick": 10380
           },
           {
             "t": "structureBuilt",

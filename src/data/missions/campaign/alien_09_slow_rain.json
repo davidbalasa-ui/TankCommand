@@ -298,6 +298,123 @@
       ]
     },
     {
+      "id": "ca3",
+      "when": {
+        "t": "time",
+        "tick": 12000
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Another column of Terran armour grinds up the valley."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.heavy_tank",
+          "count": 3,
+          "x": -60,
+          "z": 60,
+          "tag": "ca3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.missile_tank",
+          "count": 2,
+          "x": -54,
+          "z": 54,
+          "tag": "ca3"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "ca3",
+          "mode": "attack",
+          "x": 66,
+          "z": -66
+        }
+      ]
+    },
+    {
+      "id": "ca4",
+      "when": {
+        "t": "time",
+        "tick": 14400
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Another column of Terran armour grinds up the valley."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.heavy_tank",
+          "count": 4,
+          "x": -60,
+          "z": 60,
+          "tag": "ca4"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.missile_tank",
+          "count": 2,
+          "x": -54,
+          "z": 54,
+          "tag": "ca4"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "ca4",
+          "mode": "attack",
+          "x": 66,
+          "z": -66
+        }
+      ]
+    },
+    {
+      "id": "ca5",
+      "when": {
+        "t": "time",
+        "tick": 16800
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Another column of Terran armour grinds up the valley."
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.heavy_tank",
+          "count": 5,
+          "x": -60,
+          "z": 60,
+          "tag": "ca5"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.missile_tank",
+          "count": 3,
+          "x": -54,
+          "z": 54,
+          "tag": "ca5"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "ca5",
+          "mode": "attack",
+          "x": 66,
+          "z": -66
+        }
+      ]
+    },
+    {
       "id": "gun1",
       "when": {
         "t": "not",
