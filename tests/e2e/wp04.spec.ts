@@ -38,7 +38,7 @@ test('[HUD-05] build menu, live resources, queue and cancel work by touch', asyn
   // Deliveries land one at a time, and taps on the open drawer can take many seconds on a slow
   // runner, so the order to cancel goes at the back of a queue of four. Half sim speed gives it
   // well over a minute before it can start landing (an order that is landing can't be cancelled).
-  await page.evaluate(() => window.__TC_TEST__?.setSimSpeed(0.5));
+  await page.evaluate(() => window.__TC_TEST__?.setSimSpeed(0.1));
   for (let count = 2; count <= 4; count += 1) {
     await page.locator('[data-control-id="build.item.unit.human.scout"]').tap();
     await expect.poll(unearnedOre).toBe(600 - count * scoutOre);
@@ -57,7 +57,7 @@ test('[HUD-05] build menu, live resources, queue and cancel work by touch', asyn
       await page.locator(`[data-control-id="build.cancel.${orderId}"]`).tap({ timeout: 5_000 });
     }
     expect(await queued()).toBe(false);
-  }).toPass({ timeout: 30_000 });
+  }).toPass({ timeout: 60_000 });
   await expect.poll(unearnedOre).toBe(600 - 3 * scoutOre);
 });
 

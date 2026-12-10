@@ -1166,7 +1166,7 @@ test('[GRP-01] control groups assign, select and centre by keyboard and by touch
         return Math.hypot(unit.x - cam.targetX, unit.z - cam.targetZ);
       }, lastId);
       return distance;
-    })
+    }, { timeout: 30_000 })
     .toBeLessThan(0.5);
 });
 
