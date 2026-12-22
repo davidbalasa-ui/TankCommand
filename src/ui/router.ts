@@ -168,6 +168,8 @@ export interface MissionMessageView {
 export interface SkirmishOpponent {
   faction: 'human' | 'alien';
   difficulty: 'easy' | 'normal' | 'hard';
+  /** Play style; absent means balanced. */
+  personality?: 'balanced' | 'rusher' | 'turtle';
 }
 
 export interface SkirmishConfig {

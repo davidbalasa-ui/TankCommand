@@ -11,6 +11,8 @@ import * as THREE from "three";
 import { heightAt, isWaterAt, slopeAt, type MapDef } from "../sim/map";
 import { MAX_SLOPE } from "../sim/tuning";
 import type { DepositState, WorldState } from "../sim/types";
+import { detectEdition } from "../assets/edition";
+import { addFunGlow, FUN_PROP_LOOKS, type FunPropLook } from "./funProps";
 import { groundNoiseAt } from "./groundDetail";
 import { distanceOutside, groundHeightAt } from "./outerLand";
 
@@ -88,6 +90,7 @@ export function addFogHook(
   fog: FogUniforms,
   instanced: boolean,
   foliage = false,
+  fun: FunPropLook | null = null,
 ): void {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uFog = fog.uFog;
@@ -113,6 +116,10 @@ export function addFogHook(
         "#include <emissivemap_fragment>",
         "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= fogLevel;",
       );
+    if (fun) {
+      // After the fog edits: its includes are still there, so the glow lands before the darkening.
+      addFunGlow(shader, fun);
+    }
     if (foliage) {
       // Grass and leaves are lit mostly as if they faced the sky, the usual foliage trick: thin
       // blades seen edge-on or from behind otherwise go almost black against the lit ground.
@@ -123,7 +130,7 @@ export function addFogHook(
     }
   };
   material.customProgramCacheKey = () =>
-    (instanced ? "tcFogInst" : "tcFog") + (foliage ? "Fol" : "");
+    (instanced ? "tcFogInst" : "tcFog") + (foliage ? "Fol" : "") + (fun ? `Fun-${fun.kind}` : "");
 }
 
 const ROCKS: ReadonlySet<PropId> = new Set<PropId>([
@@ -451,7 +458,8 @@ export class Landscape {
       return;
     }
     const material = mesh.material.clone();
-    addFogHook(material, this.fog, true, PLANTS.has(id as PropId));
+    const fun = detectEdition() === "fun" ? (FUN_PROP_LOOKS[id] ?? null) : null;
+    addFogHook(material, this.fog, true, PLANTS.has(id as PropId), fun);
     this.templates.set(id as PropId, {
       geometry: mesh.geometry,
       material,

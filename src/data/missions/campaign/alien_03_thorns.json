@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 3,
   "title": "Thorns",
-  "briefing": "The Terrans are digging in at Halden outpost, and their relief lands in eight minutes. Break their landing pad before it does. Lumens and Darters are ready, and a Sentinel can guard the Ring.",
+  "briefing": "The Terrans are moving their stores out of Halden outpost in three convoys. Catch every Hauler before it reaches the western road. Your Sentinels already watch the way.",
   "mapId": "map.c_halden",
   "sides": [
     {
@@ -139,28 +139,27 @@
       "z": 48
     },
     {
-      "side": 2,
-      "structureType": "structure.human.landing_pad",
-      "x": 45,
-      "z": -45
+      "side": 1,
+      "structureType": "structure.alien.turret",
+      "x": -16,
+      "z": 8
     },
     {
-      "side": 2,
-      "structureType": "structure.human.turret",
-      "x": 29,
-      "z": -41
-    },
-    {
-      "side": 2,
-      "structureType": "structure.human.turret",
-      "x": 43,
-      "z": -29
+      "side": 1,
+      "structureType": "structure.alien.turret",
+      "x": -28,
+      "z": -20
     }
   ],
   "objectives": [
     {
-      "id": "pad",
-      "text": "Destroy the outpost's landing pad within 8 minutes",
+      "id": "convoy",
+      "text": "Destroy all three convoys",
+      "kind": "primary"
+    },
+    {
+      "id": "ring",
+      "text": "Keep your Landing Ring",
       "kind": "primary"
     }
   ],
@@ -175,7 +174,7 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "The outpost must fall before their relief lands. Eight minutes."
+          "text": "They flee with their stores. Let none reach the west road."
         }
       ]
     },
@@ -189,128 +188,281 @@
         {
           "t": "message",
           "speaker": "Hint",
-          "text": "A Sentinel can guard the Ring while the brood marches."
+          "text": "The lit ring marks where the convoys are heading. Cut them off."
         }
       ]
     },
     {
-      "id": "r120",
+      "id": "convoy1",
       "when": {
         "t": "time",
-        "tick": 2400
+        "tick": 1200
       },
       "do": [
         {
-          "t": "message",
-          "speaker": "Hive",
-          "text": "Their pad hums. Six minutes, little one."
-        }
-      ]
-    },
-    {
-      "id": "raid",
-      "when": {
-        "t": "time",
-        "tick": 3000
-      },
-      "do": [
-        {
-          "t": "message",
-          "speaker": "Thorn",
-          "text": "Outriders slipping past us, going for the Ring!"
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.tug",
+          "count": 2,
+          "x": 45,
+          "z": -45,
+          "tag": "c1"
         },
         {
           "t": "spawn",
           "side": 2,
-          "unitType": "unit.human.scout",
-          "count": 2,
-          "x": 20,
-          "z": 70,
-          "tag": "raid"
+          "unitType": "unit.human.light_tank",
+          "count": 1,
+          "x": 40,
+          "z": -40,
+          "tag": "e1"
         },
         {
           "t": "aiOrder",
-          "tag": "raid",
+          "tag": "c1",
           "mode": "attack",
-          "x": -52,
-          "z": 48
+          "x": 5,
+          "z": -30
+        },
+        {
+          "t": "aiOrder",
+          "tag": "e1",
+          "mode": "attack",
+          "x": 5,
+          "z": -30
+        },
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "The first convoy rolls out!"
         }
       ]
     },
     {
-      "id": "relief",
+      "id": "away1",
       "when": {
-        "t": "time",
-        "tick": 4800
+        "t": "unitEscorted",
+        "tag": "c1",
+        "x": -66,
+        "z": -6,
+        "radius": 10
+      },
+      "do": [
+        {
+          "t": "lose",
+          "reason": "convoyEscaped"
+        }
+      ]
+    },
+    {
+      "id": "hit1",
+      "when": {
+        "t": "unitDestroyed",
+        "tag": "c1"
       },
       "do": [
         {
           "t": "message",
           "speaker": "Hive",
-          "text": "Two more Lancers fell from their sky. Hurry."
+          "text": "One convoy burns."
+        }
+      ]
+    },
+    {
+      "id": "convoy2",
+      "when": {
+        "t": "time",
+        "tick": 3900
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.tug",
+          "count": 2,
+          "x": 45,
+          "z": -45,
+          "tag": "c2"
         },
         {
           "t": "spawn",
           "side": 2,
           "unitType": "unit.human.light_tank",
           "count": 2,
-          "x": 49,
-          "z": -55,
-          "tag": "relief",
-          "drop": true
+          "x": 40,
+          "z": -40,
+          "tag": "e2"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "c2",
+          "mode": "attack",
+          "x": 5,
+          "z": -30
+        },
+        {
+          "t": "aiOrder",
+          "tag": "e2",
+          "mode": "attack",
+          "x": 5,
+          "z": -30
+        },
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A second convoy, with more guards!"
         }
       ]
     },
     {
-      "id": "r360",
+      "id": "away2",
+      "when": {
+        "t": "unitEscorted",
+        "tag": "c2",
+        "x": -66,
+        "z": -6,
+        "radius": 10
+      },
+      "do": [
+        {
+          "t": "lose",
+          "reason": "convoyEscaped"
+        }
+      ]
+    },
+    {
+      "id": "hit2",
+      "when": {
+        "t": "unitDestroyed",
+        "tag": "c2"
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "Two convoys are ash."
+        }
+      ]
+    },
+    {
+      "id": "convoy3",
       "when": {
         "t": "time",
-        "tick": 7200
+        "tick": 6600
       },
       "do": [
         {
-          "t": "message",
-          "speaker": "Matriarch",
-          "text": "Two minutes. Break it now!"
-        }
-      ]
-    },
-    {
-      "id": "gun1",
-      "when": {
-        "t": "not",
-        "cond": {
-          "t": "structureBuilt",
+          "t": "spawn",
           "side": 2,
-          "structureType": "structure.human.turret",
-          "count": 2
-        }
-      },
-      "do": [
+          "unitType": "unit.human.tug",
+          "count": 2,
+          "x": 45,
+          "z": -45,
+          "tag": "c3"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.light_tank",
+          "count": 3,
+          "x": 40,
+          "z": -40,
+          "tag": "e3"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "c3",
+          "mode": "attack",
+          "x": 5,
+          "z": -30
+        },
+        {
+          "t": "aiOrder",
+          "tag": "e3",
+          "mode": "attack",
+          "x": 5,
+          "z": -30
+        },
         {
           "t": "message",
           "speaker": "Thorn",
-          "text": "One gun is silent!"
+          "text": "The last and largest escort is moving!"
         }
       ]
     },
     {
-      "id": "pad",
+      "id": "away3",
       "when": {
-        "t": "allDestroyed",
-        "side": 2,
-        "unitType": "structure.human.landing_pad"
+        "t": "unitEscorted",
+        "tag": "c3",
+        "x": -66,
+        "z": -6,
+        "radius": 10
+      },
+      "do": [
+        {
+          "t": "lose",
+          "reason": "convoyEscaped"
+        }
+      ]
+    },
+    {
+      "id": "hit3",
+      "when": {
+        "t": "unitDestroyed",
+        "tag": "c3"
       },
       "do": [
         {
           "t": "message",
-          "speaker": "Thorn",
-          "text": "Their pad is broken! The outpost is ours!"
+          "speaker": "Hive",
+          "text": "The last stores are ours."
+        }
+      ]
+    },
+    {
+      "id": "convoys",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "unitDestroyed",
+            "tag": "c1"
+          },
+          {
+            "t": "unitDestroyed",
+            "tag": "c2"
+          },
+          {
+            "t": "unitDestroyed",
+            "tag": "c3"
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "setObjective",
+          "id": "convoy",
+          "status": "done"
         },
         {
           "t": "setObjective",
-          "id": "pad",
+          "id": "ring",
           "status": "done"
+        }
+      ]
+    },
+    {
+      "id": "padLost",
+      "when": {
+        "t": "allDestroyed",
+        "side": 1,
+        "unitType": "structure.alien.landing_pad"
+      },
+      "do": [
+        {
+          "t": "lose",
+          "reason": "padLost"
         }
       ]
     },
@@ -329,11 +481,148 @@
           "text": "A Lumen falls. Their guns reach far."
         }
       ]
+    },
+    {
+      "id": "leg10",
+      "when": {
+        "t": "time",
+        "tick": 1800
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "c1",
+          "mode": "attack",
+          "x": -30,
+          "z": -12
+        },
+        {
+          "t": "aiOrder",
+          "tag": "e1",
+          "mode": "attack",
+          "x": -30,
+          "z": -12
+        }
+      ]
+    },
+    {
+      "id": "leg11",
+      "when": {
+        "t": "time",
+        "tick": 2400
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "c1",
+          "mode": "attack",
+          "x": -66,
+          "z": -6
+        },
+        {
+          "t": "aiOrder",
+          "tag": "e1",
+          "mode": "attack",
+          "x": -66,
+          "z": -6
+        }
+      ]
+    },
+    {
+      "id": "leg20",
+      "when": {
+        "t": "time",
+        "tick": 4500
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "c2",
+          "mode": "attack",
+          "x": -30,
+          "z": -12
+        },
+        {
+          "t": "aiOrder",
+          "tag": "e2",
+          "mode": "attack",
+          "x": -30,
+          "z": -12
+        }
+      ]
+    },
+    {
+      "id": "leg21",
+      "when": {
+        "t": "time",
+        "tick": 5100
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "c2",
+          "mode": "attack",
+          "x": -66,
+          "z": -6
+        },
+        {
+          "t": "aiOrder",
+          "tag": "e2",
+          "mode": "attack",
+          "x": -66,
+          "z": -6
+        }
+      ]
+    },
+    {
+      "id": "leg30",
+      "when": {
+        "t": "time",
+        "tick": 7200
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "c3",
+          "mode": "attack",
+          "x": -30,
+          "z": -12
+        },
+        {
+          "t": "aiOrder",
+          "tag": "e3",
+          "mode": "attack",
+          "x": -30,
+          "z": -12
+        }
+      ]
+    },
+    {
+      "id": "leg31",
+      "when": {
+        "t": "time",
+        "tick": 7800
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "c3",
+          "mode": "attack",
+          "x": -66,
+          "z": -6
+        },
+        {
+          "t": "aiOrder",
+          "tag": "e3",
+          "mode": "attack",
+          "x": -66,
+          "z": -6
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 480,
-  "debrief": "Halden outpost is ours. The survivors are loading their stores to run, and we will not let them.",
+  "debrief": "No crate left Halden. The brood feeds on their stores tonight.",
   "relations": [
     {
       "a": 1,

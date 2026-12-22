@@ -14,7 +14,7 @@ import sys
 
 import bpy
 
-BIG = {'bulwark', 'longbow', 'carapace', 'mortar_beast', 'condor', 'metal_station_packed', 'air_base_packed'}
+BIG = {'bulwark', 'longbow', 'carapace', 'mortar_beast', 'metal_station_packed', 'air_base_packed'}
 
 
 def tris(o):
@@ -102,7 +102,7 @@ def main():
     paths = sorted(glob.glob(os.path.join(root, 'human', '*.glb')) + glob.glob(os.path.join(root, 'alien', '*.glb')))
     for p in paths:
         n = os.path.basename(p)[:-4]
-        if n.endswith('_lod') or n == 'poc_tank' or (names and n not in names):
+        if n.endswith('_lod') or (names and n not in names):
             continue
         print('LOD', json.dumps(make(p, 5000 if n in BIG else 2500)))
 

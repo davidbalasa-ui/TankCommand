@@ -146,7 +146,6 @@ TankCommand asset credits. Generated from `public/assets/manifest.json`; do not 
 | unit.human.outrider | TankCommand project (scripted Blender) | ORIGINAL | - | Outrider (scout) |
 | unit.human.outrider.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Outrider (scout) |
 | unit.human.outrider.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |
-| unit.human.poc_tank | TankCommand project (scripted Blender) | ORIGINAL | - | Placeholder human tank |
 | unit.human.prospector | TankCommand project (scripted Blender) | ORIGINAL | - | Prospector (ore miner) |
 | unit.human.prospector.fun | TankCommand project (scripted Blender) | ORIGINAL | - | Fun edition: Prospector (ore miner) |
 | unit.human.prospector.lod | TankCommand project (scripted Blender) | ORIGINAL | - | Low-detail version for the low quality tier and far zoom |

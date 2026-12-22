@@ -102,7 +102,7 @@
         "amount": 1200
       }
     ],
-    "placeholder": true
+    "placeholder": false
   },
   {
     "id": "map.wp08_lakeside",
@@ -219,7 +219,7 @@
         "centreRidge": false
       }
     },
-    "placeholder": true
+    "placeholder": false
   },
   {
     "id": "map.s_twin_ridges",

@@ -13,6 +13,7 @@ import { perceivedUnits } from '../sim/vision';
 import { isPackedOnTheWay } from '../sim/unpack';
 import type {
   AiDifficulty,
+  AiPersonality,
   AiState,
   PlayerId,
   SimStructureType,
@@ -21,13 +22,14 @@ import type {
   UnitState,
   WorldState,
 } from '../sim/types';
-import { AI_DATA, AI_RESEARCH_ORDER, AI_VARIETY, HOME_PAST_RALLY, UNIT_ORDER_PERIOD, DEFEND_RADIUS, KIT_RING_RADIUS, RETREAT_HP_FRACTION, TACTICAL_EVERY_TICKS } from './aiData';
+import { aiDataFor, AI_RESEARCH_ORDER, AI_VARIETY, HOME_PAST_RALLY, UNIT_ORDER_PERIOD, DEFEND_RADIUS, KIT_RING_RADIUS, RETREAT_HP_FRACTION, TACTICAL_EVERY_TICKS } from './aiData';
 
 type Untimed = Command extends infer C ? (C extends Command ? Omit<C, 'tick' | 'issuer'> : never) : never;
 
 export interface AiOptions {
   /** Narrower bounds for the per-attack threshold scale (a mission's aiAttackScale). */
   attackScaleRange?: [number, number];
+  personality?: AiPersonality;
 }
 
 export function createAiState(player: PlayerId, difficulty: AiDifficulty, seed: number, options: AiOptions = {}): AiState {
@@ -39,6 +41,7 @@ export function createAiState(player: PlayerId, difficulty: AiDifficulty, seed: 
   return {
     player,
     difficulty,
+    ...(options.personality && options.personality !== 'balanced' ? { personality: options.personality } : {}),
     rngState: rng.getState(),
     scoutId: null,
     groupIds: [],
@@ -420,7 +423,7 @@ function airOps(
   hasKit: boolean,
 ): void {
   const { world, state } = planner;
-  const data = AI_DATA[state.difficulty];
+  const data = aiDataFor(state.difficulty, state.personality);
   if (data.airBaseAfterFighters <= 0) {
     return;
   }
@@ -517,7 +520,7 @@ function airOps(
 
 function strategic(planner: Planner): void {
   const { world, state } = planner;
-  const data = AI_DATA[state.difficulty];
+  const data = aiDataFor(state.difficulty, state.personality);
   const units = planner.ownUnits();
   const types = planner.myTypes();
   const structures = planner.ownStructures();
@@ -666,13 +669,15 @@ function strategic(planner: Planner): void {
   const antiAirCount = ownTurrets.filter((s) => s.typeId === antiAir?.id).length;
   const turretType = enemyAirSeen && antiAir && antiAirCount * 2 <= turrets ? antiAir : groundGun;
   const turretQueued = turretTypes.some((t) => planner.queued(t.id) > 0);
+  let savingForTurret = false;
   if (turretType && !hasKit && turrets < Math.floor(fighters.length / data.fightersPerTurret) && !turretQueued) {
-    planner.buyStructure(turretType, data.reserveOre + 100);
+    const bought = planner.buyStructure(turretType, data.reserveOre + data.turretReserve);
+    savingForTurret = !bought && !minedOut && turrets < data.turretsFirst;
   }
   const combat = types
     .filter((t) => isFighter(t, desperate))
     .sort((a, b) => a.id.localeCompare(b.id));
-  if (combat.length > 0) {
+  if (combat.length > 0 && !savingForTurret) {
     // Fewest of first, each count scaled by this side's liking for the type.
     const order = combat
       .map((t) => ({ t, count: (units.filter((u) => u.typeId === t.id).length + planner.queued(t.id) + 0.5) / mixWeight(state, t.id) }))
@@ -850,7 +855,7 @@ function flankPoint(planner: Planner, group: readonly UnitState[], target: { x: 
 
 function tactical(planner: Planner): void {
   const { world, state } = planner;
-  const data = AI_DATA[state.difficulty];
+  const data = aiDataFor(state.difficulty, state.personality);
   const view = perceivedUnits(world, planner.player);
   const enemies = view.units.filter((u) => isHostile(world, planner.player, u.owner));
   const repairer = planner.ownUnits().find((u) => planner.unitType(u)?.repair);
@@ -909,7 +914,7 @@ function tactical(planner: Planner): void {
 export function thinkAi(world: WorldState, input: AiState): { commands: Command[]; state: AiState } {
   const state: AiState = { ...input, groupIds: [...input.groupIds], lastPads: input.lastPads.map((p) => ({ ...p })) };
   const planner = new Planner(world, state);
-  const data = AI_DATA[state.difficulty];
+  const data = aiDataFor(state.difficulty, state.personality);
   const offset = state.player * 7;
   if ((world.tick + offset) % data.strategicEveryTicks === 0) {
     strategic(planner);

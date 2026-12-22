@@ -591,6 +591,12 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
         { value: 'hard' as const, label: 'Hard' },
       ];
 
+      const styleOptions = [
+        { value: 'balanced' as const, label: 'Balanced' },
+        { value: 'rusher' as const, label: 'Rusher' },
+        { value: 'turtle' as const, label: 'Defensive' },
+      ];
+
       // Left: map card with preview, numbered spawns and arrows to change map.
       const card = document.createElement('div');
       card.className = 'panel map-card';
@@ -732,6 +738,11 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
             }),
           );
           rows.push(row);
+          rows.push(
+            segmentRow('skirmishSetup', `opp${n}Style`, many ? `AI ${n} style` : 'AI style', styleOptions, opponent.personality ?? 'balanced', (personality) => {
+              set({ ...config, opponents: config.opponents.map((o, i) => (i === index ? { ...o, personality } : o)) });
+            }),
+          );
         });
         rows.push(
           segmentRow(
@@ -1265,7 +1276,7 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
         const list = document.createElement('ul');
         for (const line of lines) {
           const item = document.createElement('li');
-          item.textContent = line;
+          item.textContent = editionText(line);
           list.append(item);
         }
         card.append(head, list);

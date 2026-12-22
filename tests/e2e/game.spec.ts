@@ -9,13 +9,13 @@ import {
   waitForHook,
 } from './helpers';
 
-test('[ASSET-10] the real PoC tank loads through the registry, loader and GLTF decoder', async ({
+test('[ASSET-10] the real tank model loads through the registry, loader and GLTF decoder', async ({
   page,
 }) => {
   await enterGame(page);
   await expect
     .poll(async () => page.evaluate(() => window.__TC_TEST__?.renderStats().loadedModels ?? []))
-    .toContain('unit.human.poc_tank');
+    .toContain('unit.human.lancer');
   const stats = await page.evaluate(() => window.__TC_TEST__?.renderStats());
   expect(stats?.meshCount ?? 0).toBeGreaterThan(1);
 });
@@ -214,9 +214,9 @@ test('[BUILD-01] built index uses relative urls and copies public assets', () =>
   const index = readFileSync(join(process.cwd(), 'dist/index.html'), 'utf8');
   expect(index).not.toMatch(/(?:src|href)="\//);
   expect(readFileSync(join(process.cwd(), 'dist/assets/manifest.json'), 'utf8')).toContain(
-    'unit.human.poc_tank',
+    'unit.human.lancer',
   );
   expect(() =>
-    readFileSync(join(process.cwd(), 'dist/assets/models/human/poc_tank.glb')),
+    readFileSync(join(process.cwd(), 'dist/assets/models/human/lancer.glb')),
   ).not.toThrow();
 });

@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 10,
   "title": "Over the Water",
-  "briefing": "A Terran camp sits beyond the river channels, and its Lab sends Skimmers across to sting the nest. Lumens must crawl round by the southern ford; our Gliders skim straight over. Raze the camp.",
+  "briefing": "Terran supply depots sit beyond the river channels, feeding the raiders who sting the nest. Our Gliders skim straight over the water. Hit all three depots and starve the camp.",
   "mapId": "map.c_delta",
   "sides": [
     {
@@ -174,15 +174,21 @@
     },
     {
       "side": 2,
-      "structureType": "structure.human.radar",
+      "structureType": "structure.human.metal_station",
       "x": -90,
       "z": 10
     },
     {
       "side": 2,
-      "structureType": "structure.human.lab",
+      "structureType": "structure.human.metal_station",
       "x": -70,
       "z": -6
+    },
+    {
+      "side": 2,
+      "structureType": "structure.human.metal_station",
+      "x": -72,
+      "z": 32
     }
   ],
   "objectives": [
@@ -193,7 +199,7 @@
     },
     {
       "id": "camp",
-      "text": "Destroy the camp: its gun, Radar Tower and Lab",
+      "text": "Destroy the three supply depots",
       "kind": "primary"
     }
   ],
@@ -208,7 +214,7 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "Their Lab sends Skimmers over the water. Break it, and they stop."
+          "text": "Their depots feed the raiders. Cross the water and burn them."
         }
       ]
     },
@@ -238,7 +244,7 @@
           {
             "t": "structureBuilt",
             "side": 2,
-            "structureType": "structure.human.lab",
+            "structureType": "structure.human.metal_station",
             "count": 1
           }
         ]
@@ -279,7 +285,7 @@
           {
             "t": "structureBuilt",
             "side": 2,
-            "structureType": "structure.human.lab",
+            "structureType": "structure.human.metal_station",
             "count": 1
           }
         ]
@@ -315,7 +321,7 @@
           {
             "t": "structureBuilt",
             "side": 2,
-            "structureType": "structure.human.lab",
+            "structureType": "structure.human.metal_station",
             "count": 1
           }
         ]
@@ -369,7 +375,7 @@
           {
             "t": "structureBuilt",
             "side": 2,
-            "structureType": "structure.human.lab",
+            "structureType": "structure.human.metal_station",
             "count": 1
           }
         ]
@@ -414,7 +420,7 @@
           {
             "t": "structureBuilt",
             "side": 2,
-            "structureType": "structure.human.lab",
+            "structureType": "structure.human.metal_station",
             "count": 1
           }
         ]
@@ -459,7 +465,7 @@
           {
             "t": "structureBuilt",
             "side": 2,
-            "structureType": "structure.human.lab",
+            "structureType": "structure.human.metal_station",
             "count": 1
           }
         ]
@@ -513,7 +519,7 @@
           {
             "t": "structureBuilt",
             "side": 2,
-            "structureType": "structure.human.lab",
+            "structureType": "structure.human.metal_station",
             "count": 1
           }
         ]
@@ -567,7 +573,7 @@
           {
             "t": "structureBuilt",
             "side": 2,
-            "structureType": "structure.human.lab",
+            "structureType": "structure.human.metal_station",
             "count": 1
           }
         ]
@@ -621,7 +627,7 @@
           {
             "t": "structureBuilt",
             "side": 2,
-            "structureType": "structure.human.lab",
+            "structureType": "structure.human.metal_station",
             "count": 1
           }
         ]
@@ -662,7 +668,7 @@
           {
             "t": "structureBuilt",
             "side": 2,
-            "structureType": "structure.human.lab",
+            "structureType": "structure.human.metal_station",
             "count": 1
           }
         ]
@@ -698,7 +704,7 @@
           {
             "t": "structureBuilt",
             "side": 2,
-            "structureType": "structure.human.lab",
+            "structureType": "structure.human.metal_station",
             "count": 1
           }
         ]
@@ -734,7 +740,7 @@
           {
             "t": "structureBuilt",
             "side": 2,
-            "structureType": "structure.human.lab",
+            "structureType": "structure.human.metal_station",
             "count": 1
           }
         ]
@@ -781,47 +787,17 @@
       ]
     },
     {
-      "id": "labDown",
+      "id": "camp",
       "when": {
         "t": "allDestroyed",
         "side": 2,
-        "unitType": "structure.human.lab"
-      },
-      "do": [
-        {
-          "t": "message",
-          "speaker": "Thorn",
-          "text": "Their Lab is broken. No more Skimmers."
-        }
-      ]
-    },
-    {
-      "id": "camp",
-      "when": {
-        "t": "and",
-        "conds": [
-          {
-            "t": "allDestroyed",
-            "side": 2,
-            "unitType": "structure.human.turret"
-          },
-          {
-            "t": "allDestroyed",
-            "side": 2,
-            "unitType": "structure.human.radar"
-          },
-          {
-            "t": "allDestroyed",
-            "side": 2,
-            "unitType": "structure.human.lab"
-          }
-        ]
+        "unitType": "structure.human.metal_station"
       },
       "do": [
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "The camp is ash. The channels are ours."
+          "text": "Every depot is ash. The channels are ours."
         },
         {
           "t": "setObjective",
@@ -859,10 +835,29 @@
           "text": "A Glider sinks! Keep moving!"
         }
       ]
+    },
+    {
+      "id": "firstDepot",
+      "when": {
+        "t": "not",
+        "cond": {
+          "t": "structureBuilt",
+          "side": 2,
+          "structureType": "structure.human.metal_station",
+          "count": 3
+        }
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "One depot burns. Strike the next!"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "debrief": "The delta is ours, and the Terrans fall back to Tallis colony. This time the brood will be every wave that hits it.",
+  "debrief": "Their stores are burned and the raiders go hungry. The channels belong to the brood.",
   "relations": [
     {
       "a": 1,

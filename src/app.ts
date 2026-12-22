@@ -3,6 +3,7 @@ import { cutsceneFor, introFilmDue, playCutscene, playIntroFilm } from './ui/int
 import { parseAssetManifest } from './assets/manifestSchema';
 import { AssetRegistry } from './assets/registry';
 import { applyEdition, detectEdition } from './assets/edition';
+import { renameForEdition } from './ui/editionText';
 import { createSkirmishWorld, loadSimData, type SimData } from './data/simData';
 import { MISSIONS, MISSION_MAP_SEED, buildMissionWorld, missionsOf, nextMission } from './data/missions';
 import { createKvStore, type KvStore } from './platform/kv';
@@ -257,7 +258,14 @@ function parseSkirmishSetup(value: unknown): SkirmishSetupRecord | null {
     !faction(config.faction) ||
     !Array.isArray(config.opponents) ||
     config.opponents.length === 0 ||
-    !config.opponents.every((o) => typeof o === 'object' && o !== null && faction(o.faction) && level(o.difficulty)) ||
+    !config.opponents.every(
+      (o) =>
+        typeof o === 'object' &&
+        o !== null &&
+        faction(o.faction) &&
+        level(o.difficulty) &&
+        (o.personality === undefined || ['balanced', 'rusher', 'turtle'].includes(o.personality)),
+    ) ||
     !['low', 'normal', 'high'].includes(config.resources) ||
     !['padOnly', 'padForce'].includes(config.force) ||
     typeof record.fog !== 'boolean' ||
@@ -267,7 +275,7 @@ function parseSkirmishSetup(value: unknown): SkirmishSetupRecord | null {
     return null;
   }
   return {
-    config: { ...config, opponents: config.opponents.map((o) => ({ faction: o.faction, difficulty: o.difficulty })) },
+    config: { ...config, opponents: config.opponents.map((o) => ({ ...o })) },
     mapId: record.mapId,
     fog: record.fog,
     ai: record.ai,
@@ -392,6 +400,7 @@ export class App {
     this.unitRows = data.unitRows;
     this.structureRows = data.structureRows;
     this.researchTree = data.researchTree;
+    renameForEdition([data.unitRows, data.structureRows, data.structureTypes.values()]);
     this.world = this.newSkirmish();
     try {
       this.leftHandedValue = window.localStorage.getItem('setting.leftHanded') === 'true';
@@ -1884,6 +1893,7 @@ export class App {
         faction: opponent.faction,
         controller: 'ai' as const,
         difficulty: opponent.difficulty,
+        personality: opponent.personality,
       })),
     ];
     // A fresh seed every match (the first after a launch too), so no two starts play out alike.
@@ -2041,6 +2051,9 @@ export class App {
       convoyLost: 'A Bulwark was lost.',
       radarLost: 'The Watchman radar was destroyed.',
       vipLost: 'The supply hauler was destroyed.',
+      nestFound: 'They found your nest.',
+      ferriersLost: 'The laden Ferriers were lost.',
+      spotterLost: 'Your Seer was destroyed.',
     };
     return {
       mission: true,

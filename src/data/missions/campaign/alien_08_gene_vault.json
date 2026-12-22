@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 8,
   "title": "The Star Vault",
-  "briefing": "The colony pad at Kessra burned, and the brood nests in the east of the fields. Wake the Star Vault: grow a Metal Siphon on the western seam and research the Weaver. Keep the Vault alive.",
+  "briefing": "The brood nests in the east of the fields, and the Star Vault is waking. Two laden Ferriers wait by the western seam: walk them home to the Vault, then research the Weaver.",
   "mapId": "map.c_quiet_fields",
   "sides": [
     {
@@ -101,6 +101,20 @@
       "x": 76,
       "z": -56,
       "heading": 0.0
+    },
+    {
+      "side": 1,
+      "unitType": "unit.alien.tug",
+      "x": 8,
+      "z": -58,
+      "tag": "cargo"
+    },
+    {
+      "side": 1,
+      "unitType": "unit.alien.tug",
+      "x": 12,
+      "z": -58,
+      "tag": "cargo"
     }
   ],
   "structures": [
@@ -119,8 +133,8 @@
   ],
   "objectives": [
     {
-      "id": "siphon",
-      "text": "Grow a Metal Siphon on the western seam",
+      "id": "cargo",
+      "text": "Escort the laden Ferriers to the Star Vault",
       "kind": "primary"
     },
     {
@@ -145,7 +159,7 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "The Star Vault wakes. Feed it metal from the western seam."
+          "text": "The Vault wakes. Bring our laden Ferriers home from the west."
         }
       ]
     },
@@ -159,31 +173,29 @@
         {
           "t": "message",
           "speaker": "Hint",
-          "text": "Grow a Metal Siphon, then tap the marked seam to send it there."
+          "text": "Keep your army between the Ferriers and the raiders."
         }
       ]
     },
     {
-      "id": "siphon",
+      "id": "cargo",
       "when": {
-        "t": "structureBuilt",
-        "side": 1,
-        "structureType": "structure.alien.metal_station",
-        "count": 1,
-        "x": 8,
-        "z": -58,
-        "radius": 10
+        "t": "unitEscorted",
+        "tag": "cargo",
+        "x": 52,
+        "z": -66,
+        "radius": 12
       },
       "do": [
         {
-          "t": "setObjective",
-          "id": "siphon",
-          "status": "done"
+          "t": "message",
+          "speaker": "Hive",
+          "text": "The metal is home. The Vault drinks."
         },
         {
-          "t": "message",
-          "speaker": "Hint",
-          "text": "Send a spare Ferrier to the Siphon, then tap the locked Weaver."
+          "t": "setObjective",
+          "id": "cargo",
+          "status": "done"
         }
       ]
     },
@@ -197,7 +209,7 @@
         {
           "t": "message",
           "speaker": "Thorn",
-          "text": "Outriders going for the seam!"
+          "text": "Outriders hunting the Ferriers!"
         },
         {
           "t": "spawn",
@@ -341,7 +353,7 @@
         "conds": [
           {
             "t": "objectiveDone",
-            "id": "siphon"
+            "id": "cargo"
           },
           {
             "t": "objectiveDone",
@@ -384,6 +396,19 @@
           "t": "message",
           "speaker": "Thorn",
           "text": "A Lumen falls. Guard the Vault!"
+        }
+      ]
+    },
+    {
+      "id": "cargoLost",
+      "when": {
+        "t": "unitDestroyed",
+        "tag": "cargo"
+      },
+      "do": [
+        {
+          "t": "lose",
+          "reason": "ferriersLost"
         }
       ]
     }

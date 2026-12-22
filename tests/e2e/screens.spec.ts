@@ -22,7 +22,7 @@ test('[screens] wp03-1-battle-default', async ({ page }, testInfo) => {
   await enterGame(page);
   await expect
     .poll(async () => page.evaluate(() => window.__TC_TEST__?.renderStats().loadedModels ?? []))
-    .toContain('unit.human.poc_tank');
+    .toContain('unit.human.lancer');
   await waitFrames(page, 3);
   await page.screenshot({ path: 'test-results/shots/wp03-1-battle-default.png' });
 });

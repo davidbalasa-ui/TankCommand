@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 13,
   "title": "The Iron Colonel",
-  "briefing": "Colonel Daska, the one his troops call the Iron Colonel, commands the Terrans on Vesper. He is touring the valley in a Bulwark with a fast escort. In ten minutes he leaves by the south-west pass. Destroy him first.",
+  "briefing": "Colonel Daska has stopped touring: the one they call the Iron Colonel is coming to burn your nest, with Menders to patch the Bulwark. Kill the Menders, then kill the Colonel.",
   "mapId": "map.c_long_reach",
   "sides": [
     {
@@ -184,6 +184,20 @@
       "x": -20,
       "z": -60,
       "heading": 0.0
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.repair",
+      "x": -52,
+      "z": 56,
+      "tag": "menders"
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.repair",
+      "x": -56,
+      "z": 52,
+      "tag": "menders"
     }
   ],
   "structures": [
@@ -202,8 +216,13 @@
   ],
   "objectives": [
     {
+      "id": "menders",
+      "text": "Destroy the Colonel's two Menders",
+      "kind": "primary"
+    },
+    {
       "id": "boss",
-      "text": "Destroy the Iron Colonel's Bulwark within 10 minutes",
+      "text": "Destroy the Iron Colonel's Bulwark",
       "kind": "primary"
     }
   ],
@@ -218,7 +237,7 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "His is the only Bulwark in the escort. I will show you his path."
+          "text": "He comes for us now. Kill those who mend him."
         },
         {
           "t": "revealArea",
@@ -239,157 +258,7 @@
         {
           "t": "message",
           "speaker": "Hint",
-          "text": "Each lit spot is where he heads next. Gliders can get there first."
-        }
-      ]
-    },
-    {
-      "id": "leg1",
-      "when": {
-        "t": "time",
-        "tick": 2400
-      },
-      "do": [
-        {
-          "t": "aiOrder",
-          "tag": "boss",
-          "mode": "attack",
-          "x": -30,
-          "z": 10
-        },
-        {
-          "t": "aiOrder",
-          "tag": "court",
-          "mode": "attack",
-          "x": -30,
-          "z": 10
-        },
-        {
-          "t": "revealArea",
-          "x": -30,
-          "z": 10,
-          "radius": 12,
-          "forSec": 90
-        }
-      ]
-    },
-    {
-      "id": "leg2",
-      "when": {
-        "t": "time",
-        "tick": 4200
-      },
-      "do": [
-        {
-          "t": "aiOrder",
-          "tag": "boss",
-          "mode": "attack",
-          "x": 20,
-          "z": 40
-        },
-        {
-          "t": "aiOrder",
-          "tag": "court",
-          "mode": "attack",
-          "x": 20,
-          "z": 40
-        },
-        {
-          "t": "revealArea",
-          "x": 20,
-          "z": 40,
-          "radius": 12,
-          "forSec": 90
-        }
-      ]
-    },
-    {
-      "id": "leg3",
-      "when": {
-        "t": "time",
-        "tick": 6000
-      },
-      "do": [
-        {
-          "t": "aiOrder",
-          "tag": "boss",
-          "mode": "attack",
-          "x": 50,
-          "z": 0
-        },
-        {
-          "t": "aiOrder",
-          "tag": "court",
-          "mode": "attack",
-          "x": 50,
-          "z": 0
-        },
-        {
-          "t": "revealArea",
-          "x": 50,
-          "z": 0,
-          "radius": 12,
-          "forSec": 90
-        }
-      ]
-    },
-    {
-      "id": "leg4",
-      "when": {
-        "t": "time",
-        "tick": 7800
-      },
-      "do": [
-        {
-          "t": "aiOrder",
-          "tag": "boss",
-          "mode": "attack",
-          "x": 10,
-          "z": -50
-        },
-        {
-          "t": "aiOrder",
-          "tag": "court",
-          "mode": "attack",
-          "x": 10,
-          "z": -50
-        },
-        {
-          "t": "revealArea",
-          "x": 10,
-          "z": -50,
-          "radius": 12,
-          "forSec": 90
-        }
-      ]
-    },
-    {
-      "id": "leg5",
-      "when": {
-        "t": "time",
-        "tick": 9600
-      },
-      "do": [
-        {
-          "t": "aiOrder",
-          "tag": "boss",
-          "mode": "attack",
-          "x": -50,
-          "z": -40
-        },
-        {
-          "t": "aiOrder",
-          "tag": "court",
-          "mode": "attack",
-          "x": -50,
-          "z": -40
-        },
-        {
-          "t": "revealArea",
-          "x": -50,
-          "z": -40,
-          "radius": 12,
-          "forSec": 90
+          "text": "Menders heal the Bulwark. Destroy them first."
         }
       ]
     },
@@ -403,35 +272,7 @@
         {
           "t": "message",
           "speaker": "Col. Daska",
-          "text": "Brood-mind, is it? Come and try me."
-        }
-      ]
-    },
-    {
-      "id": "r300",
-      "when": {
-        "t": "time",
-        "tick": 6000
-      },
-      "do": [
-        {
-          "t": "message",
-          "speaker": "Hive",
-          "text": "Half the time is gone. He still tours."
-        }
-      ]
-    },
-    {
-      "id": "r380",
-      "when": {
-        "t": "time",
-        "tick": 7600
-      },
-      "do": [
-        {
-          "t": "message",
-          "speaker": "Col. Daska",
-          "text": "Too slow, brood-mind. My shuttle is already warming up."
+          "text": "Brood-mind, is it? I am coming to you."
         }
       ]
     },
@@ -448,62 +289,6 @@
           "t": "message",
           "speaker": "Thorn",
           "text": "His escort is breaking!"
-        }
-      ]
-    },
-    {
-      "id": "flee",
-      "when": {
-        "t": "time",
-        "tick": 10400
-      },
-      "do": [
-        {
-          "t": "message",
-          "speaker": "Matriarch",
-          "text": "He runs for the south-west pass! Cut him off!"
-        },
-        {
-          "t": "aiOrder",
-          "tag": "boss",
-          "mode": "attack",
-          "x": -94,
-          "z": 94
-        },
-        {
-          "t": "aiOrder",
-          "tag": "court",
-          "mode": "attack",
-          "x": -94,
-          "z": 94
-        },
-        {
-          "t": "revealArea",
-          "x": -94,
-          "z": 94,
-          "radius": 14,
-          "forSec": 80
-        }
-      ]
-    },
-    {
-      "id": "escaped",
-      "when": {
-        "t": "unitEscorted",
-        "tag": "boss",
-        "x": -94,
-        "z": 94,
-        "radius": 8
-      },
-      "do": [
-        {
-          "t": "setObjective",
-          "id": "boss",
-          "status": "failed"
-        },
-        {
-          "t": "lose",
-          "reason": "bossEscaped"
         }
       ]
     },
@@ -541,10 +326,212 @@
           "text": "A Lumen falls. His escort bites!"
         }
       ]
+    },
+    {
+      "id": "hunt1",
+      "when": {
+        "t": "time",
+        "tick": 3600
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "boss",
+          "mode": "attack",
+          "x": -20,
+          "z": 20
+        },
+        {
+          "t": "aiOrder",
+          "tag": "court",
+          "mode": "attack",
+          "x": -20,
+          "z": 20
+        },
+        {
+          "t": "aiOrder",
+          "tag": "menders",
+          "mode": "attack",
+          "x": -20,
+          "z": 20
+        },
+        {
+          "t": "revealArea",
+          "x": -20,
+          "z": 20,
+          "radius": 12,
+          "forSec": 15
+        }
+      ]
+    },
+    {
+      "id": "hunt2",
+      "when": {
+        "t": "time",
+        "tick": 6000
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.heavy_tank",
+          "count": 2,
+          "x": -62,
+          "z": 62,
+          "tag": "court"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.missile_tank",
+          "count": 1,
+          "x": -58,
+          "z": 58,
+          "tag": "court"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "boss",
+          "mode": "attack",
+          "x": 10,
+          "z": -10
+        },
+        {
+          "t": "aiOrder",
+          "tag": "court",
+          "mode": "attack",
+          "x": 10,
+          "z": -10
+        },
+        {
+          "t": "aiOrder",
+          "tag": "menders",
+          "mode": "attack",
+          "x": 10,
+          "z": -10
+        },
+        {
+          "t": "revealArea",
+          "x": 10,
+          "z": -10,
+          "radius": 12,
+          "forSec": 15
+        }
+      ]
+    },
+    {
+      "id": "hunt3",
+      "when": {
+        "t": "time",
+        "tick": 8400
+      },
+      "do": [
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.heavy_tank",
+          "count": 3,
+          "x": -62,
+          "z": 62,
+          "tag": "court"
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.missile_tank",
+          "count": 2,
+          "x": -58,
+          "z": 58,
+          "tag": "court"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "boss",
+          "mode": "attack",
+          "x": 40,
+          "z": -40
+        },
+        {
+          "t": "aiOrder",
+          "tag": "court",
+          "mode": "attack",
+          "x": 40,
+          "z": -40
+        },
+        {
+          "t": "aiOrder",
+          "tag": "menders",
+          "mode": "attack",
+          "x": 40,
+          "z": -40
+        },
+        {
+          "t": "revealArea",
+          "x": 40,
+          "z": -40,
+          "radius": 12,
+          "forSec": 15
+        }
+      ]
+    },
+    {
+      "id": "hunt4",
+      "when": {
+        "t": "time",
+        "tick": 10800
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "boss",
+          "mode": "attack",
+          "x": 66,
+          "z": -66
+        },
+        {
+          "t": "aiOrder",
+          "tag": "court",
+          "mode": "attack",
+          "x": 66,
+          "z": -66
+        },
+        {
+          "t": "aiOrder",
+          "tag": "menders",
+          "mode": "attack",
+          "x": 66,
+          "z": -66
+        },
+        {
+          "t": "revealArea",
+          "x": 66,
+          "z": -66,
+          "radius": 12,
+          "forSec": 15
+        }
+      ]
+    },
+    {
+      "id": "menders",
+      "when": {
+        "t": "unitDestroyed",
+        "tag": "menders"
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "His Menders are dead. Now he can bleed."
+        },
+        {
+          "t": "setObjective",
+          "id": "menders",
+          "status": "done"
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 600,
   "debrief": "The Iron Colonel is dead, and the Terrans are afraid. They will come for our gate now; we will be ready.",
   "relations": [
     {
