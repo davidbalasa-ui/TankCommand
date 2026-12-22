@@ -873,7 +873,7 @@ test('[VIS-01] in-game screenshot is non-blank, colourful and shows eight units'
   await enterGame(page);
   await expect
     .poll(async () => page.evaluate(() => window.__TC_TEST__?.renderStats().loadedModels ?? []))
-    .toContain('unit.human.poc_tank');
+    .toContain('unit.human.lancer');
   await expect
     .poll(async () => page.evaluate(() => window.__TC_TEST__?.renderStats().units ?? 0))
     .toBe(8);
@@ -890,7 +890,7 @@ test('[VIS-02] a player tank is at least 30 px on its longer side at the default
   await enterGame(page);
   await expect
     .poll(async () => page.evaluate(() => window.__TC_TEST__?.renderStats().loadedModels ?? []))
-    .toContain('unit.human.poc_tank');
+    .toContain('unit.human.lancer');
   await expect
     .poll(async () => page.evaluate(() => window.__TC_TEST__?.renderStats().units ?? 0))
     .toBe(8);

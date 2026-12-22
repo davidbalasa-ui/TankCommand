@@ -58,7 +58,7 @@ describe('asset containers', () => {
   it('[ASSET-01] real public asset manifest validates', () => {
     const parsed = parseAssetManifest(rawManifest);
     const ids = new Set(parsed.assets.map((a) => a.id));
-    expect(ids.has('unit.human.poc_tank')).toBe(true);
+    expect(ids.has('unit.human.lancer')).toBe(true);
     // every unit type points at a model that is in the manifest
     for (const unit of rawUnits as Array<{ id: string; modelAssetId: string }>) {
       expect(ids.has(unit.modelAssetId), `${unit.id} -> ${unit.modelAssetId}`).toBe(true);

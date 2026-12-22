@@ -488,6 +488,17 @@ export class Effects {
     );
   }
 
+  /** Arcadian drive: a short gold bolt from under the stern down to the ground behind. */
+  thrust(x: number, y: number, z: number, heading: number, size: number): void {
+    const fx = Math.cos(heading);
+    const fz = Math.sin(heading);
+    const side = rand(-0.6, 0.6) * size;
+    const sx = x - fx * 1.3 * size - fz * side;
+    const sz = z - fz * 1.3 * size + fx * side;
+    const reach = rand(0.5, 1.2) * size;
+    this.arc(sx, y + 0.55 * size, sz, sx - fx * reach, y + 0.05, sz - fz * reach, GOLD_HOT, 0.08, 4, 0.22 * size, 0.1);
+  }
+
   /**
    * The Shard's lance: a few straight segments with sharp angular kinks (crystalline, never curvy).
    * `seed` fixes the kinks so they hold still between re-rolls; `strength` scales the brightness.

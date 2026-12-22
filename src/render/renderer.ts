@@ -55,7 +55,6 @@ import {
   type QualityView,
 } from './quality';
 
-const TANK_ASSET_ID = 'unit.human.poc_tank';
 const TERRAIN_DETAIL_ID = 'texture.terrain.detail';
 /** How long a newly deployed structure takes to unfold. */
 const UNFOLD_MS = 1200;
@@ -79,18 +78,6 @@ const LOD_QUALITY_LEVEL = 2;
 const TOWER_UNFOLD_MS = 1400;
 /** Metres covered by one repeat of the ground detail texture. */
 const DETAIL_TILE = 7;
-const TURRET_NODES = [
-  'Turret',
-  'Mantlet',
-  'Barrel',
-  'Brake',
-  'Hatch',
-  'Sensor',
-  'Lens',
-  'Rack',
-  'Antenna',
-];
-const TURRET_PIVOT_X = -0.3;
 const UNIT_PICK_HEIGHT = 1.2;
 const SKIRT_DEPTH = 10;
 const SKY_ZENITH = '#16233a';
@@ -299,6 +286,8 @@ interface UnitVisual {
   recoil: number;
   /** The turret pivot's rest position, for the recoil kick. */
   pivotRest: THREE.Vector3 | null;
+  /** A gun that turns in the sim but is fixed to the model (Glider): the whole hull faces the aim. */
+  aimsWithHull: boolean;
   /** Moving parts from the model's anim extras (drums, dishes, wings). */
   parts: PartMotion[];
   /** When it last fired and its whole-body kick (model scene extras.fire). */
@@ -674,6 +663,13 @@ function darkenMaterials(root: THREE.Object3D): void {
   });
 }
 
+/** True when the sim turns this unit's gun but the model has no turret to show it. */
+function aimsWithHull(type: ReturnType<WorldState['unitTypes']['get']>, root: THREE.Object3D): boolean {
+  return (
+    !!type && !type.air && !!type.weapon && type.turretTurnDegPerSec > 0 && !root.getObjectByName('TurretPivot')
+  );
+}
+
 function createFallbackTank(): THREE.Group {
   const group = new THREE.Group();
   const hull = new THREE.Mesh(
@@ -688,7 +684,7 @@ function createFallbackTank(): THREE.Group {
   turret.position.set(0, 1.4, 0);
   const pivot = new THREE.Object3D();
   pivot.name = 'TurretPivot';
-  pivot.position.set(TURRET_PIVOT_X, 0, 0);
+  pivot.position.set(-0.3, 0, 0);
   pivot.add(turret);
   group.add(hull);
   group.add(pivot);
@@ -898,6 +894,7 @@ export class RenderView {
   private pickTargets: THREE.Object3D[] = [];
   private sky: THREE.Mesh | null = null;
   private templateRoot: THREE.Group | null = null;
+  private unitModelsPending = true;
   // Per-model templates keyed by asset id (unit type modelId); units without one use templateRoot.
   private readonly templates = new Map<string, THREE.Group>();
   private readonly thumbnails = new Map<string, string>();
@@ -1773,7 +1770,6 @@ export class RenderView {
     this.fogTexture?.dispose();
     this.pendingJobs.length = 0;
     this.feedback = null;
-    this.loader.release(TANK_ASSET_ID);
     this.renderer.dispose();
     // Give the GPU memory back now (terrain, models, textures): phones cap live contexts, and a
     // match's would otherwise wait for garbage collection.
@@ -2436,25 +2432,9 @@ export class RenderView {
   }
 
   private async loadTemplate(): Promise<void> {
-    try {
-      const asset = await this.loader.load(TANK_ASSET_ID);
-      if (this.disposed) {
-        return;
-      }
-      if (asset instanceof THREE.Object3D) {
-        this.templateRoot = this.prepareTemplate(asset);
-        this.loadedModels.push(TANK_ASSET_ID);
-      } else {
-        this.templateRoot = this.prepareFallback();
-      }
-    } catch {
-      if (!this.disposed) {
-        this.templateRoot = this.prepareFallback();
-      }
-    }
-    if (this.disposed) {
-      return;
-    }
+    // The box tank stands in only for a model that is missing or broken; units stay undrawn while
+    // the real models load.
+    this.templateRoot = this.prepareFallback();
     this.rebuildUnitVisuals();
     await Promise.all([this.loadUnitModels(), this.loadLandscape()]);
   }
@@ -2503,7 +2483,7 @@ export class RenderView {
   private async loadUnitModels(): Promise<void> {
     const ids = new Set<string>();
     for (const type of this.world.unitTypes.values()) {
-      if (type.modelId && type.modelId !== TANK_ASSET_ID && this.registry.has(type.modelId)) {
+      if (type.modelId && this.registry.has(type.modelId)) {
         ids.add(type.modelId);
       }
     }
@@ -2553,6 +2533,7 @@ export class RenderView {
         loaded = true;
       }
     });
+    this.unitModelsPending = false;
     if (loaded) {
       this.rebuildUnitVisuals();
     }
@@ -2663,22 +2644,6 @@ export class RenderView {
     dropFlashMeshes(model);
 
     model.updateMatrixWorld(true);
-    // New models (tools/art) ship their own TurretPivot; the proof-of-concept tank needs one built.
-    if (!model.getObjectByName('TurretPivot')) {
-      const pivot = new THREE.Object3D();
-      pivot.name = 'TurretPivot';
-      pivot.position.set(TURRET_PIVOT_X, 0, 0);
-      model.add(pivot);
-      model.updateMatrixWorld(true);
-      for (const name of TURRET_NODES) {
-        const node = model.getObjectByName(name);
-        if (node && node !== pivot) {
-          pivot.attach(node);
-        }
-      }
-    }
-    model.updateMatrixWorld(true);
-
     // Sized and centred on the hull: barrels and missiles stick out beyond one tank length.
     const bounds = unitBounds(model, true);
     if (!bounds.isEmpty()) {
@@ -2861,6 +2826,7 @@ export class RenderView {
       alien: this.world.factions.find((item) => item.player === unit.owner)?.faction === 'alien',
       recoil: 0,
       pivotRest: aimed?.position.clone() ?? null,
+      aimsWithHull: aimsWithHull(this.world.unitTypes.get(unit.typeId), root),
       parts,
       firing: createUnitFiring(root, parts),
       floats: this.world.unitTypes.get(unit.typeId)?.movement === 'hover',
@@ -2895,10 +2861,13 @@ export class RenderView {
     this.lodUnits = 0;
     const dt = this.motionDt;
     // Idle Arcadian crackle: about 1.5 arcs per unit per second, at most a few per frame.
+    const lite = this.effectiveQualityLevel() >= QUALITY_LADDER.length - 1;
     let arcBudget = 3;
     const arcChance = Math.min(0.5, 1.5 * dt);
+    // Arcadian ground units drive on lightning thrusters: a few bolts a second while they move.
+    let thrustBudget = lite ? 0 : 6;
+    const thrustChance = Math.min(0.9, 9 * dt);
     const lodDistanceSq = this.lodDistance * this.lodDistance;
-    const lite = this.effectiveQualityLevel() >= QUALITY_LADDER.length - 1;
     const nowSec = performance.now() / 1000;
 
     for (const unit of this.world.units) {
@@ -2919,8 +2888,8 @@ export class RenderView {
       }
       const x = lerp(previous.x, current.x, alpha);
       const z = lerp(previous.z, current.z, alpha);
-      const heading = lerpAngle(previous.heading, current.heading, alpha);
       const turretHeading = lerpAngle(previous.turretHeading, current.turretHeading, alpha);
+      const heading = visual.aimsWithHull ? turretHeading : lerpAngle(previous.heading, current.heading, alpha);
       const airType = unit.air ? this.world.unitTypes.get(unit.typeId)?.air : null;
       const wantLift =
         unit.air && (unit.air.mode === 'flying' || unit.air.mode === 'returning')
@@ -3022,11 +2991,23 @@ export class RenderView {
         motion.lite = lite;
         updatePartMotions(visual.parts, motion, dt);
       }
+      if (
+        visual.alien &&
+        visual.root.visible &&
+        !airborne &&
+        thrustBudget > 0 &&
+        Math.random() < thrustChance &&
+        Math.hypot(current.x - previous.x, current.z - previous.z) > 1e-4
+      ) {
+        thrustBudget -= 1;
+        const size = visual.root.scale.y;
+        this.effects.thrust(x, ground + visual.lift, z, current.heading, size);
+      }
       if (visual.alien && visual.root.visible && arcBudget > 0 && Math.random() < arcChance) {
         arcBudget -= 1;
         this.effects.arcAround(x, ground + visual.lift + 0.9 * visual.root.scale.y, z, 1.1 * visual.root.scale.y);
       }
-      if (visual.root.visible) {
+      if (visual.root.visible && !this.unitModelsPending) {
         visual.root.updateMatrixWorld(true);
         const far = allLod || visual.root.position.distanceToSquared(eye) > lodDistanceSq;
         const flash = visual.flash * visual.flash * 0.9;

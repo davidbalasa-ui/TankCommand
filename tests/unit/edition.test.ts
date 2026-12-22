@@ -18,7 +18,7 @@ describe('editions', () => {
     expect(byId.get('structure.alien.radar')?.path).toBe('assets/models/fun/oracle.glb');
     expect(byId.has('unit.human.lancer.lod')).toBe(false);
     expect(byId.has('unit.human.lancer.fun')).toBe(false);
-    expect(byId.has('unit.human.poc_tank')).toBe(true);
+    expect(byId.has('unit.human.lancer')).toBe(true);
   });
 });
 
