@@ -429,9 +429,13 @@ export interface VisionSideState {
 export type AiDifficulty = 'easy' | 'normal' | 'hard';
 
 // Saved with the match. The AI module owns the contents; the sim only stores and hashes them.
+export type AiPersonality = 'balanced' | 'rusher' | 'turtle';
+
 export interface AiState {
   player: PlayerId;
   difficulty: AiDifficulty;
+  /** Skirmish play style on top of the difficulty. Absent means balanced (missions, older saves). */
+  personality?: AiPersonality;
   rngState: number;
   scoutId: number | null;
   groupIds: number[];

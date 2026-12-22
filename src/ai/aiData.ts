@@ -1,4 +1,4 @@
-import type { AiDifficulty } from '../sim/types';
+import type { AiDifficulty, AiPersonality } from '../sim/types';
 
 // Difficulty data. Every value is a placeholder until Stage 0. No difficulty gets a resource bonus.
 export interface AiDifficultyData {
@@ -9,6 +9,10 @@ export interface AiDifficultyData {
   focusFire: boolean;
   retreatLossFraction: number;
   fightersPerTurret: number;
+  /** Ore kept back on top of reserveOre when buying a tower. */
+  turretReserve: number;
+  /** Saves up (no army buys) for a wanted tower until this many stand. */
+  turretsFirst: number;
   /** Researches new units and towers (one at a time, like the player). */
   research: boolean;
   maxStations: number;
@@ -28,6 +32,8 @@ export const AI_DATA: Record<AiDifficulty, AiDifficultyData> = {
     focusFire: false,
     retreatLossFraction: 0.6,
     fightersPerTurret: 99,
+    turretReserve: 100,
+    turretsFirst: 0,
     research: false,
     maxStations: 1,
     defends: false,
@@ -42,6 +48,8 @@ export const AI_DATA: Record<AiDifficulty, AiDifficultyData> = {
     focusFire: true,
     retreatLossFraction: 0.6,
     fightersPerTurret: 5,
+    turretReserve: 100,
+    turretsFirst: 0,
     research: true,
     maxStations: 2,
     defends: true,
@@ -60,6 +68,8 @@ export const AI_DATA: Record<AiDifficulty, AiDifficultyData> = {
     focusFire: true,
     retreatLossFraction: 0.7,
     fightersPerTurret: 4,
+    turretReserve: 100,
+    turretsFirst: 0,
     research: true,
     maxStations: 2,
     defends: true,
@@ -67,6 +77,35 @@ export const AI_DATA: Record<AiDifficulty, AiDifficultyData> = {
     airStrikeSize: 2,
   },
 };
+
+// How each play style bends the difficulty's numbers. Balanced leaves them alone.
+export function aiDataFor(difficulty: AiDifficulty, personality: AiPersonality = 'balanced'): AiDifficultyData {
+  const base = AI_DATA[difficulty];
+  if (personality === 'rusher') {
+    // Early, small, constant attacks on a thin economy with next to no static defence.
+    return {
+      ...base,
+      attackThresholdValue: Math.round(base.attackThresholdValue * 0.7),
+      reserveOre: 0,
+      fightersPerTurret: 99,
+      retreatLossFraction: Math.min(0.9, base.retreatLossFraction + 0.2),
+    };
+  }
+  if (personality === 'turtle') {
+    // A ring of towers first, then one large push.
+    return {
+      ...base,
+      attackThresholdValue: Math.round(base.attackThresholdValue * 1.5),
+      fightersPerTurret: difficulty === 'easy' ? 4 : 3,
+      turretReserve: 0,
+      turretsFirst: 1,
+      defends: true,
+      maxStations: 2,
+      retreatLossFraction: Math.max(0.4, base.retreatLossFraction - 0.15),
+    };
+  }
+  return base;
+}
 
 // The order the computer researches in (node names without the faction): the units it fights with
 // first, then towers, sensors and air.

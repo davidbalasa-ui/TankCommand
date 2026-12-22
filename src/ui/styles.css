@@ -913,9 +913,16 @@ button.icon-button {
   left: 336px;
   top: 64px;
   right: 20px;
+  bottom: 6px;
+  touch-action: pan-y;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+
+.setup-options > * {
+  flex-shrink: 0;
 }
 
 .option-row {
@@ -2403,6 +2410,7 @@ button.corner-action {
     position: static;
     width: auto;
     max-height: none;
+    overflow: visible;
   }
 
   .map-card {
