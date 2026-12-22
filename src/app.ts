@@ -3,6 +3,7 @@ import { cutsceneFor, introFilmDue, playCutscene, playIntroFilm } from './ui/int
 import { parseAssetManifest } from './assets/manifestSchema';
 import { AssetRegistry } from './assets/registry';
 import { applyEdition, detectEdition } from './assets/edition';
+import { renameForEdition } from './ui/editionText';
 import { createSkirmishWorld, loadSimData, type SimData } from './data/simData';
 import { MISSIONS, MISSION_MAP_SEED, buildMissionWorld, missionsOf, nextMission } from './data/missions';
 import { createKvStore, type KvStore } from './platform/kv';
@@ -399,6 +400,7 @@ export class App {
     this.unitRows = data.unitRows;
     this.structureRows = data.structureRows;
     this.researchTree = data.researchTree;
+    renameForEdition([data.unitRows, data.structureRows, data.structureTypes.values()]);
     this.world = this.newSkirmish();
     try {
       this.leftHandedValue = window.localStorage.getItem('setting.leftHanded') === 'true';

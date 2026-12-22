@@ -1276,7 +1276,7 @@ export function createScreens(): Record<ScreenId, ScreenModule> {
         const list = document.createElement('ul');
         for (const line of lines) {
           const item = document.createElement('li');
-          item.textContent = line;
+          item.textContent = editionText(line);
           list.append(item);
         }
         card.append(head, list);

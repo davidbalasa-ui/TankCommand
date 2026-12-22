@@ -72,6 +72,11 @@ describe('edition text', () => {
     expect(editionText('A Terran outpost. The Terrans crept back.', 'fun')).toBe('A Xylos outpost. The Xylos crept back.');
     expect(editionText('Terran Coalition', 'fun')).toBe('Xylos');
     expect(editionText('A Terran outpost.', 'classic')).toBe('A Terran outpost.');
+    expect(editionText('Lancer down! Send an Outrider past the Bastion Guns.', 'fun')).toBe(
+      'Manta down! Send a Shade past the Lance Bulbs.',
+    );
+    expect(editionText('The Coalition pad burns. Terran Coalition!', 'fun')).toBe('The Xylos pad burns. Xylos!');
+    expect(editionText('Lancer down!', 'classic')).toBe('Lancer down!');
     expect(factionNames('fun').human).toBe('Xylos');
     expect(factionNames('classic').humanShort).toBe('Terran');
   });
