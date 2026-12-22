@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 5,
   "title": "Eyes of the Brood",
-  "briefing": "Three Terran listening posts hide in these hills, and their next convoy passes in twelve minutes. Destroy all three before it does. A Seer can see them from far off.",
+  "briefing": "Three Terran Watchman trucks are creeping through these hills, searching for your nest. Hunt down every one before it finds your Ring. A Seer can see them from far off.",
   "mapId": "map.c_blind_ridge",
   "sides": [
     {
@@ -116,6 +116,27 @@
       "x": 52,
       "z": 46,
       "heading": 0.0
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.radar",
+      "x": -66,
+      "z": 62,
+      "tag": "w1"
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.radar",
+      "x": -58,
+      "z": -58,
+      "tag": "w2"
+    },
+    {
+      "side": 2,
+      "unitType": "unit.human.radar",
+      "x": 58,
+      "z": 52,
+      "tag": "w3"
     }
   ],
   "structures": [
@@ -127,24 +148,6 @@
     },
     {
       "side": 2,
-      "structureType": "structure.human.radar",
-      "x": -66,
-      "z": 62
-    },
-    {
-      "side": 2,
-      "structureType": "structure.human.radar",
-      "x": -58,
-      "z": -58
-    },
-    {
-      "side": 2,
-      "structureType": "structure.human.radar",
-      "x": 58,
-      "z": 52
-    },
-    {
-      "side": 2,
       "structureType": "structure.human.turret",
       "x": 48,
       "z": 50
@@ -152,8 +155,8 @@
   ],
   "objectives": [
     {
-      "id": "posts",
-      "text": "Destroy the three listening posts within 12 minutes",
+      "id": "trucks",
+      "text": "Destroy the three Watchman trucks before they reach your nest",
       "kind": "primary"
     }
   ],
@@ -168,7 +171,14 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "Three Terran ears hide in these hills. Twelve minutes until their convoy."
+          "text": "Three Terran eyes search for our nest. Blind them."
+        },
+        {
+          "t": "revealArea",
+          "x": 58,
+          "z": 52,
+          "radius": 14,
+          "forSec": 20
         }
       ]
     },
@@ -182,108 +192,234 @@
         {
           "t": "message",
           "speaker": "Hint",
-          "text": "Send the Seer ahead. It sees far beyond the Lumens."
+          "text": "Send the Seer ahead. The lit ring is your nest."
         }
       ]
     },
     {
-      "id": "post1",
+      "id": "go3",
       "when": {
-        "t": "not",
-        "cond": {
-          "t": "structureBuilt",
-          "side": 2,
-          "structureType": "structure.human.radar",
-          "count": 3
-        }
+        "t": "time",
+        "tick": 2400
       },
       "do": [
         {
-          "t": "message",
-          "speaker": "Thorn",
-          "text": "One ear torn off! They will send hunters."
+          "t": "aiOrder",
+          "tag": "w3",
+          "mode": "attack",
+          "x": 30,
+          "z": 20
         },
         {
           "t": "spawn",
           "side": 2,
-          "unitType": "unit.human.light_tank",
+          "unitType": "unit.human.scout",
           "count": 2,
-          "x": 0,
-          "z": 0,
-          "tag": "hunters"
+          "x": 58,
+          "z": 52,
+          "tag": "s3"
         },
         {
           "t": "aiOrder",
-          "tag": "hunters",
+          "tag": "s3",
           "mode": "attack",
-          "x": 62,
-          "z": -50
-        }
-      ]
-    },
-    {
-      "id": "post2",
-      "when": {
-        "t": "not",
-        "cond": {
-          "t": "structureBuilt",
-          "side": 2,
-          "structureType": "structure.human.radar",
-          "count": 2
-        }
-      },
-      "do": [
-        {
-          "t": "message",
-          "speaker": "Hive",
-          "text": "Two are deaf. One listens still."
-        }
-      ]
-    },
-    {
-      "id": "r360",
-      "when": {
-        "t": "time",
-        "tick": 7200
-      },
-      "do": [
-        {
-          "t": "message",
-          "speaker": "Hive",
-          "text": "Six minutes left. The convoy is loading."
-        }
-      ]
-    },
-    {
-      "id": "r600",
-      "when": {
-        "t": "time",
-        "tick": 12000
-      },
-      "do": [
-        {
-          "t": "message",
-          "speaker": "Matriarch",
-          "text": "Two minutes, little one!"
-        }
-      ]
-    },
-    {
-      "id": "posts",
-      "when": {
-        "t": "allDestroyed",
-        "side": 2,
-        "unitType": "structure.human.radar"
-      },
-      "do": [
+          "x": 30,
+          "z": 20
+        },
         {
           "t": "message",
           "speaker": "Thorn",
-          "text": "All three are deaf. The convoy rolls blind."
+          "text": "A Watchman is on the move towards the nest!"
+        }
+      ]
+    },
+    {
+      "id": "found3",
+      "when": {
+        "t": "unitEscorted",
+        "tag": "w3",
+        "x": 62,
+        "z": -50,
+        "radius": 22
+      },
+      "do": [
+        {
+          "t": "lose",
+          "reason": "nestFound"
+        }
+      ]
+    },
+    {
+      "id": "dead3",
+      "when": {
+        "t": "unitDestroyed",
+        "tag": "w3"
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "One Terran eye is closed."
+        }
+      ]
+    },
+    {
+      "id": "go2",
+      "when": {
+        "t": "time",
+        "tick": 6000
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "w2",
+          "mode": "attack",
+          "x": -20,
+          "z": -40
         },
         {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.scout",
+          "count": 2,
+          "x": -58,
+          "z": -58,
+          "tag": "s2"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "s2",
+          "mode": "attack",
+          "x": -20,
+          "z": -40
+        },
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Watchman is on the move towards the nest!"
+        }
+      ]
+    },
+    {
+      "id": "found2",
+      "when": {
+        "t": "unitEscorted",
+        "tag": "w2",
+        "x": 62,
+        "z": -50,
+        "radius": 22
+      },
+      "do": [
+        {
+          "t": "lose",
+          "reason": "nestFound"
+        }
+      ]
+    },
+    {
+      "id": "dead2",
+      "when": {
+        "t": "unitDestroyed",
+        "tag": "w2"
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "One Terran eye is closed."
+        }
+      ]
+    },
+    {
+      "id": "go1",
+      "when": {
+        "t": "time",
+        "tick": 9600
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "w1",
+          "mode": "attack",
+          "x": -20,
+          "z": 20
+        },
+        {
+          "t": "spawn",
+          "side": 2,
+          "unitType": "unit.human.scout",
+          "count": 2,
+          "x": -66,
+          "z": 62,
+          "tag": "s1"
+        },
+        {
+          "t": "aiOrder",
+          "tag": "s1",
+          "mode": "attack",
+          "x": -20,
+          "z": 20
+        },
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "A Watchman is on the move towards the nest!"
+        }
+      ]
+    },
+    {
+      "id": "found1",
+      "when": {
+        "t": "unitEscorted",
+        "tag": "w1",
+        "x": 62,
+        "z": -50,
+        "radius": 22
+      },
+      "do": [
+        {
+          "t": "lose",
+          "reason": "nestFound"
+        }
+      ]
+    },
+    {
+      "id": "dead1",
+      "when": {
+        "t": "unitDestroyed",
+        "tag": "w1"
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Hive",
+          "text": "One Terran eye is closed."
+        }
+      ]
+    },
+    {
+      "id": "trucks",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "unitDestroyed",
+            "tag": "w1"
+          },
+          {
+            "t": "unitDestroyed",
+            "tag": "w2"
+          },
+          {
+            "t": "unitDestroyed",
+            "tag": "w3"
+          }
+        ]
+      },
+      "do": [
+        {
           "t": "setObjective",
-          "id": "posts",
+          "id": "trucks",
           "status": "done"
         }
       ]
@@ -303,11 +439,148 @@
           "text": "A Lumen falls. Stay behind the Seer!"
         }
       ]
+    },
+    {
+      "id": "leg31",
+      "when": {
+        "t": "time",
+        "tick": 3100
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "w3",
+          "mode": "attack",
+          "x": 52,
+          "z": -8
+        },
+        {
+          "t": "aiOrder",
+          "tag": "s3",
+          "mode": "attack",
+          "x": 52,
+          "z": -8
+        }
+      ]
+    },
+    {
+      "id": "leg32",
+      "when": {
+        "t": "time",
+        "tick": 3800
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "w3",
+          "mode": "attack",
+          "x": 62,
+          "z": -50
+        },
+        {
+          "t": "aiOrder",
+          "tag": "s3",
+          "mode": "attack",
+          "x": 62,
+          "z": -50
+        }
+      ]
+    },
+    {
+      "id": "leg21",
+      "when": {
+        "t": "time",
+        "tick": 6700
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "w2",
+          "mode": "attack",
+          "x": 20,
+          "z": -48
+        },
+        {
+          "t": "aiOrder",
+          "tag": "s2",
+          "mode": "attack",
+          "x": 20,
+          "z": -48
+        }
+      ]
+    },
+    {
+      "id": "leg22",
+      "when": {
+        "t": "time",
+        "tick": 7400
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "w2",
+          "mode": "attack",
+          "x": 62,
+          "z": -50
+        },
+        {
+          "t": "aiOrder",
+          "tag": "s2",
+          "mode": "attack",
+          "x": 62,
+          "z": -50
+        }
+      ]
+    },
+    {
+      "id": "leg11",
+      "when": {
+        "t": "time",
+        "tick": 10300
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "w1",
+          "mode": "attack",
+          "x": 20,
+          "z": -10
+        },
+        {
+          "t": "aiOrder",
+          "tag": "s1",
+          "mode": "attack",
+          "x": 20,
+          "z": -10
+        }
+      ]
+    },
+    {
+      "id": "leg12",
+      "when": {
+        "t": "time",
+        "tick": 11000
+      },
+      "do": [
+        {
+          "t": "aiOrder",
+          "tag": "w1",
+          "mode": "attack",
+          "x": 62,
+          "z": -50
+        },
+        {
+          "t": "aiOrder",
+          "tag": "s1",
+          "mode": "attack",
+          "x": 62,
+          "z": -50
+        }
+      ]
     }
   ],
   "placeholder": false,
-  "timeLimitSec": 720,
-  "debrief": "Their convoy rolled blind and the brood fed well. Now the Aegis is ready to break their checkpoint on the road.",
+  "debrief": "Their searchers are dead and the nest stays hidden. The brood may grow in peace.",
   "relations": [
     {
       "a": 1,

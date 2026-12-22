@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 20,
   "title": "Two Banners",
-  "briefing": "With their relay gone, the Coalition has hired a mercenary company to hold the rift against us. The mercenaries sit close by in the north; the Coalition base lies far to the south-west. Break the mercenaries first, then destroy the Coalition's Landing Pad.",
+  "briefing": "The Coalition has hired a mercenary company to hold the rift. Hired guns fight only while paid: destroy the mercenaries' Prospector and their gun, and they will stand aside. Then burn the Coalition's Landing Pad.",
   "mapId": "map.c_rift",
   "sides": [
     {
@@ -218,7 +218,8 @@
       "unitType": "unit.human.ore_miner",
       "x": 44,
       "z": -88,
-      "heading": 0.0
+      "heading": 0.0,
+      "tag": "pay"
     }
   ],
   "structures": [
@@ -256,7 +257,7 @@
   "objectives": [
     {
       "id": "mercs",
-      "text": "Destroy the mercenaries' Landing Pad in the north",
+      "text": "Buy off the mercenaries: wreck their Prospector and their gun",
       "kind": "primary"
     },
     {
@@ -697,9 +698,18 @@
     {
       "id": "mercs",
       "when": {
-        "t": "allDestroyed",
-        "side": 3,
-        "unitType": "structure.human.landing_pad"
+        "t": "and",
+        "conds": [
+          {
+            "t": "unitDestroyed",
+            "tag": "pay"
+          },
+          {
+            "t": "allDestroyed",
+            "side": 3,
+            "unitType": "structure.human.turret"
+          }
+        ]
       },
       "do": [
         {
@@ -708,15 +718,21 @@
           "text": "The hired ones flee! They will not die for Coalition pay."
         },
         {
+          "t": "setObjective",
+          "id": "mercs",
+          "status": "done"
+        },
+        {
           "t": "setRelation",
           "a": 1,
           "b": 3,
           "relation": "neutral"
         },
         {
-          "t": "setObjective",
-          "id": "mercs",
-          "status": "done"
+          "t": "setRelation",
+          "a": 3,
+          "b": 1,
+          "relation": "neutral"
         }
       ]
     },

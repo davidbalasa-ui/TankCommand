@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 1,
   "title": "First Seed",
-  "briefing": "The rift is open, and the first seeds of the swarm have fallen on Vesper. Wake, young brood-mind. A Terran survey camp lies south of you; its tower sees us. Put out its eye.",
+  "briefing": "The rift is open, and the first seeds have fallen on Vesper. A Terran tower south of you is calling a fleet that arrives in eight minutes. Put out its eye first.",
   "mapId": "map.c_halden",
   "sides": [
     {
@@ -104,7 +104,7 @@
   "objectives": [
     {
       "id": "mast",
-      "text": "Destroy the survey camp's Radar Tower",
+      "text": "Destroy the survey camp's Radar Tower within 8 minutes",
       "kind": "primary"
     },
     {
@@ -149,7 +149,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 4800
+            "tick": 2600
           },
           {
             "t": "structureBuilt",
@@ -190,7 +190,7 @@
         "conds": [
           {
             "t": "time",
-            "tick": 6000
+            "tick": 5200
           },
           {
             "t": "structureBuilt",
@@ -220,204 +220,6 @@
       ]
     },
     {
-      "id": "press3",
-      "when": {
-        "t": "and",
-        "conds": [
-          {
-            "t": "time",
-            "tick": 7200
-          },
-          {
-            "t": "structureBuilt",
-            "side": 2,
-            "structureType": "structure.human.radar",
-            "count": 1
-          }
-        ]
-      },
-      "do": [
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.scout",
-          "count": 4,
-          "x": -52,
-          "z": 48,
-          "tag": "press3"
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 1,
-          "x": -48,
-          "z": 52,
-          "tag": "press3"
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 1,
-          "x": -56,
-          "z": 44,
-          "tag": "press3"
-        },
-        {
-          "t": "aiOrder",
-          "tag": "press3",
-          "mode": "attack",
-          "x": -62,
-          "z": -58
-        }
-      ]
-    },
-    {
-      "id": "press4",
-      "when": {
-        "t": "and",
-        "conds": [
-          {
-            "t": "time",
-            "tick": 8400
-          },
-          {
-            "t": "structureBuilt",
-            "side": 2,
-            "structureType": "structure.human.radar",
-            "count": 1
-          }
-        ]
-      },
-      "do": [
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.scout",
-          "count": 5,
-          "x": -52,
-          "z": 48,
-          "tag": "press4"
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 1,
-          "x": -56,
-          "z": 44,
-          "tag": "press4"
-        },
-        {
-          "t": "aiOrder",
-          "tag": "press4",
-          "mode": "attack",
-          "x": -62,
-          "z": -58
-        }
-      ]
-    },
-    {
-      "id": "press5",
-      "when": {
-        "t": "and",
-        "conds": [
-          {
-            "t": "time",
-            "tick": 9600
-          },
-          {
-            "t": "structureBuilt",
-            "side": 2,
-            "structureType": "structure.human.radar",
-            "count": 1
-          }
-        ]
-      },
-      "do": [
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.scout",
-          "count": 6,
-          "x": -52,
-          "z": 48,
-          "tag": "press5"
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 1,
-          "x": -56,
-          "z": 44,
-          "tag": "press5"
-        },
-        {
-          "t": "aiOrder",
-          "tag": "press5",
-          "mode": "attack",
-          "x": -62,
-          "z": -58
-        }
-      ]
-    },
-    {
-      "id": "press6",
-      "when": {
-        "t": "and",
-        "conds": [
-          {
-            "t": "time",
-            "tick": 10800
-          },
-          {
-            "t": "structureBuilt",
-            "side": 2,
-            "structureType": "structure.human.radar",
-            "count": 1
-          }
-        ]
-      },
-      "do": [
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.scout",
-          "count": 7,
-          "x": -52,
-          "z": 48,
-          "tag": "press6"
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 2,
-          "x": -48,
-          "z": 52,
-          "tag": "press6"
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 1,
-          "x": -56,
-          "z": 44,
-          "tag": "press6"
-        },
-        {
-          "t": "aiOrder",
-          "tag": "press6",
-          "mode": "attack",
-          "x": -62,
-          "z": -58
-        }
-      ]
-    },
-    {
       "id": "warn",
       "when": {
         "t": "and",
@@ -439,41 +241,6 @@
           "t": "message",
           "speaker": "Matriarch",
           "text": "Their tower is calling the sky. Silence it, quickly."
-        }
-      ]
-    },
-    {
-      "id": "relief",
-      "when": {
-        "t": "and",
-        "conds": [
-          {
-            "t": "time",
-            "tick": 2000
-          },
-          {
-            "t": "structureBuilt",
-            "side": 2,
-            "structureType": "structure.human.radar",
-            "count": 1
-          }
-        ]
-      },
-      "do": [
-        {
-          "t": "message",
-          "speaker": "Thorn",
-          "text": "Their tower called the sky. More are falling!"
-        },
-        {
-          "t": "spawn",
-          "side": 2,
-          "unitType": "unit.human.light_tank",
-          "count": 2,
-          "x": -48,
-          "z": 52,
-          "tag": "relief",
-          "drop": true
         }
       ]
     },
@@ -542,6 +309,34 @@
           "text": "A seed is lost. Do not scatter!"
         }
       ]
+    },
+    {
+      "id": "r240",
+      "when": {
+        "t": "time",
+        "tick": 4800
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Thorn",
+          "text": "Four minutes before their fleet. Strike the tower!"
+        }
+      ]
+    },
+    {
+      "id": "r420",
+      "when": {
+        "t": "time",
+        "tick": 8400
+      },
+      "do": [
+        {
+          "t": "message",
+          "speaker": "Matriarch",
+          "text": "One minute, little one. The sky is filling."
+        }
+      ]
     }
   ],
   "placeholder": false,
@@ -557,5 +352,6 @@
       "b": 1,
       "relation": "hostile"
     }
-  ]
+  ],
+  "timeLimitSec": 480
 }

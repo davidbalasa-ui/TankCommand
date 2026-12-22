@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 11,
   "title": "The Long Hunger",
-  "briefing": "The Terrans are dug in at Tallis colony, and their fleet lands in ten minutes. Five waves of the brood will hatch at your Ring, one after another. Spend them well: break Tallis's landing pad.",
+  "briefing": "Tallis colony lives on its three Metal Stations, and the Terran fleet lands in ten minutes. Five waves of the brood will hatch at your Ring. Starve the colony: break every station.",
   "mapId": "map.c_quiet_fields",
   "sides": [
     {
@@ -164,12 +164,24 @@
       "structureType": "structure.human.metal_station",
       "x": -42,
       "z": 72
+    },
+    {
+      "side": 2,
+      "structureType": "structure.human.metal_station",
+      "x": -70,
+      "z": 30
+    },
+    {
+      "side": 2,
+      "structureType": "structure.human.metal_station",
+      "x": -72,
+      "z": 72
     }
   ],
   "objectives": [
     {
       "id": "pad",
-      "text": "Destroy Tallis colony's landing pad within 10 minutes",
+      "text": "Destroy Tallis colony's three Metal Stations within 10 minutes",
       "kind": "primary"
     }
   ],
@@ -184,7 +196,7 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "You are the hunger now. Five waves will hatch. Spend them on Tallis."
+          "text": "You are the hunger now. Eat what feeds Tallis."
         }
       ]
     },
@@ -387,7 +399,7 @@
         {
           "t": "message",
           "speaker": "Matriarch",
-          "text": "Five minutes. Tallis still stands."
+          "text": "Five minutes. Their stations still pump."
         }
       ]
     },
@@ -429,13 +441,13 @@
       "when": {
         "t": "allDestroyed",
         "side": 2,
-        "unitType": "structure.human.landing_pad"
+        "unitType": "structure.human.metal_station"
       },
       "do": [
         {
           "t": "message",
           "speaker": "Thorn",
-          "text": "Tallis's pad is broken! The colony is ours!"
+          "text": "The last station falls. Tallis will starve!"
         },
         {
           "t": "setObjective",
@@ -477,7 +489,7 @@
   ],
   "placeholder": false,
   "timeLimitSec": 600,
-  "debrief": "Tallis is broken and the Terrans' metal runs dry. Their seams in the east will feed the brood instead.",
+  "debrief": "Tallis's stations are dead, and the colony will not last the winter. The brood moves on.",
   "relations": [
     {
       "a": 1,

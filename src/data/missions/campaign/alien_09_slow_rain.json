@@ -3,7 +3,7 @@
   "campaign": "alien",
   "order": 9,
   "title": "Slow Rain",
-  "briefing": "The Terrans have fortified the hill in the middle of the valley: three Bastion Guns and two Longbows that reach as far as our new Sunfalls. Whoever sees first, strikes first. Clear the hill.",
+  "briefing": "The Terrans have fortified the hill: three Bastion Guns and two Longbows that reach as far as our Sunfalls. Only your Seer can spot for them. Keep it alive and clear the hill.",
   "mapId": "map.c_long_reach",
   "sides": [
     {
@@ -105,7 +105,8 @@
       "unitType": "unit.alien.radar",
       "x": 58,
       "z": -58,
-      "heading": 2.356
+      "heading": 2.356,
+      "tag": "spotter"
     },
     {
       "side": 1,
@@ -188,6 +189,11 @@
       "id": "longbows",
       "text": "Destroy the two Longbows on the hill",
       "kind": "primary"
+    },
+    {
+      "id": "spotter",
+      "text": "Keep your Seer alive",
+      "kind": "primary"
     }
   ],
   "triggers": [
@@ -215,7 +221,7 @@
         {
           "t": "message",
           "speaker": "Hint",
-          "text": "Keep the Seer ahead of the Sunfalls. Whoever sees first, strikes first."
+          "text": "Keep the Seer behind your tanks. Its eyes aim the Sunfalls."
         }
       ]
     },
@@ -517,6 +523,42 @@
           "t": "message",
           "speaker": "Thorn",
           "text": "A Lumen falls. Their shells find us!"
+        }
+      ]
+    },
+    {
+      "id": "spotterLost",
+      "when": {
+        "t": "unitDestroyed",
+        "tag": "spotter"
+      },
+      "do": [
+        {
+          "t": "lose",
+          "reason": "spotterLost"
+        }
+      ]
+    },
+    {
+      "id": "spotterKept",
+      "when": {
+        "t": "and",
+        "conds": [
+          {
+            "t": "objectiveDone",
+            "id": "guns"
+          },
+          {
+            "t": "objectiveDone",
+            "id": "longbows"
+          }
+        ]
+      },
+      "do": [
+        {
+          "t": "setObjective",
+          "id": "spotter",
+          "status": "done"
         }
       ]
     }

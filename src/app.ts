@@ -2051,6 +2051,9 @@ export class App {
       convoyLost: 'A Bulwark was lost.',
       radarLost: 'The Watchman radar was destroyed.',
       vipLost: 'The supply hauler was destroyed.',
+      nestFound: 'They found your nest.',
+      ferriersLost: 'The laden Ferriers were lost.',
+      spotterLost: 'Your Seer was destroyed.',
     };
     return {
       mission: true,
