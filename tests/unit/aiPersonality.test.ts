@@ -4,7 +4,7 @@ import { createSkirmishWorld } from '../../src/data/simData';
 import { data, runMatch } from './aiHelpers';
 
 describe('AI personalities', () => {
-  it('[AI-16] balanced keeps the difficulty, rusher attacks sooner, turtle builds more towers', () => {
+  it('[AI-18] balanced keeps the difficulty, rusher attacks sooner, turtle builds more towers', () => {
     for (const level of ['easy', 'normal', 'hard'] as const) {
       expect(aiDataFor(level)).toBe(AI_DATA[level]);
       expect(aiDataFor(level, 'rusher').attackThresholdValue).toBeLessThan(AI_DATA[level].attackThresholdValue);
@@ -13,7 +13,7 @@ describe('AI personalities', () => {
     }
   });
 
-  it('[AI-17] a skirmish side keeps the personality it was set up with', () => {
+  it('[AI-19] a skirmish side keeps the personality it was set up with', () => {
     const world = createSkirmishWorld(data, 7, [
       { player: 1, faction: 'human', controller: 'human' },
       { player: 2, faction: 'alien', controller: 'ai', difficulty: 'normal', personality: 'turtle' },
