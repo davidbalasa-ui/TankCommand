@@ -670,6 +670,23 @@ function aimsWithHull(type: ReturnType<WorldState['unitTypes']['get']>, root: TH
   );
 }
 
+/** Slow moving light and shade on the water, from two crossing waves. */
+function addWaterRipples(material: THREE.MeshStandardMaterial, time: { value: number }): void {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uWaterTime = time;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vWaterXZ;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWaterXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vWaterXZ;\nuniform float uWaterTime;')
+      .replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\nfloat ripple = sin(vWaterXZ.x * 0.9 + uWaterTime * 1.1 + sin(vWaterXZ.y * 0.5)) * sin(vWaterXZ.y * 1.2 - uWaterTime * 0.8);\ndiffuseColor.rgb *= 1.0 + 0.16 * ripple + 0.35 * smoothstep(0.82, 1.0, ripple);',
+      );
+  };
+  material.customProgramCacheKey = () => 'tcWater';
+}
+
 function createFallbackTank(): THREE.Group {
   const group = new THREE.Group();
   const hull = new THREE.Mesh(
@@ -920,6 +937,7 @@ export class RenderView {
   private readonly structureFolding = new Map<number, { born: number; start: UnfoldStart }>();
   /** Real seconds since the last rendered frame, for moving model parts. */
   private motionDt = 0;
+  private readonly waterTime = { value: 0 };
   private lastMotionAt: number | null = null;
   /** Where units that are packing up into a structure stand and face, for the fold-out to start from. */
   private readonly deployingUnits = new Map<number, { x: number; z: number; heading: number }>();
@@ -1524,6 +1542,8 @@ export class RenderView {
     this.syncWorkerLabels();
     this.syncChevrons();
     this.updateMarker();
+    this.syncResearchPulse(world);
+    this.waterTime.value = performance.now() / 1000;
     this.effects.update(this.frameDt);
     this.frame += 1;
     this.thumbnailBudget = 1;
@@ -1909,15 +1929,14 @@ export class RenderView {
     this.landscape.setFullDetail(this.effectiveQualityLevel() < LOD_QUALITY_LEVEL);
     const waterLevel = this.world.map.waterLevel;
     if (waterLevel !== null) {
-      const water = new THREE.Mesh(
-        new THREE.PlaneGeometry(this.world.map.size, this.world.map.size),
-        new THREE.MeshStandardMaterial({
-          color: 0x2f6f9f,
-          roughness: 0.25,
-          transparent: true,
-          opacity: 0.72,
-        }),
-      );
+      const material = new THREE.MeshStandardMaterial({
+        color: 0x2f6f9f,
+        roughness: 0.25,
+        transparent: true,
+        opacity: 0.72,
+      });
+      addWaterRipples(material, this.waterTime);
+      const water = new THREE.Mesh(new THREE.PlaneGeometry(this.world.map.size, this.world.map.size), material);
       water.rotation.x = -Math.PI / 2;
       water.position.y = waterLevel;
       this.scene.add(water);
@@ -2853,6 +2872,7 @@ export class RenderView {
         this.scene.remove(visual.root);
         this.unitRoots.delete(id);
         this.repairWorking.delete(id);
+        this.upgradeCounts.delete(id);
       }
     }
     this.unitInstances.begin();
@@ -2991,6 +3011,9 @@ export class RenderView {
         motion.lite = lite;
         updatePartMotions(visual.parts, motion, dt);
       }
+      if (visual.root.visible) {
+        this.unitExtras(unit, visual, x, ground + visual.lift, z);
+      }
       if (
         visual.alien &&
         visual.root.visible &&
@@ -3022,7 +3045,57 @@ export class RenderView {
     this.unitInstances.end(this.shadowsEnabled);
   }
 
-  private readonly repairWorking = new Map<number, { tick: number; working: boolean }>();
+  private readonly repairWorking = new Map<number, { tick: number; working: boolean; targetId: number | null }>();
+  private readonly upgradeCounts = new Map<number, number>();
+  private researchSeen: { tick: number; done: number } | null = null;
+
+  /** Repair beam, upgrade-bought ring and stealth glints for one visible unit. */
+  private unitExtras(unit: UnitState, visual: UnitVisual, x: number, y: number, z: number): void {
+    const count = unit.upgrades.length;
+    const before = this.upgradeCounts.get(unit.id);
+    this.upgradeCounts.set(unit.id, count);
+    if (before !== undefined && count > before) {
+      this.effects.completePulse(x, y, z, 2.2 * visual.root.scale.x, 0xffd76a);
+    }
+    if (count > 0 && unit.upgrades.includes('stealth') && Math.random() < 2 * this.motionDt) {
+      this.effects.stealthGlint(x, y + 0.8, z, 1.6 * visual.root.scale.x);
+    }
+    // unitMotionState (moving parts) or this call keeps the once-a-tick repair target fresh.
+    if (!this.world.unitTypes.get(unit.typeId)?.repair) {
+      return;
+    }
+    const current = this.currentSnapshots.get(unit.id) ?? unit;
+    this.unitMotionState(unit, current, this.previousSnapshots.get(unit.id) ?? current);
+    const targetId = this.repairWorking.get(unit.id)?.targetId;
+    const target = targetId === null || targetId === undefined ? undefined : this.world.units.find((u) => u.id === targetId);
+    const targetVisual = target ? this.unitRoots.get(target.id) : undefined;
+    if (targetVisual?.root.visible) {
+      this.repairFrom.set(x, y + 1.6, z);
+      this.repairTo.copy(targetVisual.root.position).y += 0.9;
+      const color = visual.alien ? 0xffd76a : this.funEdition ? 0xd45cff : 0x66ffb0;
+      this.effects.repairBeam(this.repairFrom, this.repairTo, color);
+    }
+  }
+
+  private readonly repairFrom = new THREE.Vector3();
+  private readonly repairTo = new THREE.Vector3();
+
+  /** A ring at the player's pad when a research step completes. */
+  private syncResearchPulse(world: WorldState): void {
+    const done = world.research.find((side) => side.player === 1)?.done.length ?? 0;
+    const seen = this.researchSeen;
+    this.researchSeen = { tick: world.tick, done };
+    // A lower tick is another match or a loaded save: note where it stands, no pulse.
+    if (!seen || world.tick < seen.tick || world.tick - seen.tick > SIM_TICK_HZ || done <= seen.done) {
+      return;
+    }
+    const pad = world.structures.find(
+      (item) => item.owner === 1 && item.hp > 0 && world.structureTypes.get(item.typeId)?.kind === 'pad',
+    );
+    if (pad) {
+      this.effects.completePulse(pad.x, this.unitGroundAt(pad.x, pad.z) + 0.6, pad.z, 5, 0x6fe8ff);
+    }
+  }
 
   /** What a unit is doing, for its moving parts (miner drums, repair turrets, wings). */
   private unitMotionState(unit: UnitState, current: PositionSnapshot, previous: PositionSnapshot): PartMotionState {
@@ -3038,14 +3111,15 @@ export class RenderView {
       if (cached && cached.tick === this.world.tick) {
         working = cached.working;
       } else {
-      working = this.world.units.some((other) => {
-        if (other.id === unit.id || other.hp <= 0 || !isAllied(this.world, unit.owner, other.owner)) {
-          return false;
-        }
-        const max = this.world.unitTypes.get(other.typeId)?.hp ?? other.hp;
-        return other.hp < max && Math.hypot(other.x - unit.x, other.z - unit.z) <= repair.radius;
-      });
-        this.repairWorking.set(unit.id, { tick: this.world.tick, working });
+        const hurt = this.world.units.find((other) => {
+          if (other.id === unit.id || other.hp <= 0 || !isAllied(this.world, unit.owner, other.owner)) {
+            return false;
+          }
+          const max = this.world.unitTypes.get(other.typeId)?.hp ?? other.hp;
+          return other.hp < max && Math.hypot(other.x - unit.x, other.z - unit.z) <= repair.radius;
+        });
+        working = hurt !== undefined;
+        this.repairWorking.set(unit.id, { tick: this.world.tick, working, targetId: hurt?.id ?? null });
       }
     }
     const top = this.world.unitTypes.get(unit.typeId)?.topSpeed ?? 0;

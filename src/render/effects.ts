@@ -536,6 +536,38 @@ export class Effects {
     }
   }
 
+  /** A repair truck's welding beam to what it is mending: a thin line with sparks at the far end. */
+  repairBeam(a: THREE.Vector3, b: THREE.Vector3, color: number): void {
+    const c = rgb(color);
+    this.arc(a.x, a.y, a.z, b.x, b.y, b.z, c, 0.06, 5, 0.18, 0.12);
+    if (Math.random() < 0.35) {
+      this.arc(b.x, b.y, b.z, b.x + rand(-0.8, 0.8), b.y + rand(0.1, 0.9), b.z + rand(-0.8, 0.8), GOLD_HOT, 0.09, 2, 0.08, 0.1);
+    }
+  }
+
+  /** Something finished (research, an upgrade): a ring on the ground with short columns of light. */
+  completePulse(x: number, y: number, z: number, radius: number, color: number): void {
+    const c = rgb(color);
+    const sides = 14;
+    for (let i = 0; i < sides; i += 1) {
+      const a = (i / sides) * Math.PI * 2;
+      const b = ((i + 1) / sides) * Math.PI * 2;
+      const ax = x + Math.cos(a) * radius;
+      const az = z + Math.sin(a) * radius;
+      this.addRibbon(ax, y + 0.3, az, x + Math.cos(b) * radius, y + 0.3, z + Math.sin(b) * radius, c, 0.9, 0.35, 0.8, true);
+      if (i % 2 === 0) {
+        this.addRibbon(ax, y + 0.2, az, ax, y + 0.2 + radius * 1.4, az, c, 0.7, 0.25, 0.9, true);
+      }
+    }
+  }
+
+  /** One faint glint on a stealth-fitted hull. */
+  stealthGlint(x: number, y: number, z: number, radius: number): void {
+    const px = x + rand(-radius, radius);
+    const pz = z + rand(-radius, radius);
+    this.addRibbon(px, y + 0.2, pz, px, y + 0.2 + rand(0.3, 0.9), pz, CYAN, 0.45, 0.12, 0.35, true);
+  }
+
   /** A straight beam from a to b (the Disc's ground beam) with a white core and a gold sheath. */
   beam(a: THREE.Vector3, b: THREE.Vector3, width: number, ttl = 0.05): void {
     const flicker = 0.85 + Math.random() * 0.3;
